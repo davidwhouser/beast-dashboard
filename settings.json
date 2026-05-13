@@ -1,0 +1,15 @@
+{
+  "team_emails": {
+    "Tom": ["tom@bowmararchery.com"],
+    "Emma": ["emma@bowmararchery.com"],
+    "David": ["david@bowmararchery.com", "david@houserdraftingdesign.com"],
+    "Tori": ["tori@bowmararchery.com"]
+  },
+  "watch_domains": ["bowmararchery.com", "houserdraftingdesign.com"],
+  "email_poll_interval_minutes": 15,
+  "weekly_report": {
+    "enabled": true,
+    "cron": "0 7 * * 1",
+    "timezone": "America/Chicago"
+  }
+}

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beast Broadheads — Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- GRAIN OVERLAY -->
+<div class="grain"></div>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo-area">
+    <div class="logo-icon">🏹</div>
+    <div>
+      <div class="logo-text">Beast Broadheads</div>
+      <div class="logo-sub">Command Center</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-indicator"><div class="live-dot"></div>Live</div>
+    <div class="date-display" id="dateDisplay"></div>
+    <button class="btn-new-project" onclick="openNewProjectModal()">+ New Project</button>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="nav-section-label">Overview</div>
+    <div class="nav-item active" data-view="dashboard" onclick="showView('dashboard',this)">
+      <span>⚡</span> Dashboard
+    </div>
+    <div class="nav-item nav-critical" data-view="critical" onclick="showView('critical',this)">
+      <span>🔴</span> Critical
+      <span class="nav-badge" id="badge-critical">0</span>
+    </div>
+
+    <div class="nav-section-label">Projects</div>
+    <div class="nav-item" data-view="kanban" onclick="showView('kanban',this)">
+      <span>📋</span> Kanban Board
+    </div>
+    <div class="nav-item" data-view="all" onclick="showView('all',this)">
+      <span>📦</span> All Projects
+      <span class="nav-badge" id="badge-all">0</span>
+    </div>
+    <div class="nav-item" data-view="blocked" onclick="showView('blocked',this)">
+      <span>🔒</span> Blocked
+      <span class="nav-badge" id="badge-blocked">0</span>
+    </div>
+    <div class="nav-item" data-view="completed" onclick="showView('completed',this)">
+      <span>✅</span> Completed
+      <span class="nav-badge" id="badge-completed">0</span>
+    </div>
+
+    <div class="nav-section-label">Planning</div>
+    <div class="nav-item" data-view="timeline" onclick="showView('timeline',this)">
+      <span>📅</span> Timeline
+    </div>
+    <div class="nav-item" data-view="insights" onclick="showView('insights',this)">
+      <span>💡</span> Insights
+    </div>
+    <div class="nav-item" data-view="updates" onclick="showView('updates',this)">
+      <span>✏️</span> Quick Update
+      <span class="nav-badge" id="badge-updates">0</span>
+    </div>
+
+    <div class="nav-section-label">Team</div>
+    <div class="nav-item" data-view="team" onclick="showView('team',this)">
+      <span>👥</span> By Owner
+    </div>
+
+    <div class="nav-section-label">Inbox</div>
+    <div class="nav-item" data-view="emails" onclick="showView('emails',this)">
+      <span>📧</span> Emails
+      <span class="nav-badge nav-badge-email" id="badge-emails">0</span>
+    </div>
+  </nav>
+
+  <!-- CONTENT -->
+  <main class="content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div id="view-dashboard" class="view active">
+      <div class="page-title">Command Center</div>
+      <div class="page-sub">Beast Broadheads · Bowmar Archery · Product Pipeline</div>
+
+      <div class="stats-grid" id="stats-grid"></div>
+
+      <div class="action-panel" id="action-panel">
+        <div class="action-panel-title">⚡ Top 5 Actions — Do These Now</div>
+        <ul class="action-list" id="action-list"></ul>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">🔥 Hot Right Now</div>
+        <div class="section-count" id="hot-count">Packaging deadlines in next 30 days</div>
+      </div>
+      <table class="project-table">
+        <thead><tr>
+          <th>Project</th><th>Status</th><th>Goal Date</th><th>Packaging Due</th><th>Owner</th><th>Progress</th>
+        </tr></thead>
+        <tbody id="hot-table"></tbody>
+      </table>
+    </div>
+
+    <!-- ===== CRITICAL ===== -->
+    <div id="view-critical" class="view">
+      <div class="page-title">Critical Projects</div>
+      <div class="page-sub">Needs action today — highest priority</div>
+      <table class="project-table">
+        <thead><tr>
+          <th>Project</th><th>Status</th><th>Goal Date</th><th>Packaging Due</th><th>Owner</th><th>Progress</th><th></th>
+        </tr></thead>
+        <tbody id="critical-table"></tbody>
+      </table>
+    </div>
+
+    <!-- ===== KANBAN ===== -->
+    <div id="view-kanban" class="view">
+      <div class="page-title">Kanban Board</div>
+      <div class="page-sub">Drag-free status overview</div>
+      <div class="kanban" id="kanban-board"></div>
+    </div>
+
+    <!-- ===== ALL PROJECTS ===== -->
+    <div id="view-all" class="view">
+      <div class="page-title">All Projects</div>
+      <div class="page-sub">Complete product pipeline — <span id="all-count">0</span> projects</div>
+      <div class="search-bar">
+        <span style="color:var(--text3)">🔍</span>
+        <input type="text" id="search-input" placeholder="Search projects by name or note..." oninput="renderAllProjects()">
+      </div>
+      <div class="filter-pills" id="filter-pills">
+        <div class="pill active" data-filter="all" onclick="setFilter('all',this)">All</div>
+        <div class="pill" data-filter="critical" onclick="setFilter('critical',this)">Critical</div>
+        <div class="pill" data-filter="urgent" onclick="setFilter('urgent',this)">Urgent</div>
+        <div class="pill" data-filter="blocked" onclick="setFilter('blocked',this)">Blocked</div>
+        <div class="pill" data-filter="upcoming" onclick="setFilter('upcoming',this)">Upcoming</div>
+        <div class="pill" data-filter="ready" onclick="setFilter('ready',this)">Ready</div>
+        <div class="pill" data-filter="done" onclick="setFilter('done',this)">Completed</div>
+      </div>
+      <table class="project-table">
+        <thead><tr>
+          <th>Project Name</th><th>Status</th><th>Goal Date</th><th>Packaging Due</th><th>Owner</th><th>Tasks</th><th>Notes</th><th></th>
+        </tr></thead>
+        <tbody id="all-table"></tbody>
+      </table>
+    </div>
+
+    <!-- ===== BLOCKED ===== -->
+    <div id="view-blocked" class="view">
+      <div class="page-title">Blocked Projects</div>
+      <div class="page-sub">Waiting on .STEP files or other dependencies</div>
+      <table class="project-table">
+        <thead><tr>
+          <th>Project</th><th>Status</th><th>Goal Date</th><th>Packaging Due</th><th>Owner</th><th>Notes</th><th></th>
+        </tr></thead>
+        <tbody id="blocked-table"></tbody>
+      </table>
+    </div>
+
+    <!-- ===== COMPLETED ===== -->
+    <div id="view-completed" class="view">
+      <div class="page-title">Completed Projects</div>
+      <div class="page-sub">Done and shipped — watch for deliveries</div>
+      <table class="project-table">
+        <thead><tr>
+          <th>Project</th><th>Status</th><th>Goal Date</th><th>Completed</th><th>Owner</th><th>Tasks</th><th>Notes</th>
+        </tr></thead>
+        <tbody id="completed-table"></tbody>
+      </table>
+    </div>
+
+    <!-- ===== TIMELINE ===== -->
+    <div id="view-timeline" class="view">
+      <div class="page-title">Timeline</div>
+      <div class="page-sub">Gantt view — packaging deadline → goal date</div>
+      <div id="timeline-container"></div>
+    </div>
+
+    <!-- ===== INSIGHTS ===== -->
+    <div id="view-insights" class="view">
+      <div class="page-title">Insights</div>
+      <div class="page-sub">Engineering analysis of the pipeline</div>
+      <div class="insights-grid" id="insights-grid"></div>
+    </div>
+
+    <!-- ===== QUICK UPDATE ===== -->
+    <div id="view-updates" class="view">
+      <div class="page-title">Quick Update</div>
+      <div class="page-sub">Log a project update to the activity feed</div>
+
+      <div class="update-panel">
+        <div class="update-panel-header">
+          <span>✏️</span>
+          <h2>Log Update</h2>
+        </div>
+        <div class="update-panel-body">
+          <div class="update-form-row">
+            <div class="form-group">
+              <label class="form-label">Project</label>
+              <select class="form-select" id="update-project" onchange="onUpdateProjectChange()">
+                <option value="">— Select Project —</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select class="form-select" id="update-status">
+                <option value="">Unchanged</option>
+                <option value="critical">Critical</option>
+                <option value="urgent">Urgent</option>
+                <option value="blocked">Blocked</option>
+                <option value="upcoming">Upcoming</option>
+                <option value="ready">Ready</option>
+                <option value="done">Done</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Owner</label>
+              <select class="form-select" id="update-owner">
+                <option value="">Unchanged</option>
+                <option>Tom</option>
+                <option>Emma</option>
+                <option>David</option>
+                <option>Tori</option>
+                <option>Unassigned</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tasks</label>
+              <input type="text" class="form-input" id="update-tasks" placeholder="e.g. 3/7">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Note</label>
+            <textarea class="form-textarea" id="update-note" placeholder="What happened? What's next?"></textarea>
+          </div>
+
+          <div class="quick-actions">
+            <div class="quick-chip" onclick="applyChip('done','Mark Complete — all tasks finished and shipped')">✅ Mark Complete</div>
+            <div class="quick-chip" onclick="applyChip('blocked','Blocked on .STEP files — needs CAD files to proceed')">🔒 Blocked on .STEP</div>
+            <div class="quick-chip" onclick="applyChip('critical','Missed deadline — goal date has passed with no completion')">⚠️ Missed Deadline</div>
+            <div class="quick-chip" onclick="applyChip('urgent','Needs immediate attention — escalating priority')">🔥 Needs Attention</div>
+            <div class="quick-chip" onclick="applyChip('ready','Ready to share — files prepped, pending review')">📤 Ready to Share</div>
+            <div class="quick-chip" onclick="applyChip('upcoming','On track — progressing normally toward goal date')">📈 On Track</div>
+          </div>
+
+          <button class="btn-primary" onclick="logUpdate()">Log Update</button>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Activity Log</div>
+        <div class="section-count" id="activity-count">0 entries</div>
+      </div>
+      <div class="activity-log" id="activity-log"></div>
+    </div>
+
+    <!-- ===== TEAM ===== -->
+    <div id="view-team" class="view">
+      <div class="page-title">By Owner</div>
+      <div class="page-sub">Projects grouped by team member</div>
+      <div id="team-grid"></div>
+    </div>
+
+    <!-- ===== EMAILS ===== -->
+    <div id="view-emails" class="view">
+      <div class="page-title">Email Inbox</div>
+      <div class="page-sub">Auto-parsed project updates from Gmail & Outlook</div>
+
+      <div style="display:flex;gap:10px;margin-bottom:24px;align-items:center">
+        <button class="btn-primary" onclick="pollEmails()" id="poll-btn">↻ Poll Now</button>
+        <a href="/api/auth/gmail" class="btn-secondary" style="text-decoration:none;padding:9px 16px">Connect Gmail</a>
+        <a href="/api/auth/outlook" class="btn-secondary" style="text-decoration:none;padding:9px 16px">Connect Outlook</a>
+        <span style="font-size:12px;color:var(--text3)" id="poll-status"></span>
+      </div>
+
+      <div class="filter-pills" style="margin-bottom:20px">
+        <div class="pill active" data-email-filter="pending" onclick="setEmailFilter('pending',this)">Needs Review</div>
+        <div class="pill" data-email-filter="all" onclick="setEmailFilter('all',this)">All</div>
+        <div class="pill" data-email-filter="confirmed" onclick="setEmailFilter('confirmed',this)">Confirmed</div>
+        <div class="pill" data-email-filter="dismissed" onclick="setEmailFilter('dismissed',this)">Dismissed</div>
+      </div>
+
+      <div id="email-list"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ===== ADD/EDIT PROJECT MODAL ===== -->
+<div class="modal-overlay" id="project-modal" onclick="closeProjectModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">New Project</div>
+      <button class="modal-close" onclick="closeProjectModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="modal-project-id">
+      <div class="modal-grid">
+        <div class="form-group modal-full">
+          <label class="form-label">Project Name</label>
+          <input type="text" class="form-input" id="modal-name" placeholder="e.g. Beast Broadhead 2.0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="modal-status">
+            <option value="upcoming">Upcoming</option>
+            <option value="critical">Critical</option>
+            <option value="urgent">Urgent</option>
+            <option value="blocked">Blocked</option>
+            <option value="ready">Ready</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Owner</label>
+          <select class="form-select" id="modal-owner">
+            <option value="Unassigned">Unassigned</option>
+            <option>Tom</option>
+            <option>Emma</option>
+            <option>David</option>
+            <option>Tori</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Goal Date</label>
+          <input type="date" class="form-input" id="modal-goal-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Packaging Due</label>
+          <input type="date" class="form-input" id="modal-packaging-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tasks (e.g. 3/7)</label>
+          <input type="text" class="form-input" id="modal-tasks" placeholder="0/7">
+        </div>
+        <div class="form-group modal-full">
+          <label class="form-label">Notes</label>
+          <textarea class="form-textarea" id="modal-notes" placeholder="Current status, blockers, next steps..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" id="modal-delete-btn" onclick="deleteProject()" style="display:none;color:var(--red);border-color:rgba(232,68,68,0.3)">Delete</button>
+      <div style="display:flex;gap:8px;margin-left:auto">
+        <button class="btn-secondary" onclick="closeProjectModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveProject()">Save Project</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast" style="display:none"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

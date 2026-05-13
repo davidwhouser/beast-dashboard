@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Expand-Archive -Path \"C:\\\\Users\\\\DavidHouser\\\\Documents\\\\CLAUDE\\\\beast-dashboard\\\\files.zip\" -DestinationPath \"C:\\\\Users\\\\DavidHouser\\\\Documents\\\\CLAUDE\\\\beast-dashboard\" -Force)",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Program Files \\(x86\\)/**)",
+      "Read(//c/Users/DavidHouser/**)",
+      "Bash(ls \"/c/Program Files/nodejs/\" 2>/dev/null; ls \"/c/Users/DavidHouser/AppData/Roaming/nvm/\" 2>/dev/null; ls \"/c/Users/DavidHouser/.nvm/\" 2>/dev/null; ls \"/c/nvm\" 2>/dev/null; find /c/Users/DavidHouser/AppData/Roaming -name \"npm.cmd\" 2>/dev/null | head -3)"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+beast.db
+.env
+.gmail_token.json
+.outlook_token.json
+*.db
+*.db-shm
+*.db-wal

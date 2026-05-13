@@ -1,0 +1,866 @@
+/* ─── STATE ──────────────────────────────────────────────────────────────────── */
+const state = {
+  projects: [],
+  updates: [],
+  emails: [],
+  stats: {},
+  currentFilter: 'all',
+  emailFilter: 'pending',
+  activeView: 'dashboard',
+};
+
+const OWNER_COLORS = {
+  Tom: '#e84444',
+  Emma: '#9b4ae8',
+  David: '#4a9ee8',
+  Tori: '#4ae89a',
+  Unassigned: '#555',
+};
+
+/* ─── INIT ───────────────────────────────────────────────────────────────────── */
+async function init() {
+  updateDateDisplay();
+  setInterval(updateDateDisplay, 60000);
+  await loadAll();
+  setInterval(loadAll, 60000);
+}
+
+async function loadAll() {
+  await Promise.all([loadProjects(), loadUpdates(), loadEmails()]);
+  renderAll();
+}
+
+async function loadProjects() {
+  try {
+    const res = await fetch('/api/projects');
+    state.projects = await res.json();
+  } catch (e) { console.error('loadProjects:', e); }
+}
+
+async function loadUpdates() {
+  try {
+    const res = await fetch('/api/updates');
+    state.updates = await res.json();
+  } catch (e) { console.error('loadUpdates:', e); }
+}
+
+async function loadEmails() {
+  try {
+    const res = await fetch('/api/emails');
+    state.emails = await res.json();
+  } catch (e) { console.error('loadEmails:', e); }
+}
+
+/* ─── RENDER ALL ─────────────────────────────────────────────────────────────── */
+function renderAll() {
+  updateNavBadges();
+  renderStats();
+  renderActions();
+  renderHotTable();
+  renderTableView('critical-table', state.projects.filter(p => p.status === 'critical'), true);
+  renderKanban();
+  renderAllProjects();
+  renderTableView('blocked-table', state.projects.filter(p => p.status === 'blocked'), true);
+  renderCompletedTable();
+  renderTimeline();
+  renderInsights();
+  renderUpdateProjectDropdown();
+  renderActivityLog();
+  renderTeam();
+  renderEmailList();
+}
+
+/* ─── DATE DISPLAY ───────────────────────────────────────────────────────────── */
+function updateDateDisplay() {
+  const el = document.getElementById('dateDisplay');
+  if (el) el.textContent = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+/* ─── NAV BADGES ─────────────────────────────────────────────────────────────── */
+function updateNavBadges() {
+  const p = state.projects;
+  setText('badge-critical', p.filter(x => x.status === 'critical').length);
+  setText('badge-all', p.length);
+  setText('badge-blocked', p.filter(x => x.status === 'blocked').length);
+  setText('badge-completed', p.filter(x => x.status === 'done').length);
+  setText('badge-updates', state.updates.length);
+  const pending = state.emails.filter(e => e.review_status === 'pending').length;
+  setText('badge-emails', pending);
+  const emailBadge = document.getElementById('badge-emails');
+  if (emailBadge) emailBadge.style.display = pending > 0 ? '' : 'none';
+}
+
+/* ─── STATS ──────────────────────────────────────────────────────────────────── */
+function renderStats() {
+  const p = state.projects;
+  const critical = p.filter(x => x.status === 'critical').length;
+  const urgent = p.filter(x => x.status === 'urgent').length;
+  const blocked = p.filter(x => x.status === 'blocked').length;
+  const done = p.filter(x => x.status === 'done').length;
+  const total = p.length;
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card red" onclick="showView('critical', document.querySelector('[data-view=critical]'))">
+      <div class="stat-num">${critical}</div>
+      <div class="stat-label">Critical</div>
+      <div class="stat-sub">Needs action today</div>
+    </div>
+    <div class="stat-card orange" onclick="showView('all', document.querySelector('[data-view=all]')); setFilter('urgent', document.querySelector('[data-filter=urgent]'))">
+      <div class="stat-num">${urgent}</div>
+      <div class="stat-label">Urgent</div>
+      <div class="stat-sub">Due within 60 days</div>
+    </div>
+    <div class="stat-card purple" onclick="showView('blocked', document.querySelector('[data-view=blocked]'))">
+      <div class="stat-num">${blocked}</div>
+      <div class="stat-label">Blocked</div>
+      <div class="stat-sub">Waiting on .step files</div>
+    </div>
+    <div class="stat-card blue" onclick="showView('all', document.querySelector('[data-view=all]'))">
+      <div class="stat-num">${total}</div>
+      <div class="stat-label">Total Projects</div>
+      <div class="stat-sub">In pipeline</div>
+    </div>
+    <div class="stat-card green" onclick="showView('completed', document.querySelector('[data-view=completed]'))">
+      <div class="stat-num">${done}</div>
+      <div class="stat-label">Completed</div>
+      <div class="stat-sub">Watch for shipments</div>
+    </div>
+  `;
+}
+
+/* ─── TOP 5 ACTIONS ──────────────────────────────────────────────────────────── */
+function renderActions() {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+
+  const actions = [];
+  const seen = new Set();
+
+  const addAction = (p, text, sub, urgency, cls) => {
+    if (seen.has(p.id)) return;
+    seen.add(p.id);
+    actions.push({ p, text, sub, urgency, cls });
+  };
+
+  const overdue = state.projects.filter(p => p.goal_date && new Date(p.goal_date + 'T00:00:00') < today && p.status !== 'done');
+  overdue.sort((a, b) => new Date(a.goal_date) - new Date(b.goal_date));
+  for (const p of overdue) {
+    const daysLate = Math.round((today - new Date(p.goal_date + 'T00:00:00')) / 86400000);
+    addAction(p, `<strong>${p.name}</strong> — goal date missed`, `${daysLate} day${daysLate !== 1 ? 's' : ''} overdue. Needs immediate action.`, 'OVERDUE', 'overdue');
+    if (actions.length >= 5) break;
+  }
+
+  if (actions.length < 5) {
+    const noOwner = state.projects.filter(p => (!p.owner || p.owner === 'Unassigned') && p.status === 'critical' && !seen.has(p.id));
+    for (const p of noOwner) {
+      addAction(p, `Assign an owner to <strong>${p.name}</strong>`, 'Critical project with no owner. Assign someone today.', 'NO OWNER', 'today');
+      if (actions.length >= 5) break;
+    }
+  }
+
+  if (actions.length < 5) {
+    const criticals = state.projects.filter(p => p.status === 'critical' && !seen.has(p.id));
+    for (const p of criticals) {
+      addAction(p, `Resolve <strong>${p.name}</strong>`, p.notes || 'Critical project needs attention.', 'TODAY', 'today');
+      if (actions.length >= 5) break;
+    }
+  }
+
+  if (actions.length < 5) {
+    const urgents = state.projects.filter(p => p.status === 'urgent' && !seen.has(p.id));
+    for (const p of urgents) {
+      addAction(p, `Move forward on <strong>${p.name}</strong>`, p.notes || 'Urgent — packaging deadline approaching.', 'THIS WEEK', 'thisweek');
+      if (actions.length >= 5) break;
+    }
+  }
+
+  const blockedStepCount = state.projects.filter(p => p.status === 'blocked' && p.notes && p.notes.toLowerCase().includes('.step')).length;
+  if (blockedStepCount > 3 && actions.length < 5) {
+    actions.push({
+      p: null,
+      text: `Send one <strong>batch .STEP file request</strong> to engineering`,
+      sub: `${blockedStepCount} projects blocked by the same bottleneck. One email unlocks the whole pipeline.`,
+      urgency: `${blockedStepCount} PROJECTS`,
+      cls: 'info',
+    });
+  }
+
+  const list = document.getElementById('action-list');
+  if (!list) return;
+  if (actions.length === 0) {
+    list.innerHTML = '<li style="padding:16px 0;color:var(--text3);font-size:13px">🎉 No critical actions right now — pipeline looks good!</li>';
+    return;
+  }
+  list.innerHTML = actions.slice(0, 5).map((a, i) => `
+    <li class="action-item" ${a.p ? `onclick="openEditProjectModal(${a.p.id})" style="cursor:pointer"` : ''}>
+      <div class="action-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="action-text">
+        <div>${a.text}</div>
+        <div class="action-sub">${a.sub}</div>
+      </div>
+      <div class="action-urgency ${a.cls}">${a.urgency}</div>
+    </li>
+  `).join('');
+}
+
+/* ─── HOT RIGHT NOW TABLE ────────────────────────────────────────────────────── */
+function renderHotTable() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const in30 = new Date(today); in30.setDate(today.getDate() + 30);
+
+  const hot = state.projects.filter(p => {
+    if (p.status === 'done') return false;
+    const d = p.packaging_date ? new Date(p.packaging_date + 'T00:00:00') : (p.goal_date ? new Date(p.goal_date + 'T00:00:00') : null);
+    if (!d) return p.status === 'critical';
+    return d <= in30;
+  }).sort((a, b) => {
+    const da = a.packaging_date || a.goal_date || '9999';
+    const db2 = b.packaging_date || b.goal_date || '9999';
+    return da.localeCompare(db2);
+  }).slice(0, 8);
+
+  setText('hot-count', `${hot.length} project${hot.length !== 1 ? 's' : ''} need attention soon`);
+  document.getElementById('hot-table').innerHTML = hot.map(p => projectTableRow(p)).join('');
+}
+
+/* ─── TABLE ROW ──────────────────────────────────────────────────────────────── */
+function projectTableRow(p, showDelete = false) {
+  const goalStr = formatDate(p.goal_date);
+  const packStr = p.packaging_date ? formatDate(p.packaging_date) : '—';
+  const goalDays = daysUntil(p.goal_date);
+  const packDays = daysUntil(p.packaging_date);
+  const goalClass = goalDays !== null && goalDays < 0 ? 'overdue' : (goalDays !== null && goalDays < 14 ? 'soon' : '');
+  const packClass = packDays !== null && packDays < 0 ? 'overdue' : (packDays !== null && packDays < 7 ? 'soon' : '');
+  const taskPct = taskPercent(p.tasks);
+
+  return `
+  <tr class="project-row ${p.status}" onclick="openEditProjectModal(${p.id})">
+    <td>
+      <div class="proj-name">${esc(p.name)}</div>
+      ${p.notes ? `<div class="proj-note">${esc(p.notes.substring(0,80))}${p.notes.length > 80 ? '…' : ''}</div>` : ''}
+    </td>
+    <td><span class="badge ${p.status}">${p.status}</span></td>
+    <td><span class="date-cell ${goalClass}">${goalStr}${goalDays !== null && goalDays < 0 ? ' ⚠️' : ''}</span></td>
+    <td><span class="date-cell ${packClass}">${packStr}${packDays !== null && packDays < 0 ? ' ⚠️' : ''}</span></td>
+    <td>${ownerTag(p.owner)}</td>
+    <td>
+      <div class="progress-bar"><div class="progress-fill" style="width:${taskPct}%"></div></div>
+      <div class="progress-label">${p.tasks || '—'}</div>
+    </td>
+    ${showDelete ? `<td onclick="event.stopPropagation()"><button class="btn-icon" onclick="confirmDelete(${p.id})" title="Delete">🗑</button></td>` : ''}
+  </tr>`;
+}
+
+/* ─── RENDER TABLE VIEW ──────────────────────────────────────────────────────── */
+function renderTableView(tbodyId, projects, showDelete = false) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+  if (projects.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8" style="padding:32px;text-align:center;color:var(--text3);font-size:13px">No projects in this category.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = projects.map(p => projectTableRow(p, showDelete)).join('');
+}
+
+/* ─── ALL PROJECTS ───────────────────────────────────────────────────────────── */
+function renderAllProjects() {
+  const query = (document.getElementById('search-input')?.value || '').toLowerCase();
+  let filtered = state.projects;
+  if (state.currentFilter !== 'all') filtered = filtered.filter(p => p.status === state.currentFilter);
+  if (query) filtered = filtered.filter(p =>
+    p.name.toLowerCase().includes(query) ||
+    (p.notes || '').toLowerCase().includes(query) ||
+    (p.owner || '').toLowerCase().includes(query)
+  );
+  setText('all-count', filtered.length);
+  renderTableView('all-table', filtered, true);
+}
+
+function setFilter(filter, el) {
+  state.currentFilter = filter;
+  document.querySelectorAll('[data-filter]').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  else {
+    const target = document.querySelector(`[data-filter="${filter}"]`);
+    if (target) target.classList.add('active');
+  }
+  renderAllProjects();
+}
+
+/* ─── BLOCKED TABLE ──────────────────────────────────────────────────────────── */
+// renderTableView handles this
+
+/* ─── COMPLETED TABLE ────────────────────────────────────────────────────────── */
+function renderCompletedTable() {
+  const done = state.projects.filter(p => p.status === 'done');
+  const tbody = document.getElementById('completed-table');
+  if (!tbody) return;
+  if (done.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="padding:32px;text-align:center;color:var(--text3)">No completed projects yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = done.map(p => `
+    <tr class="project-row done" onclick="openEditProjectModal(${p.id})">
+      <td><div class="proj-name">${esc(p.name)}</div>${p.notes ? `<div class="proj-note">${esc(p.notes.substring(0,60))}</div>` : ''}</td>
+      <td><span class="badge done">Done</span></td>
+      <td><span class="date-cell">${formatDate(p.goal_date)}</span></td>
+      <td><span class="date-cell">${formatDate(p.completed_date)}</span></td>
+      <td>${ownerTag(p.owner)}</td>
+      <td>
+        <div class="progress-bar"><div class="progress-fill" style="width:${taskPercent(p.tasks)}%;background:var(--green)"></div></div>
+        <div class="progress-label">${p.tasks || '—'}</div>
+      </td>
+      <td style="font-size:12px;color:var(--text3);max-width:160px">${esc((p.notes || '').substring(0,80))}</td>
+    </tr>
+  `).join('');
+}
+
+/* ─── KANBAN ─────────────────────────────────────────────────────────────────── */
+function renderKanban() {
+  const cols = [
+    { key: 'critical', label: 'Critical', cls: 'col-critical' },
+    { key: 'urgent', label: 'Urgent', cls: 'col-urgent' },
+    { key: 'blocked', label: 'Blocked', cls: 'col-blocked' },
+    { key: 'ready', label: 'Ready', cls: 'col-ready' },
+  ];
+  const board = document.getElementById('kanban-board');
+  if (!board) return;
+  board.innerHTML = cols.map(col => {
+    const cards = state.projects.filter(p => p.status === col.key);
+    return `
+    <div class="kanban-col ${col.cls}">
+      <div class="kanban-header">
+        <div class="kanban-title">${col.label}</div>
+        <div class="kanban-count">${cards.length}</div>
+      </div>
+      <div class="kanban-cards">
+        ${cards.length === 0 ? `<div style="color:var(--text3);font-size:11px;text-align:center;padding:16px 0">No projects</div>` : ''}
+        ${cards.map(p => `
+          <div class="kanban-card" onclick="openEditProjectModal(${p.id})">
+            <div class="kanban-card-name">${esc(p.name)}</div>
+            ${p.notes ? `<div class="kanban-card-meta">${esc(p.notes.substring(0, 60))}${p.notes.length > 60 ? '…' : ''}</div>` : ''}
+            <div class="kanban-card-date">${ownerTagSmall(p.owner)}${p.goal_date ? ` · 🎯 ${formatDate(p.goal_date)}` : ''}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ─── TIMELINE ───────────────────────────────────────────────────────────────── */
+function renderTimeline() {
+  const container = document.getElementById('timeline-container');
+  if (!container) return;
+
+  const projects = state.projects.filter(p => p.status !== 'done' && (p.goal_date || p.packaging_date));
+  if (projects.length === 0) {
+    container.innerHTML = `<div class="log-empty"><div class="log-empty-icon">📅</div>No projects with dates to display.</div>`;
+    return;
+  }
+
+  const allDates = projects.flatMap(p => [p.packaging_date, p.goal_date].filter(Boolean).map(d => new Date(d + 'T00:00:00')));
+  const minDate = new Date(Math.min(...allDates));
+  const maxDate = new Date(Math.max(...allDates));
+  minDate.setDate(minDate.getDate() - 7);
+  maxDate.setDate(maxDate.getDate() + 14);
+  const span = maxDate - minDate;
+
+  const toPercent = (d) => {
+    if (!d) return null;
+    return Math.min(100, Math.max(0, ((new Date(d + 'T00:00:00') - minDate) / span) * 100));
+  };
+
+  const statusBgMap = {
+    critical: 'rgba(232,68,68,0.75)', urgent: 'rgba(232,98,26,0.75)',
+    blocked: 'rgba(155,74,232,0.75)', upcoming: 'rgba(232,184,74,0.75)',
+    ready: 'rgba(74,158,232,0.75)',
+  };
+
+  const today = toPercent(new Date().toISOString().split('T')[0]);
+
+  container.innerHTML = `
+    <div style="position:relative;margin-bottom:20px">
+      <div class="timeline-header">
+        <div class="timeline-name-col">Project</div>
+        <div class="timeline-track-col">
+          ${buildTimelineAxisLabels(minDate, maxDate)}
+        </div>
+        <div class="timeline-date">Goal</div>
+      </div>
+      <div style="position:relative">
+        ${projects.map(p => {
+          const packPct = toPercent(p.packaging_date);
+          const goalPct = toPercent(p.goal_date);
+          let left = packPct, width = 0;
+          if (packPct !== null && goalPct !== null) { left = packPct; width = goalPct - packPct; }
+          else if (goalPct !== null) { left = Math.max(0, goalPct - 5); width = 5; }
+          else if (packPct !== null) { left = packPct; width = 5; }
+
+          const bg = statusBgMap[p.status] || 'rgba(150,150,150,0.5)';
+          return `
+          <div class="timeline-row" onclick="openEditProjectModal(${p.id})" style="cursor:pointer">
+            <div class="timeline-name">${esc(p.name)}</div>
+            <div class="timeline-track">
+              ${today !== null ? `<div style="position:absolute;top:0;bottom:0;left:${today}%;width:1px;background:var(--orange);opacity:0.6;z-index:2"></div>` : ''}
+              ${width > 0 ? `<div class="timeline-bar" style="left:${left}%;width:${width}%;background:${bg}">${p.name.substring(0, 18)}</div>` : ''}
+            </div>
+            <div class="timeline-date" style="font-size:10px">${formatDate(p.goal_date)}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+function buildTimelineAxisLabels(minDate, maxDate) {
+  const labels = [];
+  const span = maxDate - minDate;
+  const d = new Date(minDate);
+  while (d <= maxDate) {
+    const pct = ((d - minDate) / span) * 100;
+    labels.push(`<span style="position:absolute;left:${pct}%;font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;transform:translateX(-50%)">${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span>`);
+    d.setDate(d.getDate() + Math.max(7, Math.round(span / 86400000 / 6)));
+  }
+  return `<div style="position:relative;height:16px">${labels.join('')}</div>`;
+}
+
+/* ─── INSIGHTS ───────────────────────────────────────────────────────────────── */
+function renderInsights() {
+  const grid = document.getElementById('insights-grid');
+  if (!grid) return;
+  const p = state.projects;
+  const active = p.filter(x => x.status !== 'done');
+  const blocked = p.filter(x => x.status === 'blocked');
+  const stepBlocked = blocked.filter(x => (x.notes || '').toLowerCase().includes('.step')).length;
+  const noOwner = active.filter(x => !x.owner || x.owner === 'Unassigned').length;
+  const overdue = active.filter(x => x.goal_date && new Date(x.goal_date + 'T00:00:00') < new Date()).length;
+  const untracked = active.filter(x => x.tasks === '0/0' || !x.tasks).length;
+  const owners = ['Tom', 'Emma', 'David', 'Tori'];
+  const ownerLoads = owners.map(o => ({ o, c: active.filter(x => x.owner === o).length })).sort((a,b) => b.c - a.c);
+  const packSoon = active.filter(x => {
+    if (!x.packaging_date) return false;
+    const d = daysUntil(x.packaging_date);
+    return d !== null && d >= 0 && d <= 14;
+  }).length;
+
+  const cards = [
+    {
+      icon: '🔒',
+      title: 'Step File Bottleneck',
+      body: `<span class="insight-highlight">${stepBlocked} project${stepBlocked !== 1 ? 's' : ''}</span> are blocked waiting on .STEP files. This is the single biggest bottleneck in the pipeline. One batch email to engineering could unlock it all.`,
+    },
+    {
+      icon: '👤',
+      title: 'Ownership Gaps',
+      body: `<span class="insight-highlight">${noOwner} active project${noOwner !== 1 ? 's' : ''}</span> have no owner assigned. Without an owner, nothing moves. Top priority: assign someone to each critical and urgent item.`,
+    },
+    {
+      icon: '⚠️',
+      title: 'Overdue Projects',
+      body: `<span class="insight-highlight">${overdue} project${overdue !== 1 ? 's' : ''}</span> have missed their goal date. These need an updated timeline or immediate escalation. Don't let these drift.`,
+    },
+    {
+      icon: '📦',
+      title: 'Packaging Deadlines This Week',
+      body: `<span class="insight-highlight">${packSoon} project${packSoon !== 1 ? 's' : ''}</span> have packaging deadlines in the next 14 days. Review these immediately — packaging is the final blocker before launch.`,
+    },
+    {
+      icon: '📊',
+      title: 'Untracked Work',
+      body: `<span class="insight-highlight">${untracked} active project${untracked !== 1 ? 's' : ''}</span> have no tasks tracked (0/0). Add task counts so the team can measure progress and know what "done" looks like.`,
+    },
+    {
+      icon: '👥',
+      title: 'Team Load Distribution',
+      body: `${ownerLoads.map(o => `<span class="insight-highlight">${o.o}</span>: ${o.c} project${o.c !== 1 ? 's' : ''}`).join(' · ')}. ${ownerLoads[0]?.c > (ownerLoads[ownerLoads.length - 1]?.c + 3) ? 'Load is imbalanced — consider redistributing.' : 'Load looks relatively balanced.'}`,
+    },
+  ];
+
+  grid.innerHTML = cards.map(c => `
+    <div class="insight-card">
+      <div class="insight-icon">${c.icon}</div>
+      <div class="insight-title">${c.title}</div>
+      <div class="insight-body">${c.body}</div>
+    </div>
+  `).join('');
+}
+
+/* ─── UPDATE PANEL ───────────────────────────────────────────────────────────── */
+function renderUpdateProjectDropdown() {
+  const sel = document.getElementById('update-project');
+  if (!sel) return;
+  const current = sel.value;
+  const active = state.projects.filter(p => p.status !== 'done');
+  sel.innerHTML = `<option value="">— Select Project —</option>` +
+    active.map(p => `<option value="${p.id}" ${String(p.id) === current ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+}
+
+function onUpdateProjectChange() {
+  const sel = document.getElementById('update-project');
+  if (!sel || !sel.value) return;
+  const p = state.projects.find(x => x.id === parseInt(sel.value));
+  if (!p) return;
+  const statusSel = document.getElementById('update-status');
+  const ownerSel = document.getElementById('update-owner');
+  const taskInput = document.getElementById('update-tasks');
+  if (statusSel) statusSel.value = '';
+  if (ownerSel) ownerSel.value = '';
+  if (taskInput) taskInput.value = '';
+}
+
+function applyChip(status, note) {
+  const statusSel = document.getElementById('update-status');
+  const noteTA = document.getElementById('update-note');
+  if (statusSel) statusSel.value = status;
+  if (noteTA) noteTA.value = note;
+  noteTA?.focus();
+}
+
+async function logUpdate() {
+  const project_id = parseInt(document.getElementById('update-project')?.value);
+  const status = document.getElementById('update-status')?.value;
+  const owner = document.getElementById('update-owner')?.value;
+  const tasks = document.getElementById('update-tasks')?.value;
+  const note = document.getElementById('update-note')?.value?.trim();
+
+  if (!project_id) { showToast('Select a project first', true); return; }
+  if (!note && !status && !owner && !tasks) { showToast('Add a note or change a field', true); return; }
+
+  try {
+    const res = await fetch('/api/updates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project_id, status, owner, tasks, note }),
+    });
+    if (!res.ok) throw new Error('Save failed');
+    showToast('✓ Update logged');
+    document.getElementById('update-project').value = '';
+    document.getElementById('update-status').value = '';
+    document.getElementById('update-owner').value = '';
+    document.getElementById('update-tasks').value = '';
+    document.getElementById('update-note').value = '';
+    await loadAll();
+  } catch (e) { showToast('Failed to log update', true); }
+}
+
+/* ─── ACTIVITY LOG ───────────────────────────────────────────────────────────── */
+function renderActivityLog() {
+  const container = document.getElementById('activity-log');
+  if (!container) return;
+  setText('activity-count', `${state.updates.length} entries`);
+
+  if (state.updates.length === 0) {
+    container.innerHTML = `<div class="log-empty"><div class="log-empty-icon">📋</div>No updates yet. Log your first update above.</div>`;
+    return;
+  }
+
+  container.innerHTML = state.updates.slice(0, 30).map(u => {
+    const sourceLabel = u.source && u.source !== 'manual' ? u.source : null;
+    return `
+    <div class="activity-entry">
+      <div class="entry-badge">${statusEmoji(u.status)}</div>
+      <div class="entry-body">
+        <div class="entry-project">${esc(u.project_name || '—')}</div>
+        ${u.note ? `<div class="entry-note">${esc(u.note)}</div>` : ''}
+        <div class="entry-meta">
+          ${u.owner ? `${esc(u.owner)} · ` : ''}
+          ${u.status ? `<span class="badge ${u.status}" style="font-size:8px;padding:1px 6px">${u.status}</span> · ` : ''}
+          ${u.tasks ? `${esc(u.tasks)} tasks · ` : ''}
+          ${sourceLabel ? `${sourceLabel} · ` : ''}
+          ${formatDateTime(u.created_at)}
+        </div>
+        ${u.email_subject ? `<div class="entry-meta" style="margin-top:2px">Subject: ${esc(u.email_subject)}</div>` : ''}
+      </div>
+      <button class="entry-delete" onclick="deleteUpdate(${u.id})" title="Delete">×</button>
+    </div>`;
+  }).join('');
+}
+
+async function deleteUpdate(id) {
+  await fetch(`/api/updates/${id}`, { method: 'DELETE' });
+  await loadAll();
+}
+
+/* ─── TEAM VIEW ──────────────────────────────────────────────────────────────── */
+function renderTeam() {
+  const grid = document.getElementById('team-grid');
+  if (!grid) return;
+  const owners = ['Tom', 'Emma', 'David', 'Tori', 'Unassigned'];
+
+  grid.innerHTML = owners.map(owner => {
+    const projects = state.projects.filter(p => (p.owner || 'Unassigned') === owner && p.status !== 'done');
+    if (projects.length === 0 && owner === 'Unassigned') return '';
+    const color = OWNER_COLORS[owner] || '#888';
+    return `
+    <div class="team-section">
+      <div class="team-header">
+        <div class="team-avatar" style="background:${color}">${owner[0]}</div>
+        <div class="team-name">${owner}</div>
+        <div class="team-count">${projects.length} active</div>
+      </div>
+      ${projects.length === 0 ? `<div style="color:var(--text3);font-size:13px;padding:12px 0">No active projects assigned.</div>` : ''}
+      <table class="project-table">
+        <tbody>
+          ${projects.map(p => `
+          <tr class="project-row ${p.status}" onclick="openEditProjectModal(${p.id})">
+            <td style="border-left-width:3px">
+              <div class="proj-name">${esc(p.name)}</div>
+              ${p.notes ? `<div class="proj-note">${esc(p.notes.substring(0,70))}</div>` : ''}
+            </td>
+            <td><span class="badge ${p.status}">${p.status}</span></td>
+            <td><span class="date-cell ${daysUntil(p.goal_date) !== null && daysUntil(p.goal_date) < 0 ? 'overdue' : ''}">${formatDate(p.goal_date)}</span></td>
+            <td style="font-size:12px;color:var(--text3)">${p.tasks || '—'}</td>
+          </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  }).join('');
+}
+
+/* ─── EMAIL INBOX ────────────────────────────────────────────────────────────── */
+function setEmailFilter(filter, el) {
+  state.emailFilter = filter;
+  document.querySelectorAll('[data-email-filter]').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderEmailList();
+}
+
+function renderEmailList() {
+  const container = document.getElementById('email-list');
+  if (!container) return;
+
+  let emails = state.emails;
+  if (state.emailFilter === 'pending') emails = emails.filter(e => e.review_status === 'pending');
+  else if (state.emailFilter === 'confirmed') emails = emails.filter(e => e.review_status === 'confirmed' || e.review_status === 'auto_confirmed');
+  else if (state.emailFilter === 'dismissed') emails = emails.filter(e => e.review_status === 'dismissed');
+
+  if (emails.length === 0) {
+    container.innerHTML = `<div class="log-empty"><div class="log-empty-icon">📧</div>${state.emailFilter === 'pending' ? 'No emails pending review. Great!' : 'No emails in this category.'}</div>`;
+    return;
+  }
+
+  container.innerHTML = emails.map(e => {
+    const isPending = e.review_status === 'pending';
+    const isConfirmed = e.review_status === 'confirmed' || e.review_status === 'auto_confirmed';
+    const confClass = e.confidence === 'high' ? 'confidence-high' : e.confidence === 'low' ? 'confidence-low' : 'confidence-none';
+    return `
+    <div class="email-card ${confClass} ${isConfirmed ? 'confirmed' : ''} ${e.review_status === 'dismissed' ? 'dismissed' : ''}">
+      <div class="email-meta">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          <div class="email-sender">${esc(e.sender_name || e.sender_email)}</div>
+          <span class="email-source">${e.source === 'gmail' ? '📧 Gmail' : '📧 Outlook'}</span>
+          ${e.confidence === 'high' ? '<span style="font-size:9px;color:var(--green);font-weight:700;letter-spacing:1px">AUTO-MATCHED</span>' : ''}
+          ${e.confidence === 'low' ? '<span style="font-size:9px;color:var(--yellow);font-weight:700;letter-spacing:1px">NEEDS REVIEW</span>' : ''}
+        </div>
+        <div class="email-subject">${esc(e.subject)}</div>
+        ${e.extracted_note ? `<div class="email-note">${esc(e.extracted_note)}</div>` : ''}
+        ${e.matched_project_name ? `<div class="email-project">→ ${esc(e.matched_project_name)}</div>` : '<div style="font-size:11px;color:var(--text3)">No project match found</div>'}
+        <div style="font-size:10px;color:var(--text3);margin-top:4px;font-family:\'JetBrains Mono\',monospace">${formatDateTime(e.created_at)}</div>
+      </div>
+      <div class="email-actions">
+        ${isPending ? `
+          <button class="btn-confirm" onclick="confirmEmail(${e.id})">✓ Confirm</button>
+          <button class="btn-dismiss" onclick="dismissEmail(${e.id})">✕</button>
+        ` : `<span style="font-size:11px;color:var(--text3)">${isConfirmed ? '✓ Logged' : '✕ Dismissed'}</span>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function confirmEmail(id) {
+  await fetch(`/api/emails/${id}/confirm`, { method: 'POST' });
+  showToast('✓ Email confirmed and logged to activity');
+  await loadAll();
+}
+
+async function dismissEmail(id) {
+  await fetch(`/api/emails/${id}/dismiss`, { method: 'POST' });
+  await loadEmails();
+  renderEmailList();
+}
+
+async function pollEmails() {
+  const btn = document.getElementById('poll-btn');
+  const status = document.getElementById('poll-status');
+  if (btn) btn.disabled = true;
+  if (status) status.textContent = 'Polling...';
+  try {
+    await fetch('/api/emails/poll', { method: 'POST' });
+    await loadEmails();
+    renderEmailList();
+    updateNavBadges();
+    if (status) status.textContent = 'Done ✓';
+  } catch (e) {
+    if (status) status.textContent = 'Error';
+  }
+  if (btn) btn.disabled = false;
+  setTimeout(() => { if (status) status.textContent = ''; }, 3000);
+}
+
+/* ─── PROJECT MODAL ──────────────────────────────────────────────────────────── */
+function openNewProjectModal() {
+  document.getElementById('modal-title').textContent = 'New Project';
+  document.getElementById('modal-project-id').value = '';
+  document.getElementById('modal-name').value = '';
+  document.getElementById('modal-status').value = 'upcoming';
+  document.getElementById('modal-owner').value = 'Unassigned';
+  document.getElementById('modal-goal-date').value = '';
+  document.getElementById('modal-packaging-date').value = '';
+  document.getElementById('modal-tasks').value = '0/7';
+  document.getElementById('modal-notes').value = '';
+  document.getElementById('modal-delete-btn').style.display = 'none';
+  document.getElementById('project-modal').classList.add('open');
+  document.getElementById('modal-name').focus();
+}
+
+function openEditProjectModal(id) {
+  const p = state.projects.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('modal-title').textContent = 'Edit Project';
+  document.getElementById('modal-project-id').value = p.id;
+  document.getElementById('modal-name').value = p.name;
+  document.getElementById('modal-status').value = p.status;
+  document.getElementById('modal-owner').value = p.owner || 'Unassigned';
+  document.getElementById('modal-goal-date').value = p.goal_date || '';
+  document.getElementById('modal-packaging-date').value = p.packaging_date || '';
+  document.getElementById('modal-tasks').value = p.tasks || '';
+  document.getElementById('modal-notes').value = p.notes || '';
+  document.getElementById('modal-delete-btn').style.display = 'block';
+  document.getElementById('project-modal').classList.add('open');
+}
+
+function closeProjectModal(e) {
+  if (e && e.target !== document.getElementById('project-modal')) return;
+  document.getElementById('project-modal').classList.remove('open');
+}
+
+async function saveProject() {
+  const id = document.getElementById('modal-project-id').value;
+  const payload = {
+    name: document.getElementById('modal-name').value.trim(),
+    status: document.getElementById('modal-status').value,
+    owner: document.getElementById('modal-owner').value,
+    goal_date: document.getElementById('modal-goal-date').value || null,
+    packaging_date: document.getElementById('modal-packaging-date').value || null,
+    tasks: document.getElementById('modal-tasks').value.trim(),
+    notes: document.getElementById('modal-notes').value.trim(),
+  };
+  if (!payload.name) { showToast('Project name is required', true); return; }
+
+  try {
+    const url = id ? `/api/projects/${id}` : '/api/projects';
+    const method = id ? 'PUT' : 'POST';
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!res.ok) throw new Error('Save failed');
+    document.getElementById('project-modal').classList.remove('open');
+    showToast(id ? '✓ Project updated' : '✓ Project created');
+    await loadAll();
+  } catch (e) { showToast('Failed to save project', true); }
+}
+
+async function deleteProject() {
+  const id = document.getElementById('modal-project-id').value;
+  if (!id) return;
+  if (!confirm('Delete this project? This cannot be undone.')) return;
+  await fetch(`/api/projects/${id}`, { method: 'DELETE' });
+  document.getElementById('project-modal').classList.remove('open');
+  showToast('Project deleted');
+  await loadAll();
+}
+
+async function confirmDelete(id) {
+  if (!confirm('Delete this project?')) return;
+  await fetch(`/api/projects/${id}`, { method: 'DELETE' });
+  showToast('Project deleted');
+  await loadAll();
+}
+
+/* ─── VIEW NAVIGATION ────────────────────────────────────────────────────────── */
+function showView(name, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const view = document.getElementById(`view-${name}`);
+  if (view) view.classList.add('active');
+  if (el) el.classList.add('active');
+  else {
+    const navEl = document.querySelector(`[data-view="${name}"]`);
+    if (navEl) navEl.classList.add('active');
+  }
+  state.activeView = name;
+}
+
+/* ─── TOAST ──────────────────────────────────────────────────────────────────── */
+let toastTimer;
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '');
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+}
+
+/* ─── HELPERS ────────────────────────────────────────────────────────────────── */
+function esc(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatDateTime(d) {
+  if (!d) return '';
+  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+function daysUntil(dateStr) {
+  if (!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  return Math.round((new Date(dateStr + 'T00:00:00') - today) / 86400000);
+}
+
+function taskPercent(tasks) {
+  if (!tasks || tasks === '0/0') return 0;
+  const [done, total] = tasks.split('/').map(Number);
+  if (!total || total === 0) return 0;
+  return Math.round((done / total) * 100);
+}
+
+function ownerTag(owner) {
+  const o = owner || 'Unassigned';
+  const color = OWNER_COLORS[o] || '#555';
+  return `<div class="owner-tag"><div class="owner-dot" style="background:${color}"></div>${esc(o)}</div>`;
+}
+
+function ownerTagSmall(owner) {
+  const o = owner || 'Unassigned';
+  const color = OWNER_COLORS[o] || '#555';
+  return `<span style="color:${color};font-size:10px">${esc(o)}</span>`;
+}
+
+function statusEmoji(status) {
+  const map = { critical: '🔴', urgent: '🟠', blocked: '🔒', upcoming: '🟡', ready: '🔵', done: '✅' };
+  return map[status] || '📌';
+}
+
+/* ─── KEYBOARD SHORTCUTS ─────────────────────────────────────────────────────── */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.getElementById('project-modal')?.classList.remove('open');
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'n') {
+    e.preventDefault();
+    openNewProjectModal();
+  }
+});
+
+/* ─── START ──────────────────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', init);

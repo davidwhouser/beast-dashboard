@@ -1,0 +1,89 @@
+const { DatabaseSync } = require('node:sqlite');
+const path = require('path');
+const fs = require('fs');
+
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'beast.db');
+const db = new DatabaseSync(DB_PATH);
+
+db.exec(`PRAGMA journal_mode = WAL`);
+db.exec(`PRAGMA foreign_keys = ON`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS projects (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    status TEXT DEFAULT 'upcoming',
+    goal_date TEXT,
+    packaging_date TEXT,
+    owner TEXT DEFAULT 'Unassigned',
+    tasks TEXT DEFAULT '0/7',
+    notes TEXT,
+    completed_date TEXT,
+    created_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS updates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER,
+    project_name TEXT,
+    status TEXT,
+    owner TEXT,
+    tasks TEXT,
+    note TEXT,
+    source TEXT DEFAULT 'manual',
+    email_subject TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS email_inbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id TEXT UNIQUE,
+    source TEXT NOT NULL,
+    sender_name TEXT,
+    sender_email TEXT,
+    subject TEXT,
+    body_preview TEXT,
+    matched_project_id INTEGER,
+    matched_project_name TEXT,
+    extracted_note TEXT,
+    confidence TEXT DEFAULT 'low',
+    review_status TEXT DEFAULT 'pending',
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
+function seedIfEmpty() {
+  const row = db.prepare('SELECT COUNT(*) as c FROM projects').get();
+  if (row.c > 0) return;
+
+  const seedPath = path.join(__dirname, 'beast_broadheads_seed.json');
+  if (!fs.existsSync(seedPath)) {
+    console.log('No seed file found, skipping.');
+    return;
+  }
+
+  const seed = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
+  const insert = db.prepare(`
+    INSERT INTO projects (name, status, goal_date, packaging_date, owner, tasks, notes, completed_date)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  for (const p of seed) {
+    insert.run(
+      p.name,
+      p.status || 'upcoming',
+      p.goal_date || null,
+      p.packaging_date || null,
+      p.owner || 'Unassigned',
+      p.tasks || '0/7',
+      p.notes || '',
+      p.completed_date || null
+    );
+  }
+  console.log(`Seeded database with ${seed.length} projects.`);
+}
+
+seedIfEmpty();
+
+module.exports = db;

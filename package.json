@@ -1,0 +1,17 @@
+{
+  "name": "beast-broadheads-dashboard",
+  "version": "1.0.0",
+  "description": "Beast Broadheads / Bowmar Archery — Internal Project Management Dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.3",
+    "nodemailer": "^6.9.9",
+    "node-cron": "^3.0.3",
+    "googleapis": "^140.0.0",
+    "dotenv": "^16.4.5"
+  }
+}

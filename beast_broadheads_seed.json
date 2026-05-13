@@ -1,0 +1,384 @@
+[
+  {
+    "name": "Torque Spike & Grip Wedge",
+    "status": "critical",
+    "goal_date": "2025-06-01",
+    "packaging_date": "2025-04-01",
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "NEW IMAGES NEEDED — packaging deadline already missed"
+  },
+  {
+    "name": "Bowfishing Point + Arrow",
+    "status": "critical",
+    "goal_date": "2025-04-01",
+    "packaging_date": null,
+    "owner": "Tom",
+    "tasks": "0/7",
+    "notes": "Final parts needed from Tom — then to Emma. Goal date missed."
+  },
+  {
+    "name": "Beast Scapula Stand",
+    "status": "critical",
+    "goal_date": "2025-05-01",
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": "Packaging needed ASAP. No tasks tracked, no owner assigned."
+  },
+  {
+    "name": "Single Broadhead Packaging",
+    "status": "urgent",
+    "goal_date": "2025-05-01",
+    "packaging_date": null,
+    "owner": "David",
+    "tasks": "0/7",
+    "notes": "David making artwork updates ASAP — then send to Emma"
+  },
+  {
+    "name": "Beast Quiver",
+    "status": "urgent",
+    "goal_date": "2025-07-01",
+    "packaging_date": "2025-05-01",
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": ""
+  },
+  {
+    "name": "X-Plane Stabilizers",
+    "status": "urgent",
+    "goal_date": "2025-07-01",
+    "packaging_date": "2025-05-01",
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Previously Bowmar Stabilizers"
+  },
+  {
+    "name": "Beast 4mm & 5mm Hunting Arrows",
+    "status": "urgent",
+    "goal_date": "2025-07-01",
+    "packaging_date": "2025-05-01",
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Ready to share — needs .step files"
+  },
+  {
+    "name": "Insert/Outsert System",
+    "status": "urgent",
+    "goal_date": "2025-07-01",
+    "packaging_date": "2025-05-01",
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Ready to share — needs .step files"
+  },
+  {
+    "name": "Relax Firing RollX with Click",
+    "status": "urgent",
+    "goal_date": "2025-07-01",
+    "packaging_date": "2025-05-01",
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": "No tasks tracked yet"
+  },
+  {
+    "name": "Beast Sharpener",
+    "status": "urgent",
+    "goal_date": "2025-07-01",
+    "packaging_date": "2025-05-01",
+    "owner": "Tom",
+    "tasks": "0/7",
+    "notes": "Tom working on this — photo needs update"
+  },
+  {
+    "name": "Broadhead Case",
+    "status": "urgent",
+    "goal_date": "2025-07-01",
+    "packaging_date": "2025-05-01",
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": "Still needs final packaging"
+  },
+  {
+    "name": "4 Blade Expandable Beast",
+    "status": "upcoming",
+    "goal_date": "2025-08-01",
+    "packaging_date": "2025-06-01",
+    "owner": "Tom",
+    "tasks": "0/7",
+    "notes": "Follow up with Tom"
+  },
+  {
+    "name": "Beast Fixed Blade",
+    "status": "upcoming",
+    "goal_date": "2025-08-01",
+    "packaging_date": "2025-06-01",
+    "owner": "Unassigned",
+    "tasks": "1/7",
+    "notes": ""
+  },
+  {
+    "name": "Scrape Branch Holder",
+    "status": "blocked",
+    "goal_date": "2025-08-01",
+    "packaging_date": "2025-06-01",
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": "Ready to share — needs .step files"
+  },
+  {
+    "name": "Archery Lighter",
+    "status": "upcoming",
+    "goal_date": "2025-08-01",
+    "packaging_date": "2025-06-01",
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": ""
+  },
+  {
+    "name": "Beast Knife",
+    "status": "blocked",
+    "goal_date": "2025-09-01",
+    "packaging_date": "2025-07-01",
+    "owner": "Unassigned",
+    "tasks": "0/8",
+    "notes": "Needs .step files"
+  },
+  {
+    "name": "Beast Cut on Contact Tip",
+    "status": "upcoming",
+    "goal_date": "2025-09-01",
+    "packaging_date": "2025-07-01",
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Now a ferrule — not thread-on"
+  },
+  {
+    "name": "Kids Bow with Mechanical Nock",
+    "status": "blocked",
+    "goal_date": "2025-11-01",
+    "packaging_date": "2025-09-01",
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Must ship for Christmas 2025 — needs .step files"
+  },
+  {
+    "name": "Sight Project",
+    "status": "blocked",
+    "goal_date": "2026-01-01",
+    "packaging_date": "2025-10-01",
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Needs .step files"
+  },
+  {
+    "name": "Lighted Nock",
+    "status": "blocked",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Ready to share — needs .step files"
+  },
+  {
+    "name": "RollX with Safety",
+    "status": "blocked",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Ready to share — needs .step files"
+  },
+  {
+    "name": "Aperture Peep Sight",
+    "status": "blocked",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Ready to share — needs .step files"
+  },
+  {
+    "name": "Beast Vanes",
+    "status": "blocked",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Ready to share — needs .step files"
+  },
+  {
+    "name": "Crosshair Peep",
+    "status": "blocked",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Ready to share — needs .step files"
+  },
+  {
+    "name": "Maglev Arrow Rest",
+    "status": "blocked",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": "Ready to share — needs .step files"
+  },
+  {
+    "name": "Mechanical Nock",
+    "status": "ready",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": ""
+  },
+  {
+    "name": "No Glue Fletch System",
+    "status": "ready",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": ""
+  },
+  {
+    "name": "Nose Button REV2",
+    "status": "blocked",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": "Ready to share — needs .step files"
+  },
+  {
+    "name": "Piston System Broadhead",
+    "status": "blocked",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": "Ready to share — needs .step files. Fires broadhead forward on impact."
+  },
+  {
+    "name": "Water Hole Thermosiphon",
+    "status": "blocked",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Ready to share — needs .step files. Anti-freeze system."
+  },
+  {
+    "name": "RollX with Pivoting Throat",
+    "status": "ready",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": ""
+  },
+  {
+    "name": "RollX with Time Delay",
+    "status": "blocked",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "Ready to share — needs .step files"
+  },
+  {
+    "name": "Saddle Grip Tape",
+    "status": "ready",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": "May need updated photos"
+  },
+  {
+    "name": "Tab Cheek Plate for Recurve",
+    "status": "ready",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Tori",
+    "tasks": "0/7",
+    "notes": "Photos updated by Tori 1/8/25"
+  },
+  {
+    "name": "Tower Blinding Moving Device",
+    "status": "ready",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Tori",
+    "tasks": "0/7",
+    "notes": "Photos updated by Tori 1/8/25. Wheel jack included."
+  },
+  {
+    "name": "Trail Cam Battery Housing",
+    "status": "ready",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/7",
+    "notes": ""
+  },
+  {
+    "name": "Rattling System",
+    "status": "ready",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": ""
+  },
+  {
+    "name": "Lubricant Project",
+    "status": "ready",
+    "goal_date": null,
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "0/0",
+    "notes": ""
+  },
+  {
+    "name": "Pro-Grip Tape + New Packaging",
+    "status": "done",
+    "goal_date": "2025-01-15",
+    "packaging_date": null,
+    "owner": "Emma",
+    "tasks": "7/7",
+    "notes": "COMPLETED — watch for shipments from Emma",
+    "completed_date": "2025-01-15"
+  },
+  {
+    "name": "Trump Broadhead",
+    "status": "done",
+    "goal_date": "2025-03-15",
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "7/7",
+    "notes": "COMPLETED",
+    "completed_date": "2025-03-15"
+  },
+  {
+    "name": "Beast Practice Tip Packaging",
+    "status": "done",
+    "goal_date": "2025-03-13",
+    "packaging_date": null,
+    "owner": "Unassigned",
+    "tasks": "7/7",
+    "notes": "COMPLETED — clamshells done",
+    "completed_date": "2025-03-13"
+  },
+  {
+    "name": "Turkey Broadhead",
+    "status": "done",
+    "goal_date": "2025-04-01",
+    "packaging_date": null,
+    "owner": "Tom",
+    "tasks": "9/10",
+    "notes": "COMPLETED — Tom has 1,000 clamshells ready",
+    "completed_date": "2025-04-01"
+  }
+]
