@@ -941,7 +941,12 @@ function renderModalTasks(tasks) {
   const progress = document.getElementById('modal-task-progress');
   if (!list) return;
   const done = tasks.filter(t => t.done).length;
-  if (progress) progress.textContent = tasks.length > 0 ? `${done} / ${tasks.length}` : '';
+  const total = tasks.length;
+  if (progress) progress.textContent = total > 0 ? `${done} / ${total}` : '';
+  // Keep hidden input in sync so save doesn't clobber — actually we no longer send it,
+  // but keep the display accurate for the modal header
+  const hiddenTasks = document.getElementById('modal-tasks');
+  if (hiddenTasks) hiddenTasks.value = total > 0 ? `${done}/${total}` : '0/0';
   if (tasks.length === 0) {
     list.innerHTML = `<div style="color:var(--text3);font-size:12px;padding:8px 0">No tasks yet — add one below.</div>`;
     return;
@@ -1059,7 +1064,7 @@ async function saveProject() {
     owner: document.getElementById('modal-owner').value,
     goal_date: document.getElementById('modal-goal-date').value || null,
     packaging_date: document.getElementById('modal-packaging-date').value || null,
-    tasks: document.getElementById('modal-tasks').value.trim(),
+    // tasks intentionally omitted — syncTaskProgress owns this field
     notes: document.getElementById('modal-notes').value.trim(),
   };
   if (!payload.name) { showToast('Project name is required', true); return; }

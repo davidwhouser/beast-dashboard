@@ -51,7 +51,7 @@ app.put('/api/projects/:id', (req, res) => {
     goal_date !== undefined ? goal_date : existing.goal_date,
     packaging_date !== undefined ? packaging_date : existing.packaging_date,
     owner ?? existing.owner,
-    tasks ?? existing.tasks,
+    (tasks !== undefined && tasks !== null) ? tasks : existing.tasks,
     notes !== undefined ? notes : existing.notes,
     resolvedCompletedDate,
     packaging_checklist !== undefined ? packaging_checklist : (existing.packaging_checklist || '{}'),
