@@ -7,7 +7,10 @@
     "Ross Brown": ["RBrown@Melling.com"],
     "John Boezi": ["john@boezipd.com"],
     "Michael Webb": ["michael@upsidemfg.com"],
-    "Jorge": ["jorgep@manufacturingrb.com"]
+    "Jorge": ["jorgep@manufacturingrb.com"],
+    "Lindsay Osbon (Lutz)": ["lindsay.osbon@lutz-blades.com"],
+    "Jan Uellenberg (Lutz)": ["jan.uellenberg@lutz-blades.com"],
+    "Eduardo Guthmann (Lutz)": ["eduardo.guthmann@lutz-blades.com"]
   },
   "watch_domains": ["bowmararchery.com", "houserdraftingdesign.com"],
   "email_poll_interval_minutes": 15,
