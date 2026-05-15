@@ -13,7 +13,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ─── PROJECTS ────────────────────────────────────────────────────────────────
 
 app.get('/api/projects', (req, res) => {
-  const projects = db.prepare("SELECT * FROM projects ORDER BY CASE status WHEN 'critical' THEN 1 WHEN 'urgent' THEN 2 WHEN 'blocked' THEN 3 WHEN 'upcoming' THEN 4 WHEN 'ready' THEN 5 WHEN 'done' THEN 6 ELSE 7 END, goal_date ASC NULLS LAST, name ASC").all();
+  const projects = db.prepare("SELECT * FROM projects ORDER BY CASE status WHEN 'critical' THEN 1 WHEN 'urgent' THEN 2 WHEN 'blocked' THEN 3 WHEN 'upcoming' THEN 4 WHEN 'ready' THEN 5 WHEN 'done' THEN 6 WHEN 'on-deck' THEN 7 ELSE 8 END, goal_date ASC NULLS LAST, name ASC").all();
   res.json(projects);
 });
 

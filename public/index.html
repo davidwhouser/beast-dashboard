@@ -141,6 +141,7 @@
         <div class="pill" data-filter="upcoming" onclick="setFilter('upcoming',this)">Upcoming</div>
         <div class="pill" data-filter="ready" onclick="setFilter('ready',this)">Ready</div>
         <div class="pill" data-filter="done" onclick="setFilter('done',this)">Completed</div>
+        <div class="pill" data-filter="on-deck" onclick="setFilter('on-deck',this)">On Deck</div>
       </div>
       <table class="project-table">
         <thead><tr>
@@ -216,6 +217,7 @@
                 <option value="upcoming">Upcoming</option>
                 <option value="ready">Ready</option>
                 <option value="done">Done</option>
+                <option value="on-deck">On Deck</option>
               </select>
             </div>
             <div class="form-group">
@@ -311,6 +313,7 @@
         <div class="form-group">
           <label class="form-label">Status</label>
           <select class="form-select" id="modal-status">
+            <option value="on-deck">On Deck</option>
             <option value="upcoming">Upcoming</option>
             <option value="critical">Critical</option>
             <option value="urgent">Urgent</option>

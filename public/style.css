@@ -406,6 +406,8 @@ body {
 .project-row.ready td:first-child { border-left-color: var(--blue); }
 .project-row.done td:first-child { border-left-color: var(--green); }
 .project-row.done { opacity: 0.65; }
+.project-row.on-deck td:first-child { border-left-color: #94A3B8; }
+.project-row.on-deck { opacity: 0.75; }
 
 .proj-name { font-weight: 600; color: var(--text); }
 .proj-note { font-size: 11px; color: var(--text3); margin-top: 3px; line-height: 1.4; }
@@ -427,6 +429,7 @@ body {
 .badge.blocked { background: var(--purple-glow); color: var(--purple); border: 1px solid rgba(96,32,168,0.3); }
 .badge.ready { background: var(--blue-glow); color: var(--blue); border: 1px solid rgba(22,96,168,0.3); }
 .badge.done { background: var(--green-glow); color: var(--green); border: 1px solid rgba(28,136,64,0.3); }
+.badge.on-deck { background: rgba(100,116,139,0.10); color: #64748B; border: 1px solid rgba(100,116,139,0.25); }
 
 /* ─── PROGRESS ───────────────────────────────────────────────────────────────── */
 .progress-bar {
@@ -479,7 +482,7 @@ body {
 /* ─── KANBAN ─────────────────────────────────────────────────────────────────── */
 .kanban {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 14px;
   margin-bottom: 32px;
 }
@@ -532,6 +535,8 @@ body {
 .kanban-col.col-urgent .kanban-card { border-left: 2px solid var(--orange); }
 .kanban-col.col-blocked .kanban-card { border-left: 2px solid var(--purple); }
 .kanban-col.col-ready .kanban-card { border-left: 2px solid var(--blue); }
+.kanban-col.col-on-deck .kanban-title { color: #64748B; }
+.kanban-col.col-on-deck .kanban-card { border-left: 2px solid #94A3B8; opacity: 0.8; }
 
 /* ─── TIMELINE ───────────────────────────────────────────────────────────────── */
 .timeline-header {

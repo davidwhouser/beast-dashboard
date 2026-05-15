@@ -142,7 +142,7 @@ function renderActions() {
     actions.push({ p, text, sub, urgency, cls });
   };
 
-  const overdue = state.projects.filter(p => p.goal_date && new Date(p.goal_date + 'T00:00:00') < today && p.status !== 'done');
+  const overdue = state.projects.filter(p => p.goal_date && new Date(p.goal_date + 'T00:00:00') < today && p.status !== 'done' && p.status !== 'on-deck');
   overdue.sort((a, b) => new Date(a.goal_date) - new Date(b.goal_date));
   for (const p of overdue) {
     const daysLate = Math.round((today - new Date(p.goal_date + 'T00:00:00')) / 86400000);
@@ -209,7 +209,7 @@ function renderHotTable() {
   const in30 = new Date(today); in30.setDate(today.getDate() + 30);
 
   const hot = state.projects.filter(p => {
-    if (p.status === 'done') return false;
+    if (p.status === 'done' || p.status === 'on-deck') return false;
     const d = p.packaging_date ? new Date(p.packaging_date + 'T00:00:00') : (p.goal_date ? new Date(p.goal_date + 'T00:00:00') : null);
     if (!d) return p.status === 'critical';
     return d <= in30;
@@ -322,6 +322,7 @@ function renderKanban() {
     { key: 'urgent', label: 'Urgent', cls: 'col-urgent' },
     { key: 'blocked', label: 'Blocked', cls: 'col-blocked' },
     { key: 'ready', label: 'Ready', cls: 'col-ready' },
+    { key: 'on-deck', label: 'On Deck', cls: 'col-on-deck' },
   ];
   const board = document.getElementById('kanban-board');
   if (!board) return;
@@ -847,7 +848,7 @@ function ownerTagSmall(owner) {
 }
 
 function statusEmoji(status) {
-  const map = { critical: '🔴', urgent: '🟠', blocked: '🔒', upcoming: '🟡', ready: '🔵', done: '✅' };
+  const map = { critical: '🔴', urgent: '🟠', blocked: '🔒', upcoming: '🟡', ready: '🔵', done: '✅', 'on-deck': '📥' };
   return map[status] || '📌';
 }
 
