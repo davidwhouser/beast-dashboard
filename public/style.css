@@ -468,6 +468,7 @@ body {
 
 .proj-name { font-weight: 600; color: var(--text); }
 .proj-note { font-size: 11px; color: var(--text3); margin-top: 3px; line-height: 1.4; }
+.proj-log-snip { color: var(--text2); font-style: italic; }
 
 /* ─── BADGES ─────────────────────────────────────────────────────────────────── */
 .badge {

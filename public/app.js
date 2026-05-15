@@ -235,9 +235,18 @@ function projectTableRow(p, showDelete = false) {
   const packClass = packDays !== null && packDays < 0 ? 'overdue' : (packDays !== null && packDays < 7 ? 'soon' : '');
   const taskPct = taskPercent(p.tasks);
 
+  // ── Latest progress log entry ──
+  const latestLog = state.updates.find(u =>
+    (u.project_id != null && Number(u.project_id) === Number(p.id)) ||
+    (u.project_name && u.project_name.trim().toLowerCase() === p.name.trim().toLowerCase())
+  );
+  const logSnip = latestLog?.note
+    ? esc(latestLog.note.substring(0, 90)) + (latestLog.note.length > 90 ? '…' : '')
+    : null;
+
   // ── Feature 2: Last-updated indicator ──
   const ago = daysAgo(p.updated_at);
-  const agoTier = ago === null ? '' : ago === 0 ? 'fresh' : ago <= 7 ? 'fresh' : ago <= 21 ? 'normal' : 'stale';
+  const agoTier = ago === null ? '' : ago <= 7 ? 'fresh' : ago <= 21 ? 'normal' : 'stale';
   const agoLabel = ago === null ? '' : ago === 0 ? 'today' : `${ago}d ago`;
 
   // ── Feature 1: Inline status select ──
@@ -249,7 +258,7 @@ function projectTableRow(p, showDelete = false) {
   <tr class="project-row ${p.status}" onclick="openEditProjectModal(${p.id})">
     <td>
       <div class="proj-name">${esc(p.name)}</div>
-      ${p.notes ? `<div class="proj-note">${esc(p.notes.substring(0,80))}${p.notes.length > 80 ? '…' : ''}</div>` : ''}
+      ${logSnip ? `<div class="proj-note proj-log-snip">${logSnip}</div>` : ''}
       ${agoLabel ? `
         <div class="last-updated-row">
           <div class="last-updated-tag ${agoTier}">${agoTier === 'stale' ? '⚠' : '🕐'} ${agoLabel}</div>
