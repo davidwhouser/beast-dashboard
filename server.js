@@ -262,6 +262,22 @@ app.get('/api/auth/outlook/callback', async (req, res) => {
   }
 });
 
+// ─── MANUAL REPORT TRIGGER ───────────────────────────────────────────────────
+
+app.post('/api/reports/send-test', async (req, res) => {
+  if (!process.env.EMAIL_PASS) {
+    return res.status(400).json({ error: 'EMAIL_PASS not set — add it in Railway variables first.' });
+  }
+  try {
+    const { sendWeeklyReport } = require('./email/weekly');
+    await sendWeeklyReport();
+    res.json({ success: true, message: 'Test report sent! Check both inboxes.' });
+  } catch (err) {
+    console.error('[report] Test send error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ─── CRON JOBS ────────────────────────────────────────────────────────────────
 
 const settings = require('./settings.json');

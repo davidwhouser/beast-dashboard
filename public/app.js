@@ -679,6 +679,25 @@ async function dismissEmail(id) {
   renderEmailList();
 }
 
+async function sendTestReport() {
+  const btn = document.getElementById('report-btn');
+  const status = document.getElementById('report-status');
+  if (btn) btn.disabled = true;
+  if (status) status.textContent = 'Sending…';
+  try {
+    const res = await fetch('/api/reports/send-test', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Send failed');
+    if (status) status.textContent = '✓ Sent! Check both inboxes.';
+    showToast('✓ Test report sent to both inboxes');
+  } catch (e) {
+    if (status) status.textContent = `Error: ${e.message}`;
+    showToast(e.message, true);
+  }
+  if (btn) btn.disabled = false;
+  setTimeout(() => { if (status) status.textContent = ''; }, 6000);
+}
+
 async function pollEmails() {
   const btn = document.getElementById('poll-btn');
   const status = document.getElementById('poll-status');
