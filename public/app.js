@@ -237,8 +237,8 @@ function projectTableRow(p, showDelete = false) {
 
   // ── Feature 2: Last-updated indicator ──
   const ago = daysAgo(p.updated_at);
-  const agoLabel = ago === null ? '' : ago === 0 ? 'Updated today' : `Updated ${ago}d ago`;
-  const agoStale = ago !== null && ago > 21;
+  const agoTier = ago === null ? '' : ago === 0 ? 'fresh' : ago <= 7 ? 'fresh' : ago <= 21 ? 'normal' : 'stale';
+  const agoLabel = ago === null ? '' : ago === 0 ? 'today' : `${ago}d ago`;
 
   // ── Feature 1: Inline status select ──
   const statusOptions = ['critical','urgent','upcoming','on-deck','done']
@@ -250,7 +250,7 @@ function projectTableRow(p, showDelete = false) {
     <td>
       <div class="proj-name">${esc(p.name)}</div>
       ${p.notes ? `<div class="proj-note">${esc(p.notes.substring(0,80))}${p.notes.length > 80 ? '…' : ''}</div>` : ''}
-      ${agoLabel ? `<div class="last-updated-tag${agoStale ? ' stale' : ''}">${agoStale ? '⚠ ' : ''}${agoLabel}</div>` : ''}
+      ${agoLabel ? `<div class="last-updated-tag ${agoTier}">${agoTier === 'stale' ? '⚠' : '🕐'} ${agoLabel}</div>` : ''}
     </td>
     <td onclick="event.stopPropagation()">
       <select class="inline-status-select ${p.status}" onchange="changeProjectStatus(${p.id}, this.value, this)">

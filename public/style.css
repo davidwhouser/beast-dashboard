@@ -1355,17 +1355,39 @@ body {
 
 /* ─── FEATURE 2: LAST UPDATED INDICATOR ─────────────────────────────────────── */
 .last-updated-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
-  color: var(--text3);
-  margin-top: 5px;
-  letter-spacing: 0.3px;
-  opacity: 0.8;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  margin-top: 6px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.last-updated-tag.fresh {
+  color: var(--green);
+  background: var(--green-glow);
+  border-color: rgba(64,216,128,0.25);
+}
+.last-updated-tag.normal {
+  color: var(--tan);
+  background: var(--tan-glow);
+  border-color: var(--tan-border);
 }
 .last-updated-tag.stale {
   color: var(--yellow);
-  opacity: 1;
-  font-weight: 600;
+  background: var(--yellow-glow);
+  border-color: rgba(255,208,64,0.35);
+  font-weight: 700;
+  animation: stale-pulse 3s ease-in-out infinite;
+}
+@keyframes stale-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
 }
 
 /* ─── FEATURE 4: INLINE PACKAGING DATE INPUT ─────────────────────────────────── */
