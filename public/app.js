@@ -48,7 +48,7 @@ async function loadProjects() {
 
 async function loadUpdates() {
   try {
-    const res = await fetch('/api/updates');
+    const res = await fetch('/api/updates?limit=200');
     state.updates = await res.json();
   } catch (e) { console.error('loadUpdates:', e); }
 }
@@ -460,7 +460,10 @@ function renderKanban() {
         ${cards.map(p => {
           const safeName  = esc(p.name).replace(/'/g,"&#39;");
           const taskPct   = taskPercent(p.tasks);
-          const latestLog = state.updates.find(u => u.project_id === p.id || u.project_name === p.name);
+          const latestLog = state.updates.find(u =>
+            (u.project_id != null && Number(u.project_id) === Number(p.id)) ||
+            (u.project_name && u.project_name.trim().toLowerCase() === p.name.trim().toLowerCase())
+          );
           const logSnip   = latestLog?.note ? latestLog.note.substring(0, 72) + (latestLog.note.length > 72 ? '…' : '') : null;
           return `
           <div class="kanban-card" onclick="openEditProjectModal(${p.id})">
