@@ -320,7 +320,7 @@ function renderKanban() {
     { key: 'critical', label: 'Critical', cls: 'col-critical' },
     { key: 'urgent', label: 'Urgent', cls: 'col-urgent' },
     { key: 'upcoming', label: 'Upcoming', cls: 'col-upcoming' },
-    { key: 'ready', label: 'Ready', cls: 'col-ready' },
+    { key: 'done', label: 'Done', cls: 'col-done' },
     { key: 'on-deck', label: 'On Deck', cls: 'col-on-deck' },
   ];
   const board = document.getElementById('kanban-board');
@@ -763,8 +763,12 @@ function renderModalTasks(tasks) {
     <div class="modal-task-item" id="modal-task-${t.id}">
       <label class="modal-task-label">
         <input type="checkbox" class="modal-task-check" ${t.done ? 'checked' : ''} onchange="toggleModalTask(${t.id}, this.checked)">
-        <span class="modal-task-title ${t.done ? 'task-done' : ''}">${esc(t.title)}</span>
+        <div class="modal-task-body">
+          <span class="modal-task-title ${t.done ? 'task-done' : ''}">${esc(t.title)}</span>
+          ${t.note ? `<div class="modal-task-note">${esc(t.note)}</div>` : ''}
+        </div>
       </label>
+      ${t.assigned_to ? `<span class="modal-task-assignee">${esc(t.assigned_to)}</span>` : ''}
       <button class="modal-task-delete" onclick="deleteModalTask(${t.id})" title="Remove">×</button>
     </div>
   `).join('');
@@ -772,15 +776,23 @@ function renderModalTasks(tasks) {
 
 async function addModalTask() {
   const input = document.getElementById('modal-new-task');
+  const assigneeEl = document.getElementById('modal-new-task-assignee');
+  const noteEl = document.getElementById('modal-new-task-note');
   const title = input?.value?.trim();
   if (!title || !state.modalProjectId) return;
   try {
     await fetch(`/api/projects/${state.modalProjectId}/tasks`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({
+        title,
+        assigned_to: assigneeEl?.value || null,
+        note: noteEl?.value?.trim() || '',
+      }),
     });
     input.value = '';
+    if (assigneeEl) assigneeEl.value = '';
+    if (noteEl) noteEl.value = '';
     await loadModalTasks(state.modalProjectId);
   } catch(e) { showToast('Failed to add task', true); }
 }
@@ -965,7 +977,7 @@ function ownerTagSmall(owner) {
 }
 
 function statusEmoji(status) {
-  const map = { critical: '🔴', urgent: '🟠', blocked: '🔒', upcoming: '🟡', ready: '🔵', done: '✅', 'on-deck': '📥' };
+  const map = { critical: '🔴', urgent: '🟠', blocked: '🔒', upcoming: '🟡', done: '✅', 'on-deck': '📥' };
   return map[status] || '📌';
 }
 

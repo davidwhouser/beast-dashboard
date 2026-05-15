@@ -1044,14 +1044,33 @@ body {
   cursor: pointer;
   accent-color: var(--flo);
 }
+.modal-task-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .modal-task-title {
   font-size: 13px;
   color: var(--text);
   line-height: 1.4;
 }
+.modal-task-note {
+  font-size: 11px;
+  color: var(--text3);
+  line-height: 1.4;
+}
+.modal-task-assignee {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--tan);
+  background: var(--tan-glow);
+  padding: 2px 7px;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 .task-done {
   text-decoration: line-through;
   color: var(--text3);
+}
+.modal-add-task-note {
+  margin-top: 6px;
 }
 .modal-task-delete {
   background: none;
@@ -1097,9 +1116,11 @@ body {
   font-family: 'JetBrains Mono', monospace;
 }
 
-/* ─── KANBAN UPCOMING COL ────────────────────────────────────────────────────── */
+/* ─── KANBAN STATUS COLS ─────────────────────────────────────────────────────── */
 .kanban-col.col-upcoming .kanban-title { color: var(--yellow); }
 .kanban-col.col-upcoming .kanban-card { border-left: 2px solid var(--yellow); }
+.kanban-col.col-done .kanban-title { color: var(--green); }
+.kanban-col.col-done .kanban-card { border-left: 2px solid var(--green); opacity: 0.7; }
 
 /* ─── RESPONSIVE ─────────────────────────────────────────────────────────────── */
 @media (max-width: 1200px) {

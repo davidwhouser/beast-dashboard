@@ -113,10 +113,10 @@ app.get('/api/projects/:id/tasks', (req, res) => {
 });
 
 app.post('/api/projects/:id/tasks', (req, res) => {
-  const { title } = req.body;
+  const { title, assigned_to, note } = req.body;
   if (!title?.trim()) return res.status(400).json({ error: 'Title required' });
   const count = db.prepare('SELECT COUNT(*) as c FROM project_tasks WHERE project_id = ?').get(req.params.id).c;
-  const result = db.prepare('INSERT INTO project_tasks (project_id, title, sort_order) VALUES (?, ?, ?)').run(req.params.id, title.trim(), count);
+  const result = db.prepare('INSERT INTO project_tasks (project_id, title, assigned_to, note, sort_order) VALUES (?, ?, ?, ?, ?)').run(req.params.id, title.trim(), assigned_to || null, note || '', count);
   syncTaskProgress(req.params.id);
   res.json(db.prepare('SELECT * FROM project_tasks WHERE id = ?').get(result.lastInsertRowid));
 });
@@ -124,10 +124,12 @@ app.post('/api/projects/:id/tasks', (req, res) => {
 app.put('/api/tasks/:id', (req, res) => {
   const task = db.prepare('SELECT * FROM project_tasks WHERE id = ?').get(req.params.id);
   if (!task) return res.status(404).json({ error: 'Not found' });
-  const { title, done } = req.body;
-  db.prepare('UPDATE project_tasks SET title = ?, done = ? WHERE id = ?').run(
+  const { title, done, assigned_to, note } = req.body;
+  db.prepare('UPDATE project_tasks SET title = ?, done = ?, assigned_to = ?, note = ? WHERE id = ?').run(
     title ?? task.title,
     done !== undefined ? (done ? 1 : 0) : task.done,
+    assigned_to !== undefined ? assigned_to : task.assigned_to,
+    note !== undefined ? note : task.note,
     req.params.id
   );
   syncTaskProgress(task.project_id);
