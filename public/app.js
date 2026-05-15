@@ -1061,9 +1061,12 @@ async function addModalNote() {
       body: JSON.stringify({ project_id: state.modalProjectId, note, source: 'manual' }),
     });
     textarea.value = '';
-    showToast('✓ Note logged');
+    showToast('✓ Progress logged');
+    // Refresh updates so kanban cards, activity log, etc. all show the new entry immediately
+    await loadUpdates();
+    renderAll();
     await loadModalNotes(state.modalProjectId);
-  } catch(e) { showToast('Failed to log note', true); }
+  } catch(e) { showToast('Failed to log progress', true); }
 }
 
 function closeProjectModal(e) {
