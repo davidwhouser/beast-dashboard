@@ -12,8 +12,8 @@ const state = {
 
 const OWNER_COLORS = {
   'Josh Bowmar': '#AAFF1F',
-  Tom: '#e84444',
-  Emma: '#9b4ae8',
+  'Tom Gu': '#e84444',
+  'Emma Fish': '#9b4ae8',
   David: '#4a9ee8',
   Tori: '#4ae89a',
   Unassigned: '#555',
@@ -649,7 +649,7 @@ async function deleteUpdate(id) {
 function renderTeam() {
   const grid = document.getElementById('team-grid');
   if (!grid) return;
-  const owners = ['Josh Bowmar', 'Tom', 'Emma', 'David', 'Tori', 'Unassigned'];
+  const owners = ['Josh Bowmar', 'Tom Gu', 'Emma Fish', 'David', 'Tori', 'Unassigned'];
 
   grid.innerHTML = owners.map(owner => {
     const projects = state.projects.filter(p => (p.owner || 'Unassigned') === owner && p.status !== 'done');
