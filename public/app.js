@@ -266,7 +266,7 @@ function projectTableRow(p, showDelete = false) {
     <td>${ownerTag(p.owner)}</td>
     <td>
       <div class="progress-bar"><div class="progress-fill" style="width:${taskPct}%"></div></div>
-      <div class="progress-label">${p.tasks || '—'}</div>
+      <div class="progress-label">${p.tasks || '0/0'}</div>
     </td>
     ${showDelete ? `<td onclick="event.stopPropagation()"><button class="btn-icon" onclick="confirmDelete(${p.id})" title="Delete">🗑</button></td>` : ''}
   </tr>`;
@@ -330,7 +330,7 @@ function renderCompletedTable() {
       <td>${ownerTag(p.owner)}</td>
       <td>
         <div class="progress-bar"><div class="progress-fill" style="width:${taskPercent(p.tasks)}%;background:var(--green)"></div></div>
-        <div class="progress-label">${p.tasks || '—'}</div>
+        <div class="progress-label">${p.tasks || '0/0'}</div>
       </td>
       <td style="font-size:12px;color:var(--text3);max-width:160px">${esc((p.notes || '').substring(0,80))}</td>
     </tr>

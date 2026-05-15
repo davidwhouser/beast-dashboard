@@ -112,4 +112,18 @@ try { db.exec("ALTER TABLE projects ADD COLUMN packaging_checklist TEXT DEFAULT 
 
 seedIfEmpty();
 
+// Sync every project's task count from the actual project_tasks table on startup
+// This keeps "X/Y" accurate even if tasks were added/removed outside the task UI
+{
+  const projects = db.prepare('SELECT id FROM projects').all();
+  const countAll  = db.prepare('SELECT COUNT(*) as c FROM project_tasks WHERE project_id = ?');
+  const countDone = db.prepare('SELECT COUNT(*) as c FROM project_tasks WHERE project_id = ? AND done = 1');
+  const update    = db.prepare('UPDATE projects SET tasks = ? WHERE id = ?');
+  for (const p of projects) {
+    const total = countAll.get(p.id).c;
+    const done  = countDone.get(p.id).c;
+    update.run(`${done}/${total}`, p.id);
+  }
+}
+
 module.exports = db;
