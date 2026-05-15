@@ -73,6 +73,9 @@
       <span>📧</span> Emails
       <span class="nav-badge nav-badge-email" id="badge-emails">0</span>
     </div>
+    <div class="nav-item" data-view="report" onclick="showView('report',this);loadWeeklyReport()">
+      <span>📊</span> Weekly Report
+    </div>
   </nav>
 
   <!-- CONTENT -->
@@ -272,9 +275,7 @@
         <button class="btn-primary" onclick="pollEmails()" id="poll-btn">↻ Poll Now</button>
         <a href="/api/auth/gmail" class="btn-secondary" style="text-decoration:none;padding:9px 16px">Connect Gmail</a>
         <a href="/api/auth/outlook" class="btn-secondary" style="text-decoration:none;padding:9px 16px">Connect Outlook</a>
-        <button class="btn-secondary" onclick="sendTestReport()" id="report-btn">📬 Send Test Report</button>
         <span style="font-size:12px;color:var(--text3)" id="poll-status"></span>
-        <span style="font-size:12px;color:var(--text3)" id="report-status"></span>
       </div>
 
       <div class="filter-pills" style="margin-bottom:20px">
@@ -285,6 +286,18 @@
       </div>
 
       <div id="email-list"></div>
+    </div>
+
+    <!-- ===== WEEKLY REPORT ===== -->
+    <div id="view-report" class="view">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+        <div class="page-title">Weekly Report</div>
+        <button class="btn-secondary" onclick="loadWeeklyReport()" id="report-refresh-btn">↻ Refresh</button>
+      </div>
+      <div class="page-sub" id="report-generated-at">Pipeline snapshot — top priorities, stats &amp; email activity</div>
+      <div id="weekly-report-content">
+        <div style="color:var(--text3);font-size:13px;padding:40px 0;text-align:center">Click Refresh to generate your report.</div>
+      </div>
     </div>
 
   </main>

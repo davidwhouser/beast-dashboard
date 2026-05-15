@@ -262,20 +262,41 @@ app.get('/api/auth/outlook/callback', async (req, res) => {
   }
 });
 
-// ─── MANUAL REPORT TRIGGER ───────────────────────────────────────────────────
+// ─── WEEKLY REPORT (in-dashboard) ────────────────────────────────────────────
 
-app.post('/api/reports/send-test', async (req, res) => {
-  if (!process.env.EMAIL_PASS) {
-    return res.status(400).json({ error: 'EMAIL_PASS not set — add it in Railway variables first.' });
+app.get('/api/reports/weekly', (req, res) => {
+  const projects = db.prepare(`
+    SELECT * FROM projects
+    WHERE status NOT IN ('done','on-deck')
+    ORDER BY
+      CASE status WHEN 'critical' THEN 1 WHEN 'urgent' THEN 2 WHEN 'upcoming' THEN 3 ELSE 4 END,
+      goal_date ASC NULLS LAST
+  `).all().slice(0, 15);
+
+  const stats = db.prepare(`
+    SELECT
+      SUM(CASE WHEN status='critical' THEN 1 ELSE 0 END) as critical,
+      SUM(CASE WHEN status='urgent'   THEN 1 ELSE 0 END) as urgent,
+      SUM(CASE WHEN status='upcoming' THEN 1 ELSE 0 END) as upcoming,
+      SUM(CASE WHEN status='on-deck'  THEN 1 ELSE 0 END) as on_deck,
+      SUM(CASE WHEN status='done'     THEN 1 ELSE 0 END) as done,
+      COUNT(*) as total
+    FROM projects
+  `).get();
+
+  const emails = db.prepare(`
+    SELECT * FROM email_inbox
+    WHERE created_at >= datetime('now', '-7 days')
+    ORDER BY created_at DESC LIMIT 25
+  `).all();
+
+  // Attach latest note to each project
+  for (const p of projects) {
+    const u = db.prepare(`SELECT note FROM updates WHERE project_id = ? OR project_name = ? ORDER BY created_at DESC LIMIT 1`).get(p.id, p.name);
+    p.latest_note = u ? u.note : null;
   }
-  try {
-    const { sendWeeklyReport } = require('./email/weekly');
-    await sendWeeklyReport();
-    res.json({ success: true, message: 'Test report sent! Check both inboxes.' });
-  } catch (err) {
-    console.error('[report] Test send error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
+
+  res.json({ projects, stats, emails, generated_at: new Date().toISOString() });
 });
 
 // ─── CRON JOBS ────────────────────────────────────────────────────────────────
@@ -295,17 +316,7 @@ cron.schedule('*/15 * * * *', async () => {
   }
 });
 
-// Weekly report — Monday 7 AM Central
-cron.schedule(settings.weekly_report.cron, async () => {
-  if (!process.env.EMAIL_PASS) return;
-  console.log('[cron] Sending weekly report...');
-  try {
-    const { sendWeeklyReport } = require('./email/weekly');
-    await sendWeeklyReport();
-  } catch (err) {
-    console.error('[cron] Weekly report error:', err.message);
-  }
-}, { timezone: settings.weekly_report.timezone });
+// Weekly report is now in-dashboard — no email send needed
 
 // ─── START ────────────────────────────────────────────────────────────────────
 

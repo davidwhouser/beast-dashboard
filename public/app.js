@@ -679,23 +679,120 @@ async function dismissEmail(id) {
   renderEmailList();
 }
 
-async function sendTestReport() {
-  const btn = document.getElementById('report-btn');
-  const status = document.getElementById('report-status');
+/* ─── WEEKLY REPORT ──────────────────────────────────────────────────────────── */
+async function loadWeeklyReport() {
+  const btn = document.getElementById('report-refresh-btn');
+  const container = document.getElementById('weekly-report-content');
   if (btn) btn.disabled = true;
-  if (status) status.textContent = 'Sending…';
+  if (container) container.innerHTML = `<div style="color:var(--text3);font-size:13px;padding:40px 0;text-align:center">Generating…</div>`;
   try {
-    const res = await fetch('/api/reports/send-test', { method: 'POST' });
+    const res = await fetch('/api/reports/weekly');
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Send failed');
-    if (status) status.textContent = '✓ Sent! Check both inboxes.';
-    showToast('✓ Test report sent to both inboxes');
-  } catch (e) {
-    if (status) status.textContent = `Error: ${e.message}`;
-    showToast(e.message, true);
+    renderWeeklyReport(data);
+    const sub = document.getElementById('report-generated-at');
+    if (sub) sub.textContent = `Generated ${new Date(data.generated_at).toLocaleString('en-US', { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' })}`;
+  } catch(e) {
+    if (container) container.innerHTML = `<div style="color:var(--red);padding:24px">Failed to load report: ${e.message}</div>`;
   }
   if (btn) btn.disabled = false;
-  setTimeout(() => { if (status) status.textContent = ''; }, 6000);
+}
+
+function renderWeeklyReport(data) {
+  const container = document.getElementById('weekly-report-content');
+  if (!container) return;
+  const { projects, stats, emails } = data;
+
+  // Stats row
+  const statsHtml = `
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:28px">
+      ${[
+        { label:'Critical', val: stats.critical, color:'var(--red)' },
+        { label:'Urgent',   val: stats.urgent,   color:'var(--orange)' },
+        { label:'Upcoming', val: stats.upcoming,  color:'var(--yellow)' },
+        { label:'On Deck',  val: stats.on_deck,   color:'var(--blue)' },
+        { label:'Total',    val: stats.total,     color:'var(--flo)' },
+        { label:'Done',     val: stats.done,      color:'var(--green)' },
+      ].map(s => `
+        <div style="background:var(--surface);border:1px solid var(--border);border-top:2px solid ${s.color};border-radius:4px;padding:16px;text-align:center">
+          <div style="font-size:32px;font-weight:900;color:${s.color};line-height:1;font-family:'JetBrains Mono',monospace">${s.val}</div>
+          <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-top:6px">${s.label}</div>
+        </div>
+      `).join('')}
+    </div>`;
+
+  // Projects table
+  const projRows = projects.map((p, i) => {
+    const goalDays = daysUntil(p.goal_date);
+    const overdue = goalDays !== null && goalDays < 0;
+    let alert = '';
+    if (overdue) alert = `<span style="color:var(--red);font-size:11px;font-weight:700">⚠ OVERDUE</span>`;
+    else if (goalDays !== null && goalDays <= 14) alert = `<span style="color:var(--yellow);font-size:11px;font-weight:700">${goalDays}d left</span>`;
+    else if (daysUntil(p.packaging_date) !== null && daysUntil(p.packaging_date) <= 7) alert = `<span style="color:var(--orange);font-size:11px;font-weight:700">PKG soon</span>`;
+    return `
+    <tr class="project-row ${p.status}" onclick="openEditProjectModal(${p.id})">
+      <td style="width:32px;color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:12px">${String(i+1).padStart(2,'0')}</td>
+      <td>
+        <div class="proj-name">${esc(p.name)}</div>
+        ${p.latest_note ? `<div class="proj-note">${esc(p.latest_note.substring(0,80))}</div>` : ''}
+      </td>
+      <td><span class="badge ${p.status}">${p.status}</span></td>
+      <td><span class="date-cell ${overdue ? 'overdue' : ''}">${formatDate(p.goal_date)}</span></td>
+      <td><span class="date-cell">${formatDate(p.packaging_date)}</span></td>
+      <td>${ownerTag(p.owner)}</td>
+      <td>${alert}</td>
+    </tr>`;
+  }).join('');
+
+  const projHtml = `
+    <div style="margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--flo)">⚡ Top Priority Projects</div>
+    <table class="project-table" style="margin-bottom:32px">
+      <thead><tr>
+        <th>#</th><th>Project</th><th>Status</th><th>Goal</th><th>Pkg Due</th><th>Owner</th><th>Alert</th>
+      </tr></thead>
+      <tbody>${projRows}</tbody>
+    </table>`;
+
+  // Email activity
+  let emailHtml = '';
+  if (emails.length > 0) {
+    const gmailCount = emails.filter(e => e.source === 'gmail').length;
+    const outlookCount = emails.filter(e => e.source === 'outlook').length;
+    const confirmedCount = emails.filter(e => e.review_status === 'confirmed' || e.review_status === 'auto_confirmed').length;
+    const emailRows = emails.map(e => {
+      const sourceColor = e.source === 'gmail' ? 'var(--orange)' : 'var(--blue)';
+      const statusTxt = e.review_status === 'confirmed' || e.review_status === 'auto_confirmed'
+        ? `<span style="color:var(--green);font-size:10px;font-weight:700">✓ CONFIRMED</span>`
+        : e.review_status === 'dismissed'
+          ? `<span style="color:var(--text3);font-size:10px">DISMISSED</span>`
+          : `<span style="color:var(--yellow);font-size:10px;font-weight:700">PENDING</span>`;
+      return `
+      <tr>
+        <td style="color:${sourceColor};font-size:11px;font-weight:700;white-space:nowrap">${e.source === 'gmail' ? '📧 Gmail' : '📧 Outlook'}</td>
+        <td style="font-size:12px;color:var(--text2)">${esc(e.sender_name || e.sender_email || '—')}</td>
+        <td style="font-size:12px;color:var(--text)">${esc(e.subject || '(no subject)')}</td>
+        <td style="font-size:11px;color:var(--text3)">${esc(e.matched_project_name || '—')}</td>
+        <td>${statusTxt}</td>
+      </tr>`;
+    }).join('');
+
+    emailHtml = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div style="font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--blue)">📬 This Week's Email Activity</div>
+        <div style="font-size:11px;color:var(--text3)">
+          <span style="color:var(--orange)">Gmail: ${gmailCount}</span> ·
+          <span style="color:var(--blue)">Outlook: ${outlookCount}</span> ·
+          <span style="color:var(--green)">Confirmed: ${confirmedCount}</span>
+        </div>
+      </div>
+      <table class="project-table">
+        <thead><tr><th>Source</th><th>From</th><th>Subject</th><th>Project</th><th>Status</th></tr></thead>
+        <tbody>${emailRows}</tbody>
+      </table>`;
+  } else {
+    emailHtml = `<div style="color:var(--text3);font-size:13px;padding:16px 0">No emails received in the past 7 days.</div>`;
+  }
+
+  container.innerHTML = statsHtml + projHtml + emailHtml;
 }
 
 async function pollEmails() {
