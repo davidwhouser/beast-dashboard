@@ -107,6 +107,9 @@ db.exec(`
 try { db.exec('ALTER TABLE project_tasks ADD COLUMN assigned_to TEXT'); } catch(e) {}
 try { db.exec('ALTER TABLE project_tasks ADD COLUMN note TEXT DEFAULT \'\''); } catch(e) {}
 
+// Add packaging checklist column (JSON blob per project)
+try { db.exec("ALTER TABLE projects ADD COLUMN packaging_checklist TEXT DEFAULT '{}'"); } catch(e) {}
+
 seedIfEmpty();
 
 module.exports = db;

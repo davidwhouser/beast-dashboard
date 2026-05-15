@@ -10,6 +10,13 @@ const state = {
   modalProjectId: null,
 };
 
+const PKG_STEPS = [
+  { key: 'artwork_brief',  label: 'Artwork Brief' },
+  { key: 'design_sample',  label: 'Design / Sample' },
+  { key: 'approval',       label: 'Approval' },
+  { key: 'final_files',    label: 'Final Files / Print-Ready' },
+];
+
 const OWNER_COLORS = {
   'Josh Bowmar': '#AAFF1F',
   'Tom Gu': '#e84444',
@@ -228,13 +235,28 @@ function projectTableRow(p, showDelete = false) {
   const packClass = packDays !== null && packDays < 0 ? 'overdue' : (packDays !== null && packDays < 7 ? 'soon' : '');
   const taskPct = taskPercent(p.tasks);
 
+  // ── Feature 2: Last-updated indicator ──
+  const ago = daysAgo(p.updated_at);
+  const agoLabel = ago === null ? '' : ago === 0 ? 'Updated today' : `Updated ${ago}d ago`;
+  const agoStale = ago !== null && ago > 21;
+
+  // ── Feature 1: Inline status select ──
+  const statusOptions = ['critical','urgent','upcoming','on-deck','done']
+    .map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${s}</option>`)
+    .join('');
+
   return `
   <tr class="project-row ${p.status}" onclick="openEditProjectModal(${p.id})">
     <td>
       <div class="proj-name">${esc(p.name)}</div>
       ${p.notes ? `<div class="proj-note">${esc(p.notes.substring(0,80))}${p.notes.length > 80 ? '…' : ''}</div>` : ''}
+      ${agoLabel ? `<div class="last-updated-tag${agoStale ? ' stale' : ''}">${agoStale ? '⚠ ' : ''}${agoLabel}</div>` : ''}
     </td>
-    <td><span class="badge ${p.status}">${p.status}</span></td>
+    <td onclick="event.stopPropagation()">
+      <select class="inline-status-select ${p.status}" onchange="changeProjectStatus(${p.id}, this.value, this)">
+        ${statusOptions}
+      </select>
+    </td>
     <td><span class="date-cell ${goalClass}">${goalStr}${goalDays !== null && goalDays < 0 ? ' ⚠️' : ''}</span></td>
     <td><span class="date-cell ${packClass}">${packStr}${packDays !== null && packDays < 0 ? ' ⚠️' : ''}</span></td>
     <td>${ownerTag(p.owner)}</td>
@@ -339,6 +361,24 @@ function renderPackaging() {
     else if (soon)   { urgencyColor = 'var(--yellow)'; urgencyBg = 'var(--yellow-glow)'; urgencyLabel = `${days}d LEFT`; }
     else             { urgencyColor = 'var(--tan)';    urgencyBg = 'var(--tan-glow)';    urgencyLabel = `${days}d`; }
 
+    // ── Feature 5: Packaging checklist ──
+    let cl = {};
+    try { cl = JSON.parse(p.packaging_checklist || '{}'); } catch(e) {}
+    const doneCount = PKG_STEPS.filter(s => cl[s.key]).length;
+    const allDone = doneCount === PKG_STEPS.length;
+    const checklistHtml = `
+      <div class="pkg-checklist" onclick="event.stopPropagation()">
+        ${PKG_STEPS.map(step => {
+          const checked = !!cl[step.key];
+          return `<label class="pkg-step${checked ? ' done' : ''}">
+            <input type="checkbox" ${checked ? 'checked' : ''}
+                   onchange="togglePkgStep(${p.id}, '${step.key}', this.checked)">
+            <span>${step.label}</span>
+          </label>`;
+        }).join('')}
+        <span class="pkg-step-progress">${doneCount}/${PKG_STEPS.length}${allDone ? ' ✓' : ''}</span>
+      </div>`;
+
     return `
     <div class="pkg-card ${overdue ? 'pkg-overdue' : hot ? 'pkg-hot' : soon ? 'pkg-soon' : ''}"
          onclick="openEditProjectModal(${p.id})">
@@ -355,22 +395,23 @@ function renderPackaging() {
           ${ownerTag(p.owner)}
         </div>
         ${p.notes ? `<div class="pkg-notes">${esc(p.notes.substring(0, 100))}${p.notes.length > 100 ? '…' : ''}</div>` : ''}
+        ${checklistHtml}
       </div>
       <div class="pkg-urgency-bar" style="background:${urgencyColor}">${urgencyLabel}</div>
     </div>`;
   }).join('');
 
-  // Projects missing a packaging date
+  // ── Feature 4: Inline packaging date setter for projects missing a date ──
   let missingHtml = '';
   if (noDate.length > 0) {
     missingHtml = `
     <div style="margin-top:32px">
       <div class="section-header">
         <div class="section-title">No Packaging Date Set</div>
-        <div class="section-count">${noDate.length} project${noDate.length !== 1 ? 's' : ''}</div>
+        <div class="section-count">${noDate.length} project${noDate.length !== 1 ? 's' : ''} — set dates inline below</div>
       </div>
       <table class="project-table">
-        <thead><tr><th>Project</th><th>Status</th><th>Owner</th><th>Goal Date</th></tr></thead>
+        <thead><tr><th>Project</th><th>Status</th><th>Owner</th><th>Goal Date</th><th>Set Pkg Date</th></tr></thead>
         <tbody>
           ${noDate.map(p => `
           <tr class="project-row ${p.status}" onclick="openEditProjectModal(${p.id})">
@@ -378,6 +419,11 @@ function renderPackaging() {
             <td><span class="badge ${p.status}">${p.status}</span></td>
             <td>${ownerTag(p.owner)}</td>
             <td><span class="date-cell">${formatDate(p.goal_date)}</span></td>
+            <td onclick="event.stopPropagation()">
+              <input type="date" class="pkg-date-input"
+                     onchange="setPackagingDateInline(${p.id}, this.value)"
+                     title="Set packaging deadline">
+            </td>
           </tr>`).join('')}
         </tbody>
       </table>
@@ -1046,6 +1092,64 @@ async function confirmDelete(id) {
   await loadAll();
 }
 
+/* ─── INLINE STATUS CHANGE (Feature 1) ──────────────────────────────────────── */
+async function changeProjectStatus(id, newStatus, selectEl) {
+  // Update the select's class immediately for visual feedback
+  if (selectEl) {
+    selectEl.className = `inline-status-select ${newStatus}`;
+  }
+  try {
+    await fetch(`/api/projects/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: newStatus }),
+    });
+    showToast(`✓ Status → ${newStatus}`);
+    await loadAll();
+  } catch(e) {
+    showToast('Failed to update status', true);
+  }
+}
+
+/* ─── INLINE PACKAGING DATE (Feature 4) ─────────────────────────────────────── */
+async function setPackagingDateInline(id, dateVal) {
+  if (!dateVal) return;
+  try {
+    await fetch(`/api/projects/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ packaging_date: dateVal }),
+    });
+    showToast('✓ Packaging date set');
+    await loadAll();
+  } catch(e) {
+    showToast('Failed to set packaging date', true);
+  }
+}
+
+/* ─── PACKAGING CHECKLIST (Feature 5) ───────────────────────────────────────── */
+async function togglePkgStep(projectId, step, checked) {
+  // Optimistically update local state
+  const p = state.projects.find(x => x.id === projectId);
+  if (p) {
+    let cl = {};
+    try { cl = JSON.parse(p.packaging_checklist || '{}'); } catch(e) {}
+    cl[step] = checked;
+    p.packaging_checklist = JSON.stringify(cl);
+    renderPackaging(); // instant re-render, no flicker
+  }
+  try {
+    await fetch(`/api/projects/${projectId}/pkg-checklist`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step, checked }),
+    });
+  } catch(e) {
+    showToast('Failed to update checklist', true);
+    await loadAll(); // revert on error
+  }
+}
+
 /* ─── VIEW NAVIGATION ────────────────────────────────────────────────────────── */
 function showView(name, el) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1096,6 +1200,13 @@ function daysUntil(dateStr) {
   if (!dateStr) return null;
   const today = new Date(); today.setHours(0,0,0,0);
   return Math.round((new Date(dateStr + 'T00:00:00') - today) / 86400000);
+}
+
+function daysAgo(dateStr) {
+  if (!dateStr) return null;
+  // SQLite returns UTC datetime like "2025-01-15 14:30:00" — normalize to ISO
+  const normalized = dateStr.replace(' ', 'T').replace(/Z?$/, 'Z');
+  return Math.max(0, Math.floor((Date.now() - new Date(normalized)) / 86400000));
 }
 
 function taskPercent(tasks) {

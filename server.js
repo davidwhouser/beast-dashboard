@@ -30,7 +30,7 @@ app.post('/api/projects', (req, res) => {
 
 app.put('/api/projects/:id', (req, res) => {
   const { id } = req.params;
-  const { name, status, goal_date, packaging_date, owner, tasks, notes, completed_date } = req.body;
+  const { name, status, goal_date, packaging_date, owner, tasks, notes, completed_date, packaging_checklist } = req.body;
   const existing = db.prepare('SELECT * FROM projects WHERE id = ?').get(id);
   if (!existing) return res.status(404).json({ error: 'Project not found' });
 
@@ -42,6 +42,7 @@ app.put('/api/projects/:id', (req, res) => {
     UPDATE projects SET
       name = ?, status = ?, goal_date = ?, packaging_date = ?,
       owner = ?, tasks = ?, notes = ?, completed_date = ?,
+      packaging_checklist = ?,
       updated_at = CURRENT_TIMESTAMP
     WHERE id = ?
   `).run(
@@ -53,10 +54,24 @@ app.put('/api/projects/:id', (req, res) => {
     tasks ?? existing.tasks,
     notes !== undefined ? notes : existing.notes,
     resolvedCompletedDate,
+    packaging_checklist !== undefined ? packaging_checklist : (existing.packaging_checklist || '{}'),
     id
   );
   const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(id);
   res.json(project);
+});
+
+// Packaging checklist — toggle individual steps per project
+app.put('/api/projects/:id/pkg-checklist', (req, res) => {
+  const { step, checked } = req.body;
+  const project = db.prepare('SELECT * FROM projects WHERE id = ?').get(req.params.id);
+  if (!project) return res.status(404).json({ error: 'Not found' });
+  let cl = {};
+  try { cl = JSON.parse(project.packaging_checklist || '{}'); } catch(e) {}
+  cl[step] = !!checked;
+  db.prepare('UPDATE projects SET packaging_checklist = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+    .run(JSON.stringify(cl), req.params.id);
+  res.json({ success: true, packaging_checklist: cl });
 });
 
 app.delete('/api/projects/:id', (req, res) => {
