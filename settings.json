@@ -6,7 +6,8 @@
     "Tori": ["tori@bowmararchery.com"],
     "Ross Brown": ["RBrown@Melling.com"],
     "John Boezi": ["john@boezipd.com"],
-    "Michael": ["michael@upsidemfg.com"]
+    "Michael": ["michael@upsidemfg.com"],
+    "Jorge": ["jorgep@manufacturingrb.com"]
   },
   "watch_domains": ["bowmararchery.com", "houserdraftingdesign.com"],
   "email_poll_interval_minutes": 15,
