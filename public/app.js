@@ -458,12 +458,16 @@ function renderKanban() {
       <div class="kanban-cards">
         ${cards.length === 0 ? `<div style="color:var(--text3);font-size:11px;text-align:center;padding:16px 0">No projects</div>` : ''}
         ${cards.map(p => {
-          const safeName = esc(p.name).replace(/'/g,"&#39;");
-          const taskPct  = taskPercent(p.tasks);
+          const safeName  = esc(p.name).replace(/'/g,"&#39;");
+          const taskPct   = taskPercent(p.tasks);
+          const latestLog = state.updates.find(u => u.project_id === p.id || u.project_name === p.name);
+          const logSnip   = latestLog?.note ? latestLog.note.substring(0, 72) + (latestLog.note.length > 72 ? '…' : '') : null;
           return `
           <div class="kanban-card" onclick="openEditProjectModal(${p.id})">
             <div class="kanban-card-name">${esc(p.name)}</div>
-            ${p.notes ? `<div class="kanban-card-meta">${esc(p.notes.substring(0, 60))}${p.notes.length > 60 ? '…' : ''}</div>` : ''}
+            ${logSnip
+              ? `<div class="kanban-card-meta kanban-latest-log">${esc(logSnip)}</div>`
+              : `<div class="kanban-card-meta kanban-no-log">No progress logged yet</div>`}
             ${taskPct > 0 ? `<div class="kanban-card-progress"><div class="kanban-progress-fill" style="width:${taskPct}%"></div></div>` : ''}
             <div class="kanban-card-footer">
               <div class="kanban-card-date">${ownerTagSmall(p.owner)}${p.goal_date ? ` · 🎯 ${formatDate(p.goal_date)}` : ''}</div>
