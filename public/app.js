@@ -817,47 +817,7 @@ function renderWeeklyReport(data) {
       <tbody>${projRows}</tbody>
     </table>`;
 
-  // Email activity
-  let emailHtml = '';
-  if (emails.length > 0) {
-    const gmailCount = emails.filter(e => e.source === 'gmail').length;
-    const outlookCount = emails.filter(e => e.source === 'outlook').length;
-    const confirmedCount = emails.filter(e => e.review_status === 'confirmed' || e.review_status === 'auto_confirmed').length;
-    const emailRows = emails.map(e => {
-      const sourceColor = e.source === 'gmail' ? 'var(--orange)' : 'var(--blue)';
-      const statusTxt = e.review_status === 'confirmed' || e.review_status === 'auto_confirmed'
-        ? `<span style="color:var(--green);font-size:10px;font-weight:700">✓ CONFIRMED</span>`
-        : e.review_status === 'dismissed'
-          ? `<span style="color:var(--text3);font-size:10px">DISMISSED</span>`
-          : `<span style="color:var(--yellow);font-size:10px;font-weight:700">PENDING</span>`;
-      return `
-      <tr>
-        <td style="color:${sourceColor};font-size:11px;font-weight:700;white-space:nowrap">${e.source === 'gmail' ? '📧 Gmail' : '📧 Outlook'}</td>
-        <td style="font-size:12px;color:var(--text2)">${esc(e.sender_name || e.sender_email || '—')}</td>
-        <td style="font-size:12px;color:var(--text)">${esc(e.subject || '(no subject)')}</td>
-        <td style="font-size:11px;color:var(--text3)">${esc(e.matched_project_name || '—')}</td>
-        <td>${statusTxt}</td>
-      </tr>`;
-    }).join('');
-
-    emailHtml = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-        <div style="font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--blue)">📬 This Week's Email Activity</div>
-        <div style="font-size:11px;color:var(--text3)">
-          <span style="color:var(--orange)">Gmail: ${gmailCount}</span> ·
-          <span style="color:var(--blue)">Outlook: ${outlookCount}</span> ·
-          <span style="color:var(--green)">Confirmed: ${confirmedCount}</span>
-        </div>
-      </div>
-      <table class="project-table">
-        <thead><tr><th>Source</th><th>From</th><th>Subject</th><th>Project</th><th>Status</th></tr></thead>
-        <tbody>${emailRows}</tbody>
-      </table>`;
-  } else {
-    emailHtml = `<div style="color:var(--text3);font-size:13px;padding:16px 0">No emails received in the past 7 days.</div>`;
-  }
-
-  container.innerHTML = statsHtml + projHtml + emailHtml;
+  container.innerHTML = statsHtml + projHtml;
 }
 
 async function pollEmails() {
