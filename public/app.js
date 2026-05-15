@@ -253,7 +253,7 @@ function projectTableRow(p, showDelete = false) {
       ${agoLabel ? `
         <div class="last-updated-row">
           <div class="last-updated-tag ${agoTier}">${agoTier === 'stale' ? '⚠' : '🕐'} ${agoLabel}</div>
-          <button class="notes-peek-btn" onclick="event.stopPropagation(); showNotesPopup(${p.id}, '${esc(p.name).replace(/'/g,"&#39;")}')">📡 sitrep</button>
+          <button class="notes-peek-btn" onclick="event.stopPropagation(); showNotesPopup(${p.id}, '${esc(p.name).replace(/'/g,"&#39;")}')">📋 Progress Log</button>
         </div>` : ''}
     </td>
     <td onclick="event.stopPropagation()">
@@ -1175,7 +1175,7 @@ async function showNotesPopup(projectId, projectName) {
     const notes = await res.json();
 
     if (notes.length === 0) {
-      body.innerHTML = `<div class="log-empty" style="margin:0"><div class="log-empty-icon">📡</div>No sitrep entries yet. Log the first update.</div>`;
+      body.innerHTML = `<div class="log-empty" style="margin:0"><div class="log-empty-icon">📋</div>No progress logged yet. Log the first update.</div>`;
       return;
     }
 

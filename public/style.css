@@ -1353,27 +1353,36 @@ body {
 .inline-status-select:hover { filter: brightness(1.2); }
 .inline-status-select option { background: #1F271F; color: var(--text); }
 
-/* ─── FEATURE 2: LAST UPDATED INDICATOR + NOTES PEEK BUTTON ─────────────────── */
+/* ─── FEATURE 2: LAST UPDATED INDICATOR + PROGRESS LOG BUTTON ───────────────── */
 .last-updated-row {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: stretch;
+  gap: 5px;
   margin-top: 6px;
 }
+/* shared pill spec — both elements match exactly */
+.last-updated-tag,
 .notes-peek-btn {
-  background: none;
-  border: 1px solid var(--border2);
-  border-radius: 2px;
-  color: var(--text3);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.5px;
-  padding: 2px 7px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid;
+  line-height: 1.4;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+.notes-peek-btn {
+  background: var(--surface3);
+  color: var(--text3);
+  border-color: var(--border2);
   cursor: pointer;
   transition: all 0.15s;
-  white-space: nowrap;
   text-transform: uppercase;
+  gap: 4px;
 }
 .notes-peek-btn:hover {
   color: var(--tan);
@@ -1455,20 +1464,8 @@ body {
   opacity: 0.75;
 }
 
-/* ─── FEATURE 2 continued ────────────────────────────────────────────────────── */
 .last-updated-tag {
-  display: inline-flex;
-  align-items: center;
   gap: 4px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  padding: 2px 7px;
-  border-radius: 2px;
-  margin-top: 6px;
-  border: 1px solid;
-  white-space: nowrap;
 }
 .last-updated-tag.fresh {
   color: var(--green);

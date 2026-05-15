@@ -63,7 +63,7 @@
       <span>💡</span> Insights
     </div>
     <div class="nav-item" data-view="updates" onclick="showView('updates',this)">
-      <span>📡</span> Log Sitrep
+      <span>📋</span> Progress Log
       <span class="nav-badge" id="badge-updates">0</span>
     </div>
 
@@ -190,8 +190,8 @@
 
     <!-- ===== QUICK UPDATE ===== -->
     <div id="view-updates" class="view">
-      <div class="page-title">Log Sitrep</div>
-      <div class="page-sub">File a situation report — status, next steps, who owns it</div>
+      <div class="page-title">Progress Log</div>
+      <div class="page-sub">Log a project update — what happened, what's next, who owns it</div>
 
       <div class="update-panel">
         <div class="update-panel-header">
@@ -240,7 +240,7 @@
           </div>
 
           <div class="form-group" style="margin-bottom:12px">
-            <label class="form-label">Sitrep Entry</label>
+            <label class="form-label">Progress Entry</label>
             <textarea class="form-textarea" id="update-note" placeholder="What happened? What's next? Who's on it?"></textarea>
           </div>
 
@@ -257,7 +257,7 @@
       </div>
 
       <div class="section-header">
-        <div class="section-title">📡 Sitrep Log</div>
+        <div class="section-title">📋 Progress Log</div>
         <div class="section-count" id="activity-count">0 entries</div>
       </div>
       <div class="activity-log" id="activity-log"></div>
@@ -397,10 +397,10 @@
       <!-- PROJECT LOG (edit mode only) -->
       <div class="modal-section" id="modal-history-section" style="display:none">
         <div class="modal-section-header">
-          <div class="modal-section-title">📡 Project Log — Sitrep</div>
+          <div class="modal-section-title">📋 Progress Log</div>
         </div>
         <div class="modal-quick-note-row">
-          <textarea class="form-textarea" id="modal-quick-note" placeholder="Log a sitrep entry — what happened, what's next…" style="min-height:52px;resize:none;flex:1"></textarea>
+          <textarea class="form-textarea" id="modal-quick-note" placeholder="Log a progress update — what happened, what's next…" style="min-height:52px;resize:none;flex:1"></textarea>
           <button class="btn-primary" onclick="addModalNote()">Log</button>
         </div>
         <div id="modal-notes-history"></div>
@@ -421,7 +421,7 @@
   <div class="notes-popup-panel">
     <div class="notes-popup-header">
       <div>
-        <div style="font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--tan2);font-family:'JetBrains Mono',monospace;margin-bottom:4px">📡 Project Sitrep</div>
+        <div style="font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--tan2);font-family:'JetBrains Mono',monospace;margin-bottom:4px">📋 Progress Log</div>
         <div class="notes-popup-title" id="notes-popup-title"></div>
       </div>
       <button class="modal-close" onclick="closeNotesPopup()">×</button>
