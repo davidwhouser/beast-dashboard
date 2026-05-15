@@ -80,7 +80,7 @@ function updateDateDisplay() {
 function updateNavBadges() {
   const p = state.projects;
   setText('badge-critical', p.filter(x => x.status === 'critical').length);
-  setText('badge-all', p.length);
+  setText('badge-all', p.filter(x => x.status !== 'done').length);
   setText('badge-completed', p.filter(x => x.status === 'done').length);
   setText('badge-updates', state.updates.length);
   const pending = state.emails.filter(e => e.review_status === 'pending').length;
@@ -264,7 +264,8 @@ function renderTableView(tbodyId, projects, showDelete = false) {
 /* ─── ALL PROJECTS ───────────────────────────────────────────────────────────── */
 function renderAllProjects() {
   const query = (document.getElementById('search-input')?.value || '').toLowerCase();
-  let filtered = state.projects;
+  // Completed projects only live in the Completed tab — exclude from All Projects
+  let filtered = state.projects.filter(p => p.status !== 'done');
   if (state.currentFilter !== 'all') filtered = filtered.filter(p => p.status === state.currentFilter);
   if (query) filtered = filtered.filter(p =>
     p.name.toLowerCase().includes(query) ||
@@ -320,7 +321,6 @@ function renderKanban() {
     { key: 'critical', label: 'Critical', cls: 'col-critical' },
     { key: 'urgent', label: 'Urgent', cls: 'col-urgent' },
     { key: 'upcoming', label: 'Upcoming', cls: 'col-upcoming' },
-    { key: 'done', label: 'Done', cls: 'col-done' },
     { key: 'on-deck', label: 'On Deck', cls: 'col-on-deck' },
   ];
   const board = document.getElementById('kanban-board');
