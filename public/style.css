@@ -238,6 +238,43 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ─── MOTTO BANNER ───────────────────────────────────────────────────────────── */
+.motto-banner {
+  margin-bottom: 28px;
+  line-height: 1;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+.motto-banner::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 80px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--flo) 0%, transparent 100%);
+}
+.motto-line1 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 48px;
+  letter-spacing: 8px;
+  color: var(--tan);
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.motto-line2 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900;
+  font-size: 88px;
+  letter-spacing: 10px;
+  color: var(--flo);
+  text-transform: uppercase;
+  text-shadow: 0 0 60px rgba(170,255,31,0.2), 0 0 120px rgba(170,255,31,0.08);
+  margin-top: -8px;
+}
+
 /* ─── PAGE TITLES ────────────────────────────────────────────────────────────── */
 .page-title {
   font-family: 'Bebas Neue', sans-serif;
