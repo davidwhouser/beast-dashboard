@@ -60,6 +60,7 @@ function renderAll() {
   renderActions();
   renderHotTable();
   renderTableView('critical-table', state.projects.filter(p => p.status === 'critical'), true);
+  renderPackaging();
   renderKanban();
   renderAllProjects();
   renderCompletedTable();
@@ -88,6 +89,11 @@ function updateNavBadges() {
   setText('badge-emails', pending);
   const emailBadge = document.getElementById('badge-emails');
   if (emailBadge) emailBadge.style.display = pending > 0 ? '' : 'none';
+  // Packaging badge — projects with pkg date within 60 days or overdue
+  const pkgAlert = p.filter(x => x.packaging_date && x.status !== 'done' && daysUntil(x.packaging_date) <= 60).length;
+  setText('badge-packaging', pkgAlert);
+  const pkgBadge = document.getElementById('badge-packaging');
+  if (pkgBadge) pkgBadge.style.display = pkgAlert > 0 ? '' : 'none';
 }
 
 /* ─── STATS ──────────────────────────────────────────────────────────────────── */
@@ -303,6 +309,82 @@ function renderCompletedTable() {
       <td style="font-size:12px;color:var(--text3);max-width:160px">${esc((p.notes || '').substring(0,80))}</td>
     </tr>
   `).join('');
+}
+
+/* ─── PACKAGING VIEW ─────────────────────────────────────────────────────────── */
+function renderPackaging() {
+  const container = document.getElementById('packaging-list');
+  if (!container) return;
+
+  const projects = state.projects
+    .filter(p => p.packaging_date && p.status !== 'done')
+    .sort((a, b) => a.packaging_date.localeCompare(b.packaging_date));
+
+  const noDate = state.projects.filter(p => !p.packaging_date && p.status !== 'done' && p.status !== 'on-deck');
+
+  if (projects.length === 0 && noDate.length === 0) {
+    container.innerHTML = `<div class="log-empty"><div class="log-empty-icon">📦</div>No packaging deadlines set.</div>`;
+    return;
+  }
+
+  const cards = projects.map(p => {
+    const days = daysUntil(p.packaging_date);
+    const overdue = days < 0;
+    const hot = days >= 0 && days <= 14;
+    const soon = days >= 0 && days <= 30;
+
+    let urgencyColor, urgencyBg, urgencyLabel;
+    if (overdue)     { urgencyColor = 'var(--red)';    urgencyBg = 'var(--red-glow)';    urgencyLabel = `${Math.abs(days)}d OVERDUE`; }
+    else if (hot)    { urgencyColor = 'var(--orange)'; urgencyBg = 'var(--orange-glow)'; urgencyLabel = `${days}d LEFT`; }
+    else if (soon)   { urgencyColor = 'var(--yellow)'; urgencyBg = 'var(--yellow-glow)'; urgencyLabel = `${days}d LEFT`; }
+    else             { urgencyColor = 'var(--tan)';    urgencyBg = 'var(--tan-glow)';    urgencyLabel = `${days}d`; }
+
+    return `
+    <div class="pkg-card ${overdue ? 'pkg-overdue' : hot ? 'pkg-hot' : soon ? 'pkg-soon' : ''}"
+         onclick="openEditProjectModal(${p.id})">
+      <div class="pkg-countdown" style="color:${urgencyColor};background:${urgencyBg};border:1px solid ${urgencyColor}33">
+        <div class="pkg-days">${overdue ? Math.abs(days) : days}</div>
+        <div class="pkg-days-label">${overdue ? 'DAYS LATE' : 'DAYS OUT'}</div>
+      </div>
+      <div class="pkg-body">
+        <div class="pkg-name">${esc(p.name)}</div>
+        <div class="pkg-meta">
+          <span class="badge ${p.status}">${p.status}</span>
+          <span class="pkg-date">📦 ${formatDate(p.packaging_date)}</span>
+          ${p.goal_date ? `<span class="pkg-date">🎯 Goal: ${formatDate(p.goal_date)}</span>` : ''}
+          ${ownerTag(p.owner)}
+        </div>
+        ${p.notes ? `<div class="pkg-notes">${esc(p.notes.substring(0, 100))}${p.notes.length > 100 ? '…' : ''}</div>` : ''}
+      </div>
+      <div class="pkg-urgency-bar" style="background:${urgencyColor}">${urgencyLabel}</div>
+    </div>`;
+  }).join('');
+
+  // Projects missing a packaging date
+  let missingHtml = '';
+  if (noDate.length > 0) {
+    missingHtml = `
+    <div style="margin-top:32px">
+      <div class="section-header">
+        <div class="section-title">No Packaging Date Set</div>
+        <div class="section-count">${noDate.length} project${noDate.length !== 1 ? 's' : ''}</div>
+      </div>
+      <table class="project-table">
+        <thead><tr><th>Project</th><th>Status</th><th>Owner</th><th>Goal Date</th></tr></thead>
+        <tbody>
+          ${noDate.map(p => `
+          <tr class="project-row ${p.status}" onclick="openEditProjectModal(${p.id})">
+            <td><div class="proj-name">${esc(p.name)}</div></td>
+            <td><span class="badge ${p.status}">${p.status}</span></td>
+            <td>${ownerTag(p.owner)}</td>
+            <td><span class="date-cell">${formatDate(p.goal_date)}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  }
+
+  container.innerHTML = `<div class="pkg-grid">${cards}</div>${missingHtml}`;
 }
 
 /* ─── KANBAN ─────────────────────────────────────────────────────────────────── */

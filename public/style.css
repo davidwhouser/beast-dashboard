@@ -541,6 +541,99 @@ body {
 .date-cell.overdue { color: var(--red); font-weight: 700; opacity: 1; }
 .date-cell.soon    { color: var(--orange); font-weight: 600; opacity: 1; }
 
+/* ─── PACKAGING VIEW ─────────────────────────────────────────────────────────── */
+.pkg-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.pkg-card {
+  display: flex;
+  align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+}
+.pkg-card:hover { background: var(--surface2); border-color: var(--border2); transform: translateX(2px); }
+.pkg-card.pkg-overdue { border-left: 3px solid var(--red); }
+.pkg-card.pkg-hot     { border-left: 3px solid var(--orange); }
+.pkg-card.pkg-soon    { border-left: 3px solid var(--yellow); }
+
+.pkg-countdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 90px;
+  padding: 16px 12px;
+  border-right: 1px solid var(--border);
+  flex-shrink: 0;
+  border-radius: 0;
+}
+.pkg-days {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 42px;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+.pkg-days-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 1.5px;
+  font-weight: 700;
+  margin-top: 2px;
+  opacity: 0.8;
+}
+.pkg-body {
+  flex: 1;
+  padding: 14px 16px;
+  min-width: 0;
+}
+.pkg-name {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.pkg-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pkg-date {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--tan);
+  opacity: 0.8;
+}
+.pkg-notes {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 6px;
+  line-height: 1.4;
+}
+.pkg-urgency-bar {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #0A0B0A;
+  padding: 12px 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 24px;
+}
+
 /* ─── KANBAN ─────────────────────────────────────────────────────────────────── */
 .kanban {
   display: grid;

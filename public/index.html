@@ -51,6 +51,11 @@
       <span class="nav-badge" id="badge-completed">0</span>
     </div>
 
+    <div class="nav-item" data-view="packaging" onclick="showView('packaging',this)">
+      <span>📦</span> Packaging
+      <span class="nav-badge" id="badge-packaging">0</span>
+    </div>
+
     <div class="nav-section-label">Planning</div>
     <div class="nav-item" data-view="timeline" onclick="showView('timeline',this)">
       <span>📅</span> Timeline
@@ -165,6 +170,13 @@
         </tr></thead>
         <tbody id="completed-table"></tbody>
       </table>
+    </div>
+
+    <!-- ===== PACKAGING ===== -->
+    <div id="view-packaging" class="view">
+      <div class="page-title">Packaging</div>
+      <div class="page-sub">All projects with packaging deadlines — sorted by urgency</div>
+      <div id="packaging-list"></div>
     </div>
 
     <!-- ===== TIMELINE ===== -->
