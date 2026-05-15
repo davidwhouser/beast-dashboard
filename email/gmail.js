@@ -1,10 +1,19 @@
 const { google } = require('googleapis');
-const path = require('path');
-const fs = require('fs');
 const db = require('../db');
 const { parseEmailForProject } = require('./parser');
 
-const TOKEN_PATH = path.join(__dirname, '..', '.gmail_token.json');
+function saveToken(tokens) {
+  db.prepare(`
+    INSERT INTO oauth_tokens (provider, token_json, updated_at)
+    VALUES ('gmail', ?, datetime('now'))
+    ON CONFLICT(provider) DO UPDATE SET token_json = excluded.token_json, updated_at = excluded.updated_at
+  `).run(JSON.stringify(tokens));
+}
+
+function loadToken() {
+  const row = db.prepare("SELECT token_json FROM oauth_tokens WHERE provider = 'gmail'").get();
+  return row ? JSON.parse(row.token_json) : null;
+}
 
 function getOAuthClient() {
   const client = new google.auth.OAuth2(
@@ -12,15 +21,16 @@ function getOAuthClient() {
     process.env.GMAIL_CLIENT_SECRET,
     process.env.GMAIL_REDIRECT_URI || 'http://localhost:3000/api/auth/gmail/callback'
   );
-  if (fs.existsSync(TOKEN_PATH)) {
-    const token = JSON.parse(fs.readFileSync(TOKEN_PATH, 'utf8'));
+
+  const token = loadToken();
+  if (token) {
     client.setCredentials(token);
     client.on('tokens', (tokens) => {
-      const saved = JSON.parse(fs.readFileSync(TOKEN_PATH, 'utf8'));
-      if (tokens.refresh_token) saved.refresh_token = tokens.refresh_token;
-      saved.access_token = tokens.access_token;
-      saved.expiry_date = tokens.expiry_date;
-      fs.writeFileSync(TOKEN_PATH, JSON.stringify(saved));
+      const current = loadToken() || {};
+      if (tokens.refresh_token) current.refresh_token = tokens.refresh_token;
+      current.access_token = tokens.access_token;
+      current.expiry_date = tokens.expiry_date;
+      saveToken(current);
     });
   } else if (process.env.GMAIL_REFRESH_TOKEN) {
     client.setCredentials({ refresh_token: process.env.GMAIL_REFRESH_TOKEN });
@@ -48,8 +58,8 @@ async function handleCallback(code) {
     process.env.GMAIL_REDIRECT_URI || 'http://localhost:3000/api/auth/gmail/callback'
   );
   const { tokens } = await client.getToken(code);
-  fs.writeFileSync(TOKEN_PATH, JSON.stringify(tokens));
-  console.log('[gmail] OAuth tokens saved.');
+  saveToken(tokens);
+  console.log('[gmail] OAuth tokens saved to database.');
 }
 
 async function pollGmail() {

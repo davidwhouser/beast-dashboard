@@ -94,6 +94,15 @@ function seedIfEmpty() {
   console.log(`Seeded database with ${seed.length} projects.`);
 }
 
+// OAuth token storage — survives Railway redeploys
+db.exec(`
+  CREATE TABLE IF NOT EXISTS oauth_tokens (
+    provider TEXT PRIMARY KEY,
+    token_json TEXT NOT NULL,
+    updated_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
 // Add task detail columns if they don't exist (safe to run on existing DB)
 try { db.exec('ALTER TABLE project_tasks ADD COLUMN assigned_to TEXT'); } catch(e) {}
 try { db.exec('ALTER TABLE project_tasks ADD COLUMN note TEXT DEFAULT \'\''); } catch(e) {}

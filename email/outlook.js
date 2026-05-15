@@ -1,9 +1,18 @@
-const path = require('path');
-const fs = require('fs');
 const db = require('../db');
 const { parseEmailForProject } = require('./parser');
 
-const TOKEN_PATH = path.join(__dirname, '..', '.outlook_token.json');
+function saveToken(tokens) {
+  db.prepare(`
+    INSERT INTO oauth_tokens (provider, token_json, updated_at)
+    VALUES ('outlook', ?, datetime('now'))
+    ON CONFLICT(provider) DO UPDATE SET token_json = excluded.token_json, updated_at = excluded.updated_at
+  `).run(JSON.stringify(tokens));
+}
+
+function loadToken() {
+  const row = db.prepare("SELECT token_json FROM oauth_tokens WHERE provider = 'outlook'").get();
+  return row ? JSON.parse(row.token_json) : null;
+}
 
 function getAuthUrl() {
   const params = new URLSearchParams({
@@ -36,19 +45,18 @@ async function fetchToken(params) {
 async function handleCallback(code) {
   const tokens = await fetchToken({ grant_type: 'authorization_code', code });
   tokens.expires_at = Date.now() + tokens.expires_in * 1000;
-  fs.writeFileSync(TOKEN_PATH, JSON.stringify(tokens));
-  console.log('[outlook] OAuth tokens saved.');
+  saveToken(tokens);
+  console.log('[outlook] OAuth tokens saved to database.');
 }
 
 async function getAccessToken() {
-  let tokens = null;
-  if (fs.existsSync(TOKEN_PATH)) {
-    tokens = JSON.parse(fs.readFileSync(TOKEN_PATH, 'utf8'));
-  } else if (process.env.OUTLOOK_REFRESH_TOKEN) {
+  let tokens = loadToken();
+
+  if (!tokens && process.env.OUTLOOK_REFRESH_TOKEN) {
     tokens = { refresh_token: process.env.OUTLOOK_REFRESH_TOKEN, expires_at: 0 };
-  } else {
-    throw new Error('No Outlook tokens available');
   }
+
+  if (!tokens) throw new Error('No Outlook tokens available — reconnect via dashboard');
 
   if (tokens.expires_at && Date.now() < tokens.expires_at - 60000) {
     return tokens.access_token;
@@ -57,7 +65,7 @@ async function getAccessToken() {
   const refreshed = await fetchToken({ grant_type: 'refresh_token', refresh_token: tokens.refresh_token });
   refreshed.expires_at = Date.now() + refreshed.expires_in * 1000;
   if (!refreshed.refresh_token) refreshed.refresh_token = tokens.refresh_token;
-  fs.writeFileSync(TOKEN_PATH, JSON.stringify(refreshed));
+  saveToken(refreshed);
   return refreshed.access_token;
 }
 
