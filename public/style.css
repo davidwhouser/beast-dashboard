@@ -483,7 +483,7 @@ body {
 .kanban {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 14px;
+  gap: 12px;
   margin-bottom: 32px;
 }
 .kanban-col {
@@ -935,9 +935,9 @@ body {
   background: var(--bg);
   border: 1px solid var(--border2);
   border-radius: 14px;
-  width: 560px;
+  width: 680px;
   max-width: calc(100vw - 40px);
-  max-height: calc(100vh - 80px);
+  max-height: calc(100vh - 60px);
   display: flex;
   flex-direction: column;
   box-shadow: 0 24px 80px rgba(0,0,0,0.14);
@@ -1001,6 +1001,105 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 .toast.error { border-color: var(--red); color: var(--red); }
+
+/* ─── MODAL TASKS & NOTE HISTORY ────────────────────────────────────────────── */
+.modal-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.modal-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.modal-section-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+.modal-task-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-task-item:last-child { border-bottom: none; }
+.modal-task-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  cursor: pointer;
+  min-width: 0;
+}
+.modal-task-check {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  cursor: pointer;
+  accent-color: var(--flo);
+}
+.modal-task-title {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.4;
+}
+.task-done {
+  text-decoration: line-through;
+  color: var(--text3);
+}
+.modal-task-delete {
+  background: none;
+  border: none;
+  color: var(--text3);
+  cursor: pointer;
+  font-size: 18px;
+  padding: 0 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.modal-task-item:hover .modal-task-delete { opacity: 1; }
+.modal-task-delete:hover { color: var(--red); }
+.modal-add-task {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: center;
+}
+.modal-add-task .form-input { flex: 1; }
+.modal-quick-note-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  align-items: flex-start;
+}
+.modal-note-entry {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+.modal-note-entry:last-child { border-bottom: none; }
+.modal-note-text {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+.modal-note-meta {
+  font-size: 10px;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ─── KANBAN UPCOMING COL ────────────────────────────────────────────────────── */
+.kanban-col.col-upcoming .kanban-title { color: var(--yellow); }
+.kanban-col.col-upcoming .kanban-card { border-left: 2px solid var(--yellow); }
 
 /* ─── RESPONSIVE ─────────────────────────────────────────────────────────────── */
 @media (max-width: 1200px) {

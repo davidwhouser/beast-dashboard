@@ -7,6 +7,7 @@ const state = {
   currentFilter: 'all',
   emailFilter: 'pending',
   activeView: 'dashboard',
+  modalProjectId: null,
 };
 
 const OWNER_COLORS = {
@@ -60,7 +61,6 @@ function renderAll() {
   renderTableView('critical-table', state.projects.filter(p => p.status === 'critical'), true);
   renderKanban();
   renderAllProjects();
-  renderTableView('blocked-table', state.projects.filter(p => p.status === 'blocked'), true);
   renderCompletedTable();
   renderTimeline();
   renderInsights();
@@ -81,7 +81,6 @@ function updateNavBadges() {
   const p = state.projects;
   setText('badge-critical', p.filter(x => x.status === 'critical').length);
   setText('badge-all', p.length);
-  setText('badge-blocked', p.filter(x => x.status === 'blocked').length);
   setText('badge-completed', p.filter(x => x.status === 'done').length);
   setText('badge-updates', state.updates.length);
   const pending = state.emails.filter(e => e.review_status === 'pending').length;
@@ -320,7 +319,7 @@ function renderKanban() {
   const cols = [
     { key: 'critical', label: 'Critical', cls: 'col-critical' },
     { key: 'urgent', label: 'Urgent', cls: 'col-urgent' },
-    { key: 'blocked', label: 'Blocked', cls: 'col-blocked' },
+    { key: 'upcoming', label: 'Upcoming', cls: 'col-upcoming' },
     { key: 'ready', label: 'Ready', cls: 'col-ready' },
     { key: 'on-deck', label: 'On Deck', cls: 'col-on-deck' },
   ];
@@ -700,16 +699,20 @@ async function pollEmails() {
 
 /* ─── PROJECT MODAL ──────────────────────────────────────────────────────────── */
 function openNewProjectModal() {
+  state.modalProjectId = null;
   document.getElementById('modal-title').textContent = 'New Project';
   document.getElementById('modal-project-id').value = '';
   document.getElementById('modal-name').value = '';
-  document.getElementById('modal-status').value = 'upcoming';
+  document.getElementById('modal-status').value = 'on-deck';
   document.getElementById('modal-owner').value = 'Unassigned';
   document.getElementById('modal-goal-date').value = '';
   document.getElementById('modal-packaging-date').value = '';
-  document.getElementById('modal-tasks').value = '0/7';
+  document.getElementById('modal-tasks').value = '0/0';
   document.getElementById('modal-notes').value = '';
   document.getElementById('modal-delete-btn').style.display = 'none';
+  document.getElementById('modal-history-section').style.display = 'none';
+  document.getElementById('modal-task-list').innerHTML = `<div style="color:var(--text3);font-size:12px;padding:8px 0">Save the project first to add tasks.</div>`;
+  document.getElementById('modal-task-progress').textContent = '';
   document.getElementById('project-modal').classList.add('open');
   document.getElementById('modal-name').focus();
 }
@@ -717,6 +720,7 @@ function openNewProjectModal() {
 function openEditProjectModal(id) {
   const p = state.projects.find(x => x.id === id);
   if (!p) return;
+  state.modalProjectId = id;
   document.getElementById('modal-title').textContent = 'Edit Project';
   document.getElementById('modal-project-id').value = p.id;
   document.getElementById('modal-name').value = p.name;
@@ -727,7 +731,120 @@ function openEditProjectModal(id) {
   document.getElementById('modal-tasks').value = p.tasks || '';
   document.getElementById('modal-notes').value = p.notes || '';
   document.getElementById('modal-delete-btn').style.display = 'block';
+  document.getElementById('modal-history-section').style.display = '';
+  document.getElementById('modal-quick-note').value = '';
+  document.getElementById('modal-task-list').innerHTML = `<div style="color:var(--text3);font-size:12px;padding:8px 0">Loading…</div>`;
+  document.getElementById('modal-notes-history').innerHTML = '';
   document.getElementById('project-modal').classList.add('open');
+  loadModalTasks(id);
+  loadModalNotes(id);
+}
+
+/* ─── MODAL TASKS ────────────────────────────────────────────────────────────── */
+async function loadModalTasks(projectId) {
+  try {
+    const res = await fetch(`/api/projects/${projectId}/tasks`);
+    const tasks = await res.json();
+    renderModalTasks(tasks);
+  } catch(e) { console.error('loadModalTasks:', e); }
+}
+
+function renderModalTasks(tasks) {
+  const list = document.getElementById('modal-task-list');
+  const progress = document.getElementById('modal-task-progress');
+  if (!list) return;
+  const done = tasks.filter(t => t.done).length;
+  if (progress) progress.textContent = tasks.length > 0 ? `${done} / ${tasks.length}` : '';
+  if (tasks.length === 0) {
+    list.innerHTML = `<div style="color:var(--text3);font-size:12px;padding:8px 0">No tasks yet — add one below.</div>`;
+    return;
+  }
+  list.innerHTML = tasks.map(t => `
+    <div class="modal-task-item" id="modal-task-${t.id}">
+      <label class="modal-task-label">
+        <input type="checkbox" class="modal-task-check" ${t.done ? 'checked' : ''} onchange="toggleModalTask(${t.id}, this.checked)">
+        <span class="modal-task-title ${t.done ? 'task-done' : ''}">${esc(t.title)}</span>
+      </label>
+      <button class="modal-task-delete" onclick="deleteModalTask(${t.id})" title="Remove">×</button>
+    </div>
+  `).join('');
+}
+
+async function addModalTask() {
+  const input = document.getElementById('modal-new-task');
+  const title = input?.value?.trim();
+  if (!title || !state.modalProjectId) return;
+  try {
+    await fetch(`/api/projects/${state.modalProjectId}/tasks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title }),
+    });
+    input.value = '';
+    await loadModalTasks(state.modalProjectId);
+  } catch(e) { showToast('Failed to add task', true); }
+}
+
+async function toggleModalTask(id, done) {
+  try {
+    await fetch(`/api/tasks/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ done }),
+    });
+    if (state.modalProjectId) await loadModalTasks(state.modalProjectId);
+  } catch(e) { showToast('Failed to update task', true); }
+}
+
+async function deleteModalTask(id) {
+  try {
+    await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+    if (state.modalProjectId) await loadModalTasks(state.modalProjectId);
+  } catch(e) { showToast('Failed to delete task', true); }
+}
+
+/* ─── MODAL NOTE HISTORY ─────────────────────────────────────────────────────── */
+async function loadModalNotes(projectId) {
+  try {
+    const res = await fetch(`/api/updates?project_id=${projectId}&limit=30`);
+    const notes = await res.json();
+    renderModalNotes(notes);
+  } catch(e) { console.error('loadModalNotes:', e); }
+}
+
+function renderModalNotes(notes) {
+  const container = document.getElementById('modal-notes-history');
+  if (!container) return;
+  if (notes.length === 0) {
+    container.innerHTML = `<div style="color:var(--text3);font-size:12px;padding:8px 0">No notes logged yet.</div>`;
+    return;
+  }
+  container.innerHTML = notes.map(n => `
+    <div class="modal-note-entry">
+      <div class="modal-note-text">${esc(n.note || '—')}</div>
+      <div class="modal-note-meta">
+        ${n.owner ? `${esc(n.owner)} · ` : ''}
+        ${n.status ? `<span class="badge ${n.status}" style="font-size:8px;padding:1px 5px;vertical-align:middle">${n.status}</span> · ` : ''}
+        ${formatDateTime(n.created_at)}
+      </div>
+    </div>
+  `).join('');
+}
+
+async function addModalNote() {
+  const textarea = document.getElementById('modal-quick-note');
+  const note = textarea?.value?.trim();
+  if (!note || !state.modalProjectId) { showToast('Write a note first', true); return; }
+  try {
+    await fetch('/api/updates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project_id: state.modalProjectId, note, source: 'manual' }),
+    });
+    textarea.value = '';
+    showToast('✓ Note logged');
+    await loadModalNotes(state.modalProjectId);
+  } catch(e) { showToast('Failed to log note', true); }
 }
 
 function closeProjectModal(e) {

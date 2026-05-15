@@ -46,10 +46,6 @@
       <span>📦</span> All Projects
       <span class="nav-badge" id="badge-all">0</span>
     </div>
-    <div class="nav-item" data-view="blocked" onclick="showView('blocked',this)">
-      <span>🔒</span> Blocked
-      <span class="nav-badge" id="badge-blocked">0</span>
-    </div>
     <div class="nav-item" data-view="completed" onclick="showView('completed',this)">
       <span>✅</span> Completed
       <span class="nav-badge" id="badge-completed">0</span>
@@ -137,7 +133,6 @@
         <div class="pill active" data-filter="all" onclick="setFilter('all',this)">All</div>
         <div class="pill" data-filter="critical" onclick="setFilter('critical',this)">Critical</div>
         <div class="pill" data-filter="urgent" onclick="setFilter('urgent',this)">Urgent</div>
-        <div class="pill" data-filter="blocked" onclick="setFilter('blocked',this)">Blocked</div>
         <div class="pill" data-filter="upcoming" onclick="setFilter('upcoming',this)">Upcoming</div>
         <div class="pill" data-filter="ready" onclick="setFilter('ready',this)">Ready</div>
         <div class="pill" data-filter="done" onclick="setFilter('done',this)">Completed</div>
@@ -213,7 +208,6 @@
                 <option value="">Unchanged</option>
                 <option value="critical">Critical</option>
                 <option value="urgent">Urgent</option>
-                <option value="blocked">Blocked</option>
                 <option value="upcoming">Upcoming</option>
                 <option value="ready">Ready</option>
                 <option value="done">Done</option>
@@ -305,6 +299,7 @@
     </div>
     <div class="modal-body">
       <input type="hidden" id="modal-project-id">
+      <input type="hidden" id="modal-tasks">
       <div class="modal-grid">
         <div class="form-group modal-full">
           <label class="form-label">Project Name</label>
@@ -317,7 +312,6 @@
             <option value="upcoming">Upcoming</option>
             <option value="critical">Critical</option>
             <option value="urgent">Urgent</option>
-            <option value="blocked">Blocked</option>
             <option value="ready">Ready</option>
             <option value="done">Done</option>
           </select>
@@ -342,14 +336,35 @@
           <label class="form-label">Packaging Due</label>
           <input type="date" class="form-input" id="modal-packaging-date">
         </div>
-        <div class="form-group">
-          <label class="form-label">Tasks (e.g. 3/7)</label>
-          <input type="text" class="form-input" id="modal-tasks" placeholder="0/7">
-        </div>
         <div class="form-group modal-full">
-          <label class="form-label">Notes</label>
-          <textarea class="form-textarea" id="modal-notes" placeholder="Current status, blockers, next steps..."></textarea>
+          <label class="form-label">Status Note</label>
+          <textarea class="form-textarea" id="modal-notes" placeholder="Current status, next steps..." style="min-height:54px"></textarea>
         </div>
+      </div>
+
+      <!-- TASKS -->
+      <div class="modal-section">
+        <div class="modal-section-header">
+          <div class="modal-section-title">✅ Tasks</div>
+          <span id="modal-task-progress" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3)"></span>
+        </div>
+        <div id="modal-task-list"></div>
+        <div class="modal-add-task">
+          <input type="text" class="form-input" id="modal-new-task" placeholder="Add a task and press Enter…" onkeydown="if(event.key==='Enter'){addModalTask();event.preventDefault()}">
+          <button class="btn-secondary" onclick="addModalTask()">+ Add</button>
+        </div>
+      </div>
+
+      <!-- NOTE HISTORY (edit mode only) -->
+      <div class="modal-section" id="modal-history-section" style="display:none">
+        <div class="modal-section-header">
+          <div class="modal-section-title">📋 Note History</div>
+        </div>
+        <div class="modal-quick-note-row">
+          <textarea class="form-textarea" id="modal-quick-note" placeholder="Log an update…" style="min-height:52px;resize:none;flex:1"></textarea>
+          <button class="btn-primary" onclick="addModalNote()">Log</button>
+        </div>
+        <div id="modal-notes-history"></div>
       </div>
     </div>
     <div class="modal-footer">

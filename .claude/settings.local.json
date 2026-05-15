@@ -5,7 +5,10 @@
       "Read(//c/Program Files/**)",
       "Read(//c/Program Files \\(x86\\)/**)",
       "Read(//c/Users/DavidHouser/**)",
-      "Bash(ls \"/c/Program Files/nodejs/\" 2>/dev/null; ls \"/c/Users/DavidHouser/AppData/Roaming/nvm/\" 2>/dev/null; ls \"/c/Users/DavidHouser/.nvm/\" 2>/dev/null; ls \"/c/nvm\" 2>/dev/null; find /c/Users/DavidHouser/AppData/Roaming -name \"npm.cmd\" 2>/dev/null | head -3)"
+      "Bash(ls \"/c/Program Files/nodejs/\" 2>/dev/null; ls \"/c/Users/DavidHouser/AppData/Roaming/nvm/\" 2>/dev/null; ls \"/c/Users/DavidHouser/.nvm/\" 2>/dev/null; ls \"/c/nvm\" 2>/dev/null; find /c/Users/DavidHouser/AppData/Roaming -name \"npm.cmd\" 2>/dev/null | head -3)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push *)"
     ]
   }
 }

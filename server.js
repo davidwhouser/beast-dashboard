@@ -90,8 +90,56 @@ app.get('/api/stats', (req, res) => {
 
 app.get('/api/updates', (req, res) => {
   const limit = parseInt(req.query.limit) || 50;
+  const project_id = req.query.project_id;
+  if (project_id) {
+    const updates = db.prepare('SELECT * FROM updates WHERE project_id = ? ORDER BY created_at DESC LIMIT ?').all(project_id, limit);
+    return res.json(updates);
+  }
   const updates = db.prepare('SELECT * FROM updates ORDER BY created_at DESC LIMIT ?').all(limit);
   res.json(updates);
+});
+
+// ─── PROJECT TASKS ────────────────────────────────────────────────────────────
+
+function syncTaskProgress(projectId) {
+  const all = db.prepare('SELECT COUNT(*) as c FROM project_tasks WHERE project_id = ?').get(projectId).c;
+  const done = db.prepare('SELECT COUNT(*) as c FROM project_tasks WHERE project_id = ? AND done = 1').get(projectId).c;
+  db.prepare('UPDATE projects SET tasks = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(all > 0 ? `${done}/${all}` : '0/0', projectId);
+}
+
+app.get('/api/projects/:id/tasks', (req, res) => {
+  const tasks = db.prepare('SELECT * FROM project_tasks WHERE project_id = ? ORDER BY sort_order ASC, created_at ASC').all(req.params.id);
+  res.json(tasks);
+});
+
+app.post('/api/projects/:id/tasks', (req, res) => {
+  const { title } = req.body;
+  if (!title?.trim()) return res.status(400).json({ error: 'Title required' });
+  const count = db.prepare('SELECT COUNT(*) as c FROM project_tasks WHERE project_id = ?').get(req.params.id).c;
+  const result = db.prepare('INSERT INTO project_tasks (project_id, title, sort_order) VALUES (?, ?, ?)').run(req.params.id, title.trim(), count);
+  syncTaskProgress(req.params.id);
+  res.json(db.prepare('SELECT * FROM project_tasks WHERE id = ?').get(result.lastInsertRowid));
+});
+
+app.put('/api/tasks/:id', (req, res) => {
+  const task = db.prepare('SELECT * FROM project_tasks WHERE id = ?').get(req.params.id);
+  if (!task) return res.status(404).json({ error: 'Not found' });
+  const { title, done } = req.body;
+  db.prepare('UPDATE project_tasks SET title = ?, done = ? WHERE id = ?').run(
+    title ?? task.title,
+    done !== undefined ? (done ? 1 : 0) : task.done,
+    req.params.id
+  );
+  syncTaskProgress(task.project_id);
+  res.json(db.prepare('SELECT * FROM project_tasks WHERE id = ?').get(req.params.id));
+});
+
+app.delete('/api/tasks/:id', (req, res) => {
+  const task = db.prepare('SELECT * FROM project_tasks WHERE id = ?').get(req.params.id);
+  if (!task) return res.status(404).json({ error: 'Not found' });
+  db.prepare('DELETE FROM project_tasks WHERE id = ?').run(req.params.id);
+  syncTaskProgress(task.project_id);
+  res.json({ success: true });
 });
 
 app.post('/api/updates', (req, res) => {
