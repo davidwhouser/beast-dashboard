@@ -154,17 +154,6 @@
       </table>
     </div>
 
-    <!-- ===== BLOCKED ===== -->
-    <div id="view-blocked" class="view">
-      <div class="page-title">Blocked Projects</div>
-      <div class="page-sub">Waiting on .STEP files or other dependencies</div>
-      <table class="project-table">
-        <thead><tr>
-          <th>Project</th><th>Status</th><th>Goal Date</th><th>Packaging Due</th><th>Owner</th><th>Notes</th><th></th>
-        </tr></thead>
-        <tbody id="blocked-table"></tbody>
-      </table>
-    </div>
 
     <!-- ===== COMPLETED ===== -->
     <div id="view-completed" class="view">
@@ -250,7 +239,6 @@
 
           <div class="quick-actions">
             <div class="quick-chip" onclick="applyChip('done','Mark Complete — all tasks finished and shipped')">✅ Mark Complete</div>
-            <div class="quick-chip" onclick="applyChip('blocked','Blocked on .STEP files — needs CAD files to proceed')">🔒 Blocked on .STEP</div>
             <div class="quick-chip" onclick="applyChip('critical','Missed deadline — goal date has passed with no completion')">⚠️ Missed Deadline</div>
             <div class="quick-chip" onclick="applyChip('urgent','Needs immediate attention — escalating priority')">🔥 Needs Attention</div>
             <div class="quick-chip" onclick="applyChip('ready','Ready to share — files prepped, pending review')">📤 Ready to Share</div>

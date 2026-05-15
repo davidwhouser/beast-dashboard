@@ -95,9 +95,9 @@ function renderStats() {
   const p = state.projects;
   const critical = p.filter(x => x.status === 'critical').length;
   const urgent = p.filter(x => x.status === 'urgent').length;
-  const blocked = p.filter(x => x.status === 'blocked').length;
+  const upcoming = p.filter(x => x.status === 'upcoming').length;
   const done = p.filter(x => x.status === 'done').length;
-  const total = p.length;
+  const total = p.filter(x => x.status !== 'done').length;
 
   document.getElementById('stats-grid').innerHTML = `
     <div class="stat-card red" onclick="showView('critical', document.querySelector('[data-view=critical]'))">
@@ -110,14 +110,14 @@ function renderStats() {
       <div class="stat-label">Urgent</div>
       <div class="stat-sub">Due within 60 days</div>
     </div>
-    <div class="stat-card purple" onclick="showView('blocked', document.querySelector('[data-view=blocked]'))">
-      <div class="stat-num">${blocked}</div>
-      <div class="stat-label">Blocked</div>
-      <div class="stat-sub">Waiting on .step files</div>
+    <div class="stat-card yellow" onclick="showView('all', document.querySelector('[data-view=all]')); setFilter('upcoming', document.querySelector('[data-filter=upcoming]'))">
+      <div class="stat-num">${upcoming}</div>
+      <div class="stat-label">Upcoming</div>
+      <div class="stat-sub">In progress</div>
     </div>
     <div class="stat-card blue" onclick="showView('all', document.querySelector('[data-view=all]'))">
       <div class="stat-num">${total}</div>
-      <div class="stat-label">Total Projects</div>
+      <div class="stat-label">Active Projects</div>
       <div class="stat-sub">In pipeline</div>
     </div>
     <div class="stat-card green" onclick="showView('completed', document.querySelector('[data-view=completed]'))">
@@ -172,17 +172,6 @@ function renderActions() {
       addAction(p, `Move forward on <strong>${p.name}</strong>`, p.notes || 'Urgent — packaging deadline approaching.', 'THIS WEEK', 'thisweek');
       if (actions.length >= 5) break;
     }
-  }
-
-  const blockedStepCount = state.projects.filter(p => p.status === 'blocked' && p.notes && p.notes.toLowerCase().includes('.step')).length;
-  if (blockedStepCount > 3 && actions.length < 5) {
-    actions.push({
-      p: null,
-      text: `Send one <strong>batch .STEP file request</strong> to engineering`,
-      sub: `${blockedStepCount} projects blocked by the same bottleneck. One email unlocks the whole pipeline.`,
-      urgency: `${blockedStepCount} PROJECTS`,
-      cls: 'info',
-    });
   }
 
   const list = document.getElementById('action-list');
@@ -430,8 +419,6 @@ function renderInsights() {
   if (!grid) return;
   const p = state.projects;
   const active = p.filter(x => x.status !== 'done');
-  const blocked = p.filter(x => x.status === 'blocked');
-  const stepBlocked = blocked.filter(x => (x.notes || '').toLowerCase().includes('.step')).length;
   const noOwner = active.filter(x => !x.owner || x.owner === 'Unassigned').length;
   const overdue = active.filter(x => x.goal_date && new Date(x.goal_date + 'T00:00:00') < new Date()).length;
   const untracked = active.filter(x => x.tasks === '0/0' || !x.tasks).length;
@@ -444,11 +431,6 @@ function renderInsights() {
   }).length;
 
   const cards = [
-    {
-      icon: '🔒',
-      title: 'Step File Bottleneck',
-      body: `<span class="insight-highlight">${stepBlocked} project${stepBlocked !== 1 ? 's' : ''}</span> are blocked waiting on .STEP files. This is the single biggest bottleneck in the pipeline. One batch email to engineering could unlock it all.`,
-    },
     {
       icon: '👤',
       title: 'Ownership Gaps',
