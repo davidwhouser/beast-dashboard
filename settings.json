@@ -4,7 +4,8 @@
     "Emma": ["emma@bowmararchery.com", "emmaskyhope@gmail.com"],
     "David": ["david@bowmararchery.com", "david@houserdraftingdesign.com"],
     "Tori": ["tori@bowmararchery.com"],
-    "Ross Brown": ["RBrown@Melling.com"]
+    "Ross Brown": ["RBrown@Melling.com"],
+    "John Boezi": ["john@boezipd.com"]
   },
   "watch_domains": ["bowmararchery.com", "houserdraftingdesign.com"],
   "email_poll_interval_minutes": 15,
