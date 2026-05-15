@@ -692,6 +692,63 @@ body {
 .kanban-col.col-upcoming .kanban-card { border-left: 2px solid var(--yellow); }
 .kanban-col.col-on-deck .kanban-card  { border-left: 2px solid var(--tan2); opacity: 0.7; }
 
+.kanban-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.kanban-card-progress {
+  height: 2px;
+  background: var(--surface3);
+  border-radius: 1px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.kanban-progress-fill {
+  height: 100%;
+  border-radius: 1px;
+  background: var(--flo);
+  box-shadow: 0 0 4px var(--flo-glow);
+  transition: width 0.4s ease;
+}
+
+/* Progress Log button on kanban cards */
+.kanban-log-btn {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+/* Each column's button glows in its own color on hover */
+.kanban-col.col-critical .kanban-log-btn:hover {
+  color: var(--red); border-color: var(--red);
+  background: var(--red-glow); box-shadow: 0 0 10px var(--red-glow);
+}
+.kanban-col.col-urgent .kanban-log-btn:hover {
+  color: var(--orange); border-color: var(--orange);
+  background: var(--orange-glow); box-shadow: 0 0 10px var(--orange-glow);
+}
+.kanban-col.col-upcoming .kanban-log-btn:hover {
+  color: var(--yellow); border-color: var(--yellow);
+  background: var(--yellow-glow); box-shadow: 0 0 10px var(--yellow-glow);
+}
+.kanban-col.col-on-deck .kanban-log-btn:hover {
+  color: var(--tan); border-color: var(--tan);
+  background: var(--tan-glow); box-shadow: 0 0 10px var(--tan-glow);
+}
+
 /* ─── TIMELINE ───────────────────────────────────────────────────────────────── */
 .timeline-header {
   display: flex;

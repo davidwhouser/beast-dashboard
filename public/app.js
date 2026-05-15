@@ -457,13 +457,20 @@ function renderKanban() {
       </div>
       <div class="kanban-cards">
         ${cards.length === 0 ? `<div style="color:var(--text3);font-size:11px;text-align:center;padding:16px 0">No projects</div>` : ''}
-        ${cards.map(p => `
+        ${cards.map(p => {
+          const safeName = esc(p.name).replace(/'/g,"&#39;");
+          const taskPct  = taskPercent(p.tasks);
+          return `
           <div class="kanban-card" onclick="openEditProjectModal(${p.id})">
             <div class="kanban-card-name">${esc(p.name)}</div>
             ${p.notes ? `<div class="kanban-card-meta">${esc(p.notes.substring(0, 60))}${p.notes.length > 60 ? '…' : ''}</div>` : ''}
-            <div class="kanban-card-date">${ownerTagSmall(p.owner)}${p.goal_date ? ` · 🎯 ${formatDate(p.goal_date)}` : ''}</div>
-          </div>
-        `).join('')}
+            ${taskPct > 0 ? `<div class="kanban-card-progress"><div class="kanban-progress-fill" style="width:${taskPct}%"></div></div>` : ''}
+            <div class="kanban-card-footer">
+              <div class="kanban-card-date">${ownerTagSmall(p.owner)}${p.goal_date ? ` · 🎯 ${formatDate(p.goal_date)}` : ''}</div>
+              <button class="kanban-log-btn" onclick="event.stopPropagation(); showNotesPopup(${p.id}, '${safeName}')">📋 Log</button>
+            </div>
+          </div>`;
+        }).join('')}
       </div>
     </div>`;
   }).join('');
