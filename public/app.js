@@ -250,7 +250,11 @@ function projectTableRow(p, showDelete = false) {
     <td>
       <div class="proj-name">${esc(p.name)}</div>
       ${p.notes ? `<div class="proj-note">${esc(p.notes.substring(0,80))}${p.notes.length > 80 ? '…' : ''}</div>` : ''}
-      ${agoLabel ? `<div class="last-updated-tag ${agoTier}">${agoTier === 'stale' ? '⚠' : '🕐'} ${agoLabel}</div>` : ''}
+      ${agoLabel ? `
+        <div class="last-updated-row">
+          <div class="last-updated-tag ${agoTier}">${agoTier === 'stale' ? '⚠' : '🕐'} ${agoLabel}</div>
+          <button class="notes-peek-btn" onclick="event.stopPropagation(); showNotesPopup(${p.id}, '${esc(p.name).replace(/'/g,"&#39;")}')">📋 notes</button>
+        </div>` : ''}
     </td>
     <td onclick="event.stopPropagation()">
       <select class="inline-status-select ${p.status}" onchange="changeProjectStatus(${p.id}, this.value, this)">
@@ -1155,6 +1159,45 @@ async function togglePkgStep(projectId, step, checked) {
   }
 }
 
+/* ─── NOTES POPUP ────────────────────────────────────────────────────────────── */
+async function showNotesPopup(projectId, projectName) {
+  const overlay = document.getElementById('notes-popup-overlay');
+  const title   = document.getElementById('notes-popup-title');
+  const body    = document.getElementById('notes-popup-body');
+  if (!overlay) return;
+
+  title.textContent = projectName;
+  body.innerHTML = `<div style="color:var(--text3);font-size:12px;padding:20px 0;text-align:center">Loading…</div>`;
+  overlay.classList.add('open');
+
+  try {
+    const res = await fetch(`/api/updates?project_id=${projectId}&limit=50`);
+    const notes = await res.json();
+
+    if (notes.length === 0) {
+      body.innerHTML = `<div class="log-empty" style="margin:0"><div class="log-empty-icon">📋</div>No notes logged yet.</div>`;
+      return;
+    }
+
+    body.innerHTML = notes.map(n => `
+      <div class="notes-popup-entry">
+        <div class="notes-popup-text">${esc(n.note || '—')}</div>
+        <div class="notes-popup-meta">
+          ${n.owner ? `<span>${esc(n.owner)}</span>` : ''}
+          ${n.status ? `<span class="badge ${n.status}" style="font-size:8px;padding:1px 5px">${n.status}</span>` : ''}
+          <span>${formatDateTime(n.created_at)}</span>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {
+    body.innerHTML = `<div style="color:var(--red);padding:16px">Failed to load notes.</div>`;
+  }
+}
+
+function closeNotesPopup() {
+  document.getElementById('notes-popup-overlay')?.classList.remove('open');
+}
+
 /* ─── VIEW NAVIGATION ────────────────────────────────────────────────────────── */
 function showView(name, el) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1242,6 +1285,7 @@ function statusEmoji(status) {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     document.getElementById('project-modal')?.classList.remove('open');
+    closeNotesPopup();
   }
   if ((e.metaKey || e.ctrlKey) && e.key === 'n') {
     e.preventDefault();

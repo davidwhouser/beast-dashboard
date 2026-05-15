@@ -1353,7 +1353,109 @@ body {
 .inline-status-select:hover { filter: brightness(1.2); }
 .inline-status-select option { background: #1F271F; color: var(--text); }
 
-/* ─── FEATURE 2: LAST UPDATED INDICATOR ─────────────────────────────────────── */
+/* ─── FEATURE 2: LAST UPDATED INDICATOR + NOTES PEEK BUTTON ─────────────────── */
+.last-updated-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.notes-peek-btn {
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 2px;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.notes-peek-btn:hover {
+  color: var(--tan);
+  border-color: var(--tan-border);
+  background: var(--tan-glow);
+}
+
+/* ─── NOTES POPUP PANEL ──────────────────────────────────────────────────────── */
+.notes-popup-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 300;
+  justify-content: flex-end;
+  backdrop-filter: blur(2px);
+}
+.notes-popup-overlay.open {
+  display: flex;
+  animation: fadeIn 0.15s ease;
+}
+.notes-popup-panel {
+  background: var(--surface);
+  border-left: 1px solid var(--border2);
+  border-top: 2px solid var(--tan);
+  width: 420px;
+  max-width: 100vw;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -12px 0 48px rgba(0,0,0,0.7);
+  animation: slideInRight 0.2s ease;
+}
+@keyframes slideInRight {
+  from { transform: translateX(40px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+.notes-popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.notes-popup-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px;
+  letter-spacing: 3px;
+  color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-popup-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 20px 20px;
+}
+.notes-popup-entry {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.notes-popup-entry:last-child { border-bottom: none; }
+.notes-popup-text {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.55;
+  margin-bottom: 5px;
+}
+.notes-popup-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--tan2);
+  opacity: 0.75;
+}
+
+/* ─── FEATURE 2 continued ────────────────────────────────────────────────────── */
 .last-updated-tag {
   display: inline-flex;
   align-items: center;

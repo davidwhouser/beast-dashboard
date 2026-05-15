@@ -416,6 +416,17 @@
   </div>
 </div>
 
+<!-- NOTES POPUP -->
+<div class="notes-popup-overlay" id="notes-popup-overlay" onclick="if(event.target===this)closeNotesPopup()">
+  <div class="notes-popup-panel">
+    <div class="notes-popup-header">
+      <div class="notes-popup-title" id="notes-popup-title"></div>
+      <button class="modal-close" onclick="closeNotesPopup()">×</button>
+    </div>
+    <div class="notes-popup-body" id="notes-popup-body"></div>
+  </div>
+</div>
+
 <!-- TOAST -->
 <div class="toast" id="toast" style="display:none"></div>
 
