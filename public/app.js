@@ -467,7 +467,7 @@ function renderKanban() {
             ${taskPct > 0 ? `<div class="kanban-card-progress"><div class="kanban-progress-fill" style="width:${taskPct}%"></div></div>` : ''}
             <div class="kanban-card-footer">
               <div class="kanban-card-date">${ownerTagSmall(p.owner)}${p.goal_date ? ` · 🎯 ${formatDate(p.goal_date)}` : ''}</div>
-              <button class="kanban-log-btn" onclick="event.stopPropagation(); showNotesPopup(${p.id}, '${safeName}')">📋 Log</button>
+              <button class="kanban-log-btn" onclick="event.stopPropagation(); showNotesPopup(${p.id}, '${safeName}')">📋 Progress Log</button>
             </div>
           </div>`;
         }).join('')}
