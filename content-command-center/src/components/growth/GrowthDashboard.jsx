@@ -73,7 +73,7 @@ export default function GrowthDashboard() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Growth</h1>
-          <p className="text-sm text-gray-500 mt-0.5">90-day follower tracker · log counts weekly to see trends</p>
+          <p className="text-sm text-gray-500 mt-0.5">90-day follower tracker · update once a month to see trends</p>
         </div>
         <button onClick={refresh} className="p-2 rounded-lg text-gray-400 hover:bg-gray-100">
           <RefreshCw size={16} />
@@ -224,10 +224,15 @@ export default function GrowthDashboard() {
           )}
         </div>
 
-        {/* ── Log today's counts ────────────────────────────── */}
+        {/* ── Monthly count log ─────────────────────────────── */}
         <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
-          <h2 className="text-sm font-semibold text-gray-700 mb-1">Log today's counts</h2>
-          <p className="text-xs text-gray-400 mb-4">Enter any platform you want to update — leave others blank</p>
+          <div className="flex items-start justify-between mb-1">
+            <h2 className="text-sm font-semibold text-gray-700">Update follower counts</h2>
+            <span className="text-xs bg-violet-50 text-violet-600 font-medium px-2 py-0.5 rounded-full border border-violet-100">
+              Monthly check-in
+            </span>
+          </div>
+          <p className="text-xs text-gray-400 mb-4">Once a month, enter your current counts — leave any platform blank to skip it</p>
           <div className="grid grid-cols-4 gap-3 mb-4">
             {PLATFORMS.map(p => {
               const meta = META[p]

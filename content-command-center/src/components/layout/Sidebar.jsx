@@ -1,10 +1,11 @@
-import { LayoutGrid, TrendingUp, Lightbulb, Map } from 'lucide-react'
+import { LayoutGrid, TrendingUp, Lightbulb, Map, BarChart2 } from 'lucide-react'
 
 const NAV = [
-  { id: 'pipeline', label: 'Pipeline',   icon: LayoutGrid,  desc: '53 posts' },
-  { id: 'growth',   label: 'Growth',     icon: TrendingUp,  desc: '90-day goals' },
-  { id: 'ideas',    label: 'Ideas',      icon: Lightbulb,   desc: 'Voice + text' },
-  { id: 'roadmap',  label: 'Roadmap',    icon: Map,         desc: 'Team tasks' },
+  { id: 'pipeline',  label: 'Pipeline',   icon: LayoutGrid,  desc: 'Filming → Ready' },
+  { id: 'analytics', label: 'Analytics',  icon: BarChart2,   desc: 'Post performance' },
+  { id: 'growth',    label: 'Growth',     icon: TrendingUp,  desc: 'Monthly log' },
+  { id: 'ideas',     label: 'Ideas',      icon: Lightbulb,   desc: 'Voice + text' },
+  { id: 'roadmap',   label: 'Roadmap',    icon: Map,         desc: 'Team tasks' },
 ]
 
 export default function Sidebar({ activeView, onSelect }) {

@@ -4,25 +4,20 @@ import ContentPipeline from './components/pipeline/ContentPipeline.jsx'
 import GrowthDashboard from './components/growth/GrowthDashboard.jsx'
 import IdeaLog from './components/ideas/IdeaLog.jsx'
 import TeamRoadmap from './components/roadmap/TeamRoadmap.jsx'
-
-const VIEWS = [
-  { id: 'pipeline', label: 'Pipeline' },
-  { id: 'growth',   label: 'Growth' },
-  { id: 'ideas',    label: 'Ideas' },
-  { id: 'roadmap',  label: 'Roadmap' },
-]
+import AnalyticsView from './components/pipeline/AnalyticsView.jsx'
 
 export default function App() {
   const [activeView, setActiveView] = useState('pipeline')
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">
-      <Sidebar views={VIEWS} activeView={activeView} onSelect={setActiveView} />
+      <Sidebar activeView={activeView} onSelect={setActiveView} />
       <main className="flex-1 overflow-y-auto scrollbar-thin">
-        {activeView === 'pipeline' && <ContentPipeline />}
-        {activeView === 'growth'   && <GrowthDashboard />}
-        {activeView === 'ideas'    && <IdeaLog />}
-        {activeView === 'roadmap'  && <TeamRoadmap />}
+        {activeView === 'pipeline'  && <ContentPipeline />}
+        {activeView === 'analytics' && <AnalyticsView />}
+        {activeView === 'growth'    && <GrowthDashboard />}
+        {activeView === 'ideas'     && <IdeaLog />}
+        {activeView === 'roadmap'   && <TeamRoadmap />}
       </main>
     </div>
   )
