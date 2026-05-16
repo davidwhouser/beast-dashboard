@@ -680,42 +680,110 @@ async function logUpdate() {
   } catch (e) { showToast('Failed to log update', true); }
 }
 
+/* ─── SHARED LOG ENTRY RENDERER ──────────────────────────────────────────────── */
+function renderLogEntry(u, context = 'activity') {
+  const sourceLabel = u.source && u.source !== 'manual' ? u.source : null;
+  const isPopup = context === 'popup';
+  return `
+  <div class="log-entry-wrap ${isPopup ? 'notes-popup-entry' : 'activity-entry'}" id="log-entry-${u.id}">
+    ${!isPopup ? `<div class="entry-badge">${statusEmoji(u.status)}</div>` : ''}
+    <div class="entry-body" style="flex:1;min-width:0">
+      ${!isPopup ? `<div class="entry-project">${esc(u.project_name || '—')}</div>` : ''}
+      <div class="log-entry-text" id="log-text-${u.id}">${esc(u.note || '—')}</div>
+      <div class="entry-meta log-entry-meta">
+        ${u.owner ? `${esc(u.owner)} · ` : ''}
+        ${u.status ? `<span class="badge ${u.status}" style="font-size:8px;padding:1px 6px">${u.status}</span> · ` : ''}
+        ${u.tasks ? `${esc(u.tasks)} tasks · ` : ''}
+        ${sourceLabel ? `${sourceLabel} · ` : ''}
+        ${formatDateTime(u.created_at)}
+      </div>
+      ${u.email_subject ? `<div class="entry-meta" style="margin-top:2px">Subject: ${esc(u.email_subject)}</div>` : ''}
+    </div>
+    <div class="log-entry-actions">
+      <button class="entry-edit" onclick="startEditLog(${u.id}, '${esc(u.note || '').replace(/'/g,"&#39;").replace(/\n/g,'&#10;')}')" title="Edit">✏</button>
+      <button class="entry-delete" onclick="deleteUpdate(${u.id})" title="Delete">×</button>
+    </div>
+  </div>`;
+}
+
 /* ─── ACTIVITY LOG ───────────────────────────────────────────────────────────── */
 function renderActivityLog() {
   const container = document.getElementById('activity-log');
   if (!container) return;
   setText('activity-count', `${state.updates.length} entries`);
-
   if (state.updates.length === 0) {
     container.innerHTML = `<div class="log-empty"><div class="log-empty-icon">📋</div>No updates yet. Log your first update above.</div>`;
     return;
   }
-
-  container.innerHTML = state.updates.slice(0, 30).map(u => {
-    const sourceLabel = u.source && u.source !== 'manual' ? u.source : null;
-    return `
-    <div class="activity-entry">
-      <div class="entry-badge">${statusEmoji(u.status)}</div>
-      <div class="entry-body">
-        <div class="entry-project">${esc(u.project_name || '—')}</div>
-        ${u.note ? `<div class="entry-note">${esc(u.note)}</div>` : ''}
-        <div class="entry-meta">
-          ${u.owner ? `${esc(u.owner)} · ` : ''}
-          ${u.status ? `<span class="badge ${u.status}" style="font-size:8px;padding:1px 6px">${u.status}</span> · ` : ''}
-          ${u.tasks ? `${esc(u.tasks)} tasks · ` : ''}
-          ${sourceLabel ? `${sourceLabel} · ` : ''}
-          ${formatDateTime(u.created_at)}
-        </div>
-        ${u.email_subject ? `<div class="entry-meta" style="margin-top:2px">Subject: ${esc(u.email_subject)}</div>` : ''}
-      </div>
-      <button class="entry-delete" onclick="deleteUpdate(${u.id})" title="Delete">×</button>
-    </div>`;
-  }).join('');
+  container.innerHTML = state.updates.slice(0, 30).map(u => renderLogEntry(u, 'activity')).join('');
 }
 
 async function deleteUpdate(id) {
   await fetch(`/api/updates/${id}`, { method: 'DELETE' });
-  await loadAll();
+  await loadUpdates();
+  renderAll();
+  // Refresh popup if open
+  const popup = document.getElementById('notes-popup-overlay');
+  if (popup?.classList.contains('open')) {
+    const title = document.getElementById('notes-popup-title').textContent;
+    const p = state.projects.find(x => x.name === title);
+    if (p) showNotesPopup(p.id, p.name);
+  }
+}
+
+/* ─── EDIT A LOG ENTRY ───────────────────────────────────────────────────────── */
+function startEditLog(id, currentNote) {
+  const textEl = document.getElementById(`log-text-${id}`);
+  if (!textEl) return;
+  const decoded = currentNote.replace(/&#39;/g,"'").replace(/&#10;/g,'\n').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"');
+  textEl.outerHTML = `
+    <textarea class="log-edit-textarea" id="log-edit-${id}">${decoded}</textarea>
+    <div class="log-edit-actions">
+      <button class="btn-primary" style="font-size:11px;padding:5px 14px" onclick="saveEditLog(${id})">Save</button>
+      <button class="btn-secondary" style="font-size:11px;padding:5px 10px" onclick="cancelEditLog(${id}, '${esc(decoded).replace(/'/g,"&#39;")}')">Cancel</button>
+    </div>`;
+  document.getElementById(`log-edit-${id}`)?.focus();
+}
+
+async function saveEditLog(id) {
+  const textarea = document.getElementById(`log-edit-${id}`);
+  const note = textarea?.value?.trim();
+  if (!note) { showToast('Entry cannot be empty', true); return; }
+  try {
+    await fetch(`/api/updates/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note }),
+    });
+    showToast('✓ Log entry updated');
+    await loadUpdates();
+    renderAll();
+    const popup = document.getElementById('notes-popup-overlay');
+    if (popup?.classList.contains('open')) {
+      const title = document.getElementById('notes-popup-title').textContent;
+      const p = state.projects.find(x => x.name === title);
+      if (p) showNotesPopup(p.id, p.name);
+    }
+  } catch(e) { showToast('Failed to save', true); }
+}
+
+function cancelEditLog(id, originalNote) {
+  const editArea = document.getElementById(`log-edit-${id}`);
+  if (!editArea) return;
+  const decoded = originalNote.replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  editArea.closest('.log-edit-actions') && editArea.closest('.log-edit-actions').remove();
+  const wrap = document.getElementById(`log-entry-${id}`);
+  const actionsDiv = wrap?.querySelector('.log-edit-actions');
+  if (actionsDiv) actionsDiv.remove();
+  // Re-render cleanly
+  const parent = editArea?.parentElement;
+  if (parent) {
+    const textDiv = document.createElement('div');
+    textDiv.className = 'log-entry-text';
+    textDiv.id = `log-text-${id}`;
+    textDiv.textContent = decoded;
+    editArea.replaceWith(textDiv);
+  }
 }
 
 /* ─── TEAM VIEW ──────────────────────────────────────────────────────────────── */
@@ -1205,16 +1273,7 @@ async function showNotesPopup(projectId, projectName) {
       return;
     }
 
-    body.innerHTML = notes.map(n => `
-      <div class="notes-popup-entry">
-        <div class="notes-popup-text">${esc(n.note || '—')}</div>
-        <div class="notes-popup-meta">
-          ${n.owner ? `<span>${esc(n.owner)}</span>` : ''}
-          ${n.status ? `<span class="badge ${n.status}" style="font-size:8px;padding:1px 5px">${n.status}</span>` : ''}
-          <span>${formatDateTime(n.created_at)}</span>
-        </div>
-      </div>
-    `).join('');
+    body.innerHTML = notes.map(n => renderLogEntry(n)).join('');
   } catch(e) {
     body.innerHTML = `<div style="color:var(--red);padding:16px">Failed to load notes.</div>`;
   }

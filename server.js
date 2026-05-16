@@ -191,6 +191,14 @@ app.post('/api/updates', (req, res) => {
   res.json(update);
 });
 
+app.put('/api/updates/:id', (req, res) => {
+  const { note } = req.body;
+  const existing = db.prepare('SELECT * FROM updates WHERE id = ?').get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Not found' });
+  db.prepare('UPDATE updates SET note = ? WHERE id = ?').run(note ?? existing.note, req.params.id);
+  res.json(db.prepare('SELECT * FROM updates WHERE id = ?').get(req.params.id));
+});
+
 app.delete('/api/updates/:id', (req, res) => {
   db.prepare('DELETE FROM updates WHERE id = ?').run(req.params.id);
   res.json({ success: true });
