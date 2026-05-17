@@ -32,7 +32,11 @@ export default function ContentPipeline() {
     (pillar   === 'all' || p.pillar   === pillar)
   ), [posts, month, platform, pillar])
 
-  const byStatus = status => visible.filter(p => p.status === status)
+  const byStatus = status => {
+    const filtered = visible.filter(p => p.status === status)
+    if (status === 'filming') return [...filtered].sort((a, b) => (a.position ?? 999) - (b.position ?? 999))
+    return filtered
+  }
 
   const monthPosts  = posts.filter(p => p.month === month)
   const postedCount = monthPosts.filter(p => p.status === 'posted').length
