@@ -117,11 +117,13 @@ db.exec(`
     project_id INTEGER NOT NULL,
     focus_date TEXT NOT NULL,
     today_goal TEXT DEFAULT '',
+    mission_tasks TEXT DEFAULT '[]',
     completed INTEGER DEFAULT 0,
     created_at TEXT DEFAULT (datetime('now')),
     FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
   );
 `);
+try { db.exec("ALTER TABLE daily_focus ADD COLUMN mission_tasks TEXT DEFAULT '[]'"); } catch(e) {}
 
 seedIfEmpty();
 

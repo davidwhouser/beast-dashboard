@@ -314,12 +314,13 @@ app.post('/api/daily-focus', (req, res) => {
 });
 
 app.put('/api/daily-focus/:id', (req, res) => {
-  const { today_goal, completed } = req.body;
+  const { today_goal, completed, mission_tasks } = req.body;
   const existing = db.prepare('SELECT * FROM daily_focus WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Not found' });
-  db.prepare('UPDATE daily_focus SET today_goal = ?, completed = ? WHERE id = ?').run(
-    today_goal !== undefined ? today_goal : existing.today_goal,
-    completed !== undefined ? (completed ? 1 : 0) : existing.completed,
+  db.prepare('UPDATE daily_focus SET today_goal = ?, completed = ?, mission_tasks = ? WHERE id = ?').run(
+    today_goal  !== undefined ? today_goal  : existing.today_goal,
+    completed   !== undefined ? (completed ? 1 : 0) : existing.completed,
+    mission_tasks !== undefined ? JSON.stringify(mission_tasks) : (existing.mission_tasks || '[]'),
     req.params.id
   );
   res.json(db.prepare('SELECT * FROM daily_focus WHERE id = ?').get(req.params.id));

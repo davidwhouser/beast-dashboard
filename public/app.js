@@ -94,32 +94,52 @@ function renderDailyFocus() {
     if (!f) {
       return `
       <div class="mission-card mission-empty" onclick="focusMissionPicker()">
-        <div class="mission-num">0${i+1}</div>
+        <div class="mission-num-block"><div class="mission-num">0${i+1}</div></div>
         <div class="mission-empty-body">
           <div class="mission-empty-label">＋ Add Mission</div>
           <div class="mission-empty-sub">Click to assign a project to this slot</div>
         </div>
       </div>`;
     }
-    const goalDays = daysUntil(f.goal_date);
-    const overdue  = goalDays !== null && goalDays < 0;
+    const goalDays  = daysUntil(f.goal_date);
+    const overdue   = goalDays !== null && goalDays < 0;
+    let tasks = [];
+    try { tasks = JSON.parse(f.mission_tasks || '[]'); } catch(e) {}
+    const taskDone  = tasks.filter(t => t.done).length;
+    const taskTotal = tasks.length;
+    const taskPct   = taskTotal > 0 ? Math.round((taskDone / taskTotal) * 100) : 0;
+
+    const taskListHtml = tasks.map(t => `
+      <label class="mission-task-item ${t.done ? 'mission-task-done' : ''}" onclick="event.stopPropagation()">
+        <input type="checkbox" ${t.done ? 'checked' : ''}
+               onchange="toggleMissionTask(${f.id}, ${t.id}, this.checked)">
+        <span class="mission-task-text">${esc(t.text)}</span>
+        <button class="mission-task-del" onclick="event.preventDefault();deleteMissionTask(${f.id},${t.id})">×</button>
+      </label>`).join('');
+
     return `
     <div class="mission-card ${f.completed ? 'mission-done' : ''} mission-status-${f.status}">
-      <div class="mission-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="mission-num-block">
+        <div class="mission-num">${String(i+1).padStart(2,'0')}</div>
+        ${taskTotal > 0 ? `<div class="mission-task-count ${taskDone===taskTotal?'all-done':''}">${taskDone}/${taskTotal}</div>` : ''}
+      </div>
       <div class="mission-body">
         <div class="mission-top">
           <div class="mission-name ${f.completed ? 'mission-name-done' : ''}" onclick="openEditProjectModal(${f.project_id})">${esc(f.name)}</div>
           <div class="mission-badges">
             <span class="badge ${f.status}">${f.status}</span>
-            ${f.goal_date ? `<span class="date-cell ${overdue ? 'overdue' : ''}" style="font-size:10px">🎯 ${formatDate(f.goal_date)}</span>` : ''}
+            ${f.goal_date ? `<span class="date-cell ${overdue?'overdue':''}" style="font-size:10px">🎯 ${formatDate(f.goal_date)}</span>` : ''}
             ${ownerTagSmall(f.owner)}
           </div>
         </div>
-        <div class="mission-goal-row">
-          <input type="text" class="mission-goal-input" value="${esc(f.today_goal || '')}"
-            placeholder="What specifically needs to happen today…"
-            onchange="saveMissionGoal(${f.id}, this.value)"
-            onclick="event.stopPropagation()">
+        ${taskTotal > 0 ? `<div class="mission-progress-bar"><div class="mission-progress-fill" style="width:${taskPct}%"></div></div>` : ''}
+        <div class="mission-task-list" onclick="event.stopPropagation()">
+          ${taskListHtml}
+          <div class="mission-add-task-row">
+            <input type="text" class="mission-add-task-input" id="mission-task-input-${f.id}"
+                   placeholder="＋ Add a step… press Enter"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();addMissionTask(${f.id},this)}">
+          </div>
         </div>
       </div>
       <div class="mission-actions">
@@ -203,6 +223,50 @@ async function saveMissionGoal(focusId, goal) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ today_goal: goal }),
   });
+}
+
+function getMissionTasks(focusId) {
+  const f = state.dailyFocus.find(x => x.id === focusId);
+  if (!f) return [];
+  try { return JSON.parse(f.mission_tasks || '[]'); } catch(e) { return []; }
+}
+
+async function saveMissionTasks(focusId, tasks) {
+  const f = state.dailyFocus.find(x => x.id === focusId);
+  if (f) f.mission_tasks = JSON.stringify(tasks); // optimistic
+  renderDailyFocus();
+  await fetch(`/api/daily-focus/${focusId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mission_tasks: tasks }),
+  });
+}
+
+async function addMissionTask(focusId, inputEl) {
+  const text = inputEl.value.trim();
+  if (!text) return;
+  const tasks = getMissionTasks(focusId);
+  const newId = tasks.length > 0 ? Math.max(...tasks.map(t => t.id)) + 1 : 1;
+  tasks.push({ id: newId, text, done: false });
+  inputEl.value = '';
+  await saveMissionTasks(focusId, tasks);
+}
+
+async function toggleMissionTask(focusId, taskId, done) {
+  const tasks = getMissionTasks(focusId);
+  const t = tasks.find(x => x.id === taskId);
+  if (t) t.done = done;
+  await saveMissionTasks(focusId, tasks);
+  // Auto-complete mission when all tasks are checked
+  if (done && tasks.every(t => t.done)) {
+    await toggleMissionComplete(focusId, true);
+    showToast('🔥 All steps done — mission complete!');
+  }
+}
+
+async function deleteMissionTask(focusId, taskId) {
+  const tasks = getMissionTasks(focusId).filter(t => t.id !== taskId);
+  await saveMissionTasks(focusId, tasks);
 }
 
 /* ─── RENDER ALL ─────────────────────────────────────────────────────────────── */

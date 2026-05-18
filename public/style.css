@@ -1447,19 +1447,32 @@ body {
 .mission-done { opacity: 0.55; }
 .mission-done:hover { opacity: 0.75; }
 
+.mission-num-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  padding: 16px 20px;
+  border-right: 1px solid var(--border);
+  flex-shrink: 0;
+  gap: 4px;
+}
 .mission-num {
   font-family: 'Bebas Neue', sans-serif;
   font-size: 36px;
   letter-spacing: 2px;
   color: var(--text3);
-  padding: 16px 20px;
-  min-width: 68px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-right: 1px solid var(--border);
-  flex-shrink: 0;
+  line-height: 1;
 }
+.mission-task-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--tan2);
+  letter-spacing: 1px;
+}
+.mission-task-count.all-done { color: var(--flo); }
 .mission-body {
   flex: 1;
   padding: 14px 18px;
@@ -1484,20 +1497,73 @@ body {
 .mission-name:hover { color: var(--flo); }
 .mission-name-done { text-decoration: line-through; color: var(--text3); }
 .mission-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
-.mission-goal-input {
-  width: 100%;
+.mission-progress-bar {
+  height: 3px;
   background: var(--surface3);
-  border: 1px solid var(--border);
+  border-radius: 2px;
+  margin: 8px 0;
+  overflow: hidden;
+}
+.mission-progress-fill {
+  height: 100%;
+  background: var(--flo);
+  border-radius: 2px;
+  box-shadow: 0 0 6px var(--flo-glow);
+  transition: width 0.35s ease;
+}
+.mission-task-list { margin-top: 6px; }
+.mission-task-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 2px;
   border-radius: 3px;
-  color: var(--tan);
+  cursor: pointer;
+  transition: background 0.1s;
+  user-select: none;
+}
+.mission-task-item:hover { background: var(--surface3); }
+.mission-task-item input[type="checkbox"] {
+  width: 13px; height: 13px;
+  flex-shrink: 0;
+  cursor: pointer;
+  accent-color: var(--flo);
+}
+.mission-task-text {
+  font-size: 13px;
+  color: var(--text);
+  flex: 1;
+  line-height: 1.4;
+}
+.mission-task-done .mission-task-text {
+  text-decoration: line-through;
+  color: var(--text3);
+}
+.mission-task-del {
+  background: none; border: none;
+  color: var(--text3); font-size: 15px;
+  cursor: pointer; padding: 0 2px;
+  opacity: 0; transition: opacity 0.12s, color 0.12s;
+  line-height: 1; flex-shrink: 0;
+}
+.mission-task-item:hover .mission-task-del { opacity: 1; }
+.mission-task-del:hover { color: var(--red); }
+
+.mission-add-task-row { margin-top: 4px; }
+.mission-add-task-input {
+  width: 100%;
+  background: none;
+  border: none;
+  border-bottom: 1px dashed var(--border2);
+  color: var(--text2);
   font-family: 'DM Sans', sans-serif;
   font-size: 12px;
-  padding: 7px 10px;
+  padding: 5px 2px;
   outline: none;
   transition: border-color 0.15s;
 }
-.mission-goal-input:focus { border-color: var(--flo); color: var(--text); }
-.mission-goal-input::placeholder { color: var(--text3); font-style: italic; }
+.mission-add-task-input:focus { border-bottom-color: var(--flo); }
+.mission-add-task-input::placeholder { color: var(--text3); }
 
 .mission-actions {
   display: flex;
