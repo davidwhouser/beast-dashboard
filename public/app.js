@@ -6,6 +6,8 @@ const state = {
   stats: {},
   dailyFocus: [],
   unfinished: [],
+  actionItems: [],
+  actionFilter: 'active',
   currentFilter: 'all',
   emailFilter: 'pending',
   activeView: 'dashboard',
@@ -60,6 +62,154 @@ async function loadEmails() {
     const res = await fetch('/api/emails');
     state.emails = await res.json();
   } catch (e) { console.error('loadEmails:', e); }
+}
+
+/* ─── ACTION ITEMS ───────────────────────────────────────────────────────────── */
+async function loadActionItems() {
+  try {
+    const res = await fetch('/api/action-items');
+    state.actionItems = await res.json();
+    renderActionItems();
+    updateNavBadges();
+    renderActionProjectDropdown();
+  } catch(e) { console.error('loadActionItems:', e); }
+}
+
+function renderActionProjectDropdown() {
+  const sel = document.getElementById('action-project-link');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">No project</option>` +
+    state.projects.filter(p => p.status !== 'done').map(p =>
+      `<option value="${p.id}" ${String(p.id)===cur?'selected':''}>${esc(p.name)}</option>`
+    ).join('');
+}
+
+function setActionFilter(filter, el) {
+  state.actionFilter = filter;
+  document.querySelectorAll('[data-action-filter]').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderActionItems();
+}
+
+function renderActionItems() {
+  const container = document.getElementById('action-items-list');
+  if (!container) return;
+
+  let items = state.actionItems;
+  if (state.actionFilter === 'active') items = items.filter(i => !i.done);
+  else if (state.actionFilter === 'done') items = items.filter(i => i.done);
+  else if (state.actionFilter === 'high') items = items.filter(i => i.priority === 'high' && !i.done);
+
+  if (items.length === 0) {
+    container.innerHTML = `<div class="log-empty"><div class="log-empty-icon">📌</div>${state.actionFilter==='active' ? 'No open action items. You\'re clear.' : 'Nothing here.'}</div>`;
+    return;
+  }
+
+  container.innerHTML = items.map(item => {
+    const ago = daysAgo(item.created_at);
+    const agoStr = ago === 0 ? 'today' : `${ago}d ago`;
+    return `
+    <div class="action-item-row ${item.done ? 'action-item-done' : ''} ${item.priority === 'high' ? 'action-item-high' : ''}">
+      <button class="action-check ${item.done ? 'checked' : ''}" onclick="toggleActionItem(${item.id}, ${!item.done})">
+        ${item.done ? '✓' : '○'}
+      </button>
+      <div class="action-item-body">
+        <div class="action-item-text">${esc(item.text)}</div>
+        <div class="action-item-meta">
+          ${item.priority === 'high' ? `<span style="color:var(--red);font-weight:700;font-size:9px;letter-spacing:1px">🔴 HIGH</span>` : ''}
+          ${item.project_name ? `<span class="action-project-link" onclick="openEditProjectModal(${item.project_id})">↗ ${esc(item.project_name)}</span>` : ''}
+          <span>${agoStr}</span>
+          ${item.done && item.completed_at ? `<span>· done ${formatDateTime(item.completed_at)}</span>` : ''}
+        </div>
+      </div>
+      <button class="action-delete" onclick="deleteActionItem(${item.id})">×</button>
+    </div>`;
+  }).join('');
+}
+
+async function addActionItem() {
+  const input   = document.getElementById('action-add-input');
+  const priority = document.getElementById('action-priority')?.value || 'normal';
+  const projSel = document.getElementById('action-project-link');
+  const text = input?.value?.trim();
+  if (!text) { showToast('Type an action item first', true); return; }
+
+  const project_id   = projSel?.value ? parseInt(projSel.value) : null;
+  const project_name = project_id ? state.projects.find(p => p.id === project_id)?.name : null;
+
+  try {
+    const res = await fetch('/api/action-items', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, priority, project_id, project_name }),
+    });
+    if (!res.ok) throw new Error();
+    input.value = '';
+    if (projSel) projSel.value = '';
+    showToast('✓ Action item logged');
+    await loadActionItems();
+  } catch(e) { showToast('Failed to add item', true); }
+}
+
+async function toggleActionItem(id, done) {
+  await fetch(`/api/action-items/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ done }),
+  });
+  await loadActionItems();
+}
+
+async function deleteActionItem(id) {
+  await fetch(`/api/action-items/${id}`, { method: 'DELETE' });
+  await loadActionItems();
+}
+
+/* ─── VOICE DICTATION ────────────────────────────────────────────────────────── */
+let voiceRecognition = null;
+let voiceActive = false;
+
+function toggleVoiceDictation() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showToast('Voice dictation not supported in this browser — use Chrome or Edge', true);
+    return;
+  }
+  if (voiceActive) {
+    voiceRecognition?.stop();
+    return;
+  }
+  voiceRecognition = new SpeechRec();
+  voiceRecognition.continuous = false;
+  voiceRecognition.interimResults = true;
+  voiceRecognition.lang = 'en-US';
+
+  const btn   = document.getElementById('action-mic-btn');
+  const input = document.getElementById('action-add-input');
+
+  voiceRecognition.onstart = () => {
+    voiceActive = true;
+    if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
+    if (input) input.placeholder = 'Listening…';
+  };
+  voiceRecognition.onresult = (e) => {
+    const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+    if (input) input.value = transcript;
+  };
+  voiceRecognition.onend = () => {
+    voiceActive = false;
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
+    if (input) input.placeholder = 'Type an action item… or hit the mic to dictate';
+    // Auto-submit if something was captured
+    if (input?.value?.trim()) input.focus();
+  };
+  voiceRecognition.onerror = (e) => {
+    voiceActive = false;
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
+    if (e.error !== 'aborted') showToast('Voice error: ' + e.error, true);
+  };
+  voiceRecognition.start();
 }
 
 /* ─── DAILY MISSION ──────────────────────────────────────────────────────────── */
@@ -449,6 +599,13 @@ function updateNavBadges() {
   setText('badge-emails', pending);
   const emailBadge = document.getElementById('badge-emails');
   if (emailBadge) emailBadge.style.display = pending > 0 ? '' : 'none';
+  // Action items badge — open items
+  const openActions = state.actionItems.filter(i => !i.done).length;
+  const actionsBadge = document.getElementById('badge-actions');
+  if (actionsBadge) {
+    actionsBadge.textContent = openActions;
+    actionsBadge.style.display = openActions > 0 ? '' : 'none';
+  }
   // Daily mission badge — incomplete missions
   const missionLeft = state.dailyFocus.filter(f => !f.completed).length;
   const missionBadge = document.getElementById('badge-mission');

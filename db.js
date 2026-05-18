@@ -110,6 +110,21 @@ try { db.exec('ALTER TABLE project_tasks ADD COLUMN note TEXT DEFAULT \'\''); } 
 // Add packaging checklist column (JSON blob per project)
 try { db.exec("ALTER TABLE projects ADD COLUMN packaging_checklist TEXT DEFAULT '{}'"); } catch(e) {}
 
+// Action Items — misc to-dos that don't need a full project
+db.exec(`
+  CREATE TABLE IF NOT EXISTS action_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    text TEXT NOT NULL,
+    done INTEGER DEFAULT 0,
+    priority TEXT DEFAULT 'normal',
+    project_id INTEGER,
+    project_name TEXT,
+    due_date TEXT,
+    completed_at TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
 // Daily Mission — up to 5 focus projects per day
 db.exec(`
   CREATE TABLE IF NOT EXISTS daily_focus (

@@ -285,6 +285,43 @@ app.get('/api/auth/outlook/callback', async (req, res) => {
   }
 });
 
+// ─── ACTION ITEMS ────────────────────────────────────────────────────────────
+
+app.get('/api/action-items', (req, res) => {
+  const items = db.prepare(`SELECT * FROM action_items ORDER BY done ASC, priority = 'high' DESC, created_at DESC`).all();
+  res.json(items);
+});
+
+app.post('/api/action-items', (req, res) => {
+  const { text, priority, project_id, project_name, due_date } = req.body;
+  if (!text?.trim()) return res.status(400).json({ error: 'Text required' });
+  const result = db.prepare(`INSERT INTO action_items (text, priority, project_id, project_name, due_date) VALUES (?, ?, ?, ?, ?)`).run(
+    text.trim(), priority || 'normal', project_id || null, project_name || null, due_date || null
+  );
+  res.json(db.prepare('SELECT * FROM action_items WHERE id = ?').get(result.lastInsertRowid));
+});
+
+app.put('/api/action-items/:id', (req, res) => {
+  const { text, done, priority, due_date } = req.body;
+  const ex = db.prepare('SELECT * FROM action_items WHERE id = ?').get(req.params.id);
+  if (!ex) return res.status(404).json({ error: 'Not found' });
+  const completedAt = done && !ex.done ? new Date().toISOString() : (done ? ex.completed_at : null);
+  db.prepare(`UPDATE action_items SET text=?, done=?, priority=?, due_date=?, completed_at=? WHERE id=?`).run(
+    text ?? ex.text,
+    done !== undefined ? (done ? 1 : 0) : ex.done,
+    priority ?? ex.priority,
+    due_date !== undefined ? due_date : ex.due_date,
+    completedAt,
+    req.params.id
+  );
+  res.json(db.prepare('SELECT * FROM action_items WHERE id = ?').get(req.params.id));
+});
+
+app.delete('/api/action-items/:id', (req, res) => {
+  db.prepare('DELETE FROM action_items WHERE id = ?').run(req.params.id);
+  res.json({ success: true });
+});
+
 // ─── DAILY MISSION ───────────────────────────────────────────────────────────
 
 function todayStr() { return new Date().toISOString().split('T')[0]; }
