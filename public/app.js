@@ -82,8 +82,27 @@ function renderDailyFocus() {
   const done    = state.dailyFocus.filter(f => f.completed).length;
   const total   = state.dailyFocus.length;
   if (sub) sub.textContent = today;
+  // Tally individual steps across all missions
+  let stepDone = 0, stepTotal = 0;
+  for (const f of state.dailyFocus) {
+    try {
+      const tasks = JSON.parse(f.mission_tasks || '[]');
+      stepTotal += tasks.length;
+      stepDone  += tasks.filter(t => t.done).length;
+    } catch(e) {}
+  }
+
   if (score && total > 0) {
-    score.innerHTML = `<span class="mission-score-num">${done}</span><span class="mission-score-sep">/</span><span class="mission-score-total">${total}</span><span class="mission-score-label">COMPLETE</span>`;
+    score.innerHTML = `
+      <div class="mission-score-missions">
+        <span class="mission-score-num">${done}</span><span class="mission-score-sep">/</span><span class="mission-score-total">${total}</span>
+        <span class="mission-score-label">MISSIONS</span>
+      </div>
+      ${stepTotal > 0 ? `
+      <div class="mission-score-steps">
+        <span class="mission-score-step-num">${stepDone}/${stepTotal}</span>
+        <span class="mission-score-step-label">steps complete</span>
+      </div>` : ''}`;
   } else if (score) {
     score.innerHTML = '';
   }

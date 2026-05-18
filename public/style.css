@@ -1415,15 +1415,39 @@ body {
 }
 .mission-score {
   display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.mission-score-missions {
+  display: flex;
   align-items: baseline;
   gap: 3px;
   font-family: 'Bebas Neue', sans-serif;
   letter-spacing: 2px;
 }
-.mission-score-num  { font-size: 56px; color: var(--flo); line-height: 1; }
-.mission-score-sep  { font-size: 32px; color: var(--text3); }
-.mission-score-total{ font-size: 32px; color: var(--text3); }
-.mission-score-label{ font-size: 11px; color: var(--tan); letter-spacing: 3px; margin-left: 6px; align-self: center; }
+.mission-score-num   { font-size: 56px; color: var(--flo); line-height: 1; }
+.mission-score-sep   { font-size: 32px; color: var(--text3); }
+.mission-score-total { font-size: 32px; color: var(--text3); }
+.mission-score-label { font-size: 11px; color: var(--tan); letter-spacing: 3px; margin-left: 6px; align-self: center; }
+.mission-score-steps {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.mission-score-step-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tan);
+}
+.mission-score-step-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
 
 /* Mission cards */
 .mission-card {
