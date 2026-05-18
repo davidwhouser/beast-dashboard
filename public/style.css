@@ -1635,6 +1635,56 @@ body {
 .mission-empty-label { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--text3); letter-spacing: 1px; }
 .mission-empty-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
 
+/* Unfinished carry-forward section */
+.unfinished-section { margin-bottom: 36px; }
+.unfinished-card {
+  background: var(--surface);
+  border: 1px solid rgba(255,208,64,0.2);
+  border-left: 3px solid var(--yellow);
+  border-radius: 4px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+}
+.unfinished-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.unfinished-project-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text);
+}
+.btn-carry-forward {
+  background: var(--yellow-glow);
+  border: 1px solid rgba(255,208,64,0.4);
+  color: var(--yellow);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn-carry-forward:hover { background: rgba(255,208,64,0.2); box-shadow: 0 0 10px var(--yellow-glow); }
+.btn-carry-forward:disabled { opacity: 0.4; cursor: not-allowed; }
+.unfinished-steps { display: flex; flex-direction: column; gap: 3px; }
+.unfinished-step {
+  font-size: 12px;
+  color: var(--text3);
+  padding: 1px 0;
+  font-style: italic;
+}
+
 /* Picker */
 .mission-picker-section { margin-top: 36px; }
 .mission-picker-full {

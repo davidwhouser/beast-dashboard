@@ -5,6 +5,7 @@ const state = {
   emails: [],
   stats: {},
   dailyFocus: [],
+  unfinished: [],
   currentFilter: 'all',
   emailFilter: 'pending',
   activeView: 'dashboard',
@@ -64,8 +65,12 @@ async function loadEmails() {
 /* ─── DAILY MISSION ──────────────────────────────────────────────────────────── */
 async function loadDailyFocus() {
   try {
-    const res = await fetch('/api/daily-focus');
-    state.dailyFocus = await res.json();
+    const [focusRes, unfinishedRes] = await Promise.all([
+      fetch('/api/daily-focus'),
+      fetch('/api/daily-focus/unfinished'),
+    ]);
+    state.dailyFocus  = await focusRes.json();
+    state.unfinished  = await unfinishedRes.json();
     renderDailyFocus();
     updateNavBadges();
   } catch(e) { console.error('loadDailyFocus:', e); }
@@ -179,6 +184,10 @@ function renderDailyFocus() {
     return;
   }
 
+  // ── Unfinished from previous days ──
+  const unfinEl = document.getElementById('mission-unfinished-section');
+  if (unfinEl) renderUnfinished(unfinEl);
+
   picker.innerHTML = `
     <div class="mission-picker-header" id="mission-picker-header">
       <div class="section-title">Add to Today's Mission</div>
@@ -200,6 +209,80 @@ function renderDailyFocus() {
           </div>`;
         }).join('')}
     </div>`;
+}
+
+function renderUnfinished(el) {
+  if (!state.unfinished || state.unfinished.length === 0) {
+    el.innerHTML = '';
+    return;
+  }
+  const totalSteps = state.unfinished.reduce((sum, p) => sum + p.tasks.length, 0);
+  el.innerHTML = `
+    <div class="unfinished-section">
+      <div class="section-header" style="margin-bottom:12px">
+        <div class="section-title" style="color:var(--yellow)">⚠ Unfinished — ${totalSteps} step${totalSteps!==1?'s':''} carrying over</div>
+        <div class="section-count">${state.unfinished.length} project${state.unfinished.length!==1?'s':''} with open items</div>
+      </div>
+      ${state.unfinished.map(p => {
+        const alreadyOn = state.dailyFocus.some(f => Number(f.project_id) === Number(p.project_id));
+        return `
+        <div class="unfinished-card">
+          <div class="unfinished-card-top">
+            <div class="unfinished-project-name">${esc(p.name)}</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="badge ${p.status}">${p.status}</span>
+              <button class="btn-carry-forward" onclick="carryForward(${p.project_id})" ${state.dailyFocus.length>=5&&!alreadyOn?'disabled title="Mission board full"':''}>
+                ${alreadyOn ? '＋ Merge to today' : '↑ Carry forward'}
+              </button>
+            </div>
+          </div>
+          <div class="unfinished-steps">
+            ${p.tasks.map(t => `<div class="unfinished-step">◦ ${esc(t.text)}</div>`).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+async function carryForward(projectId) {
+  const unfinProject = state.unfinished.find(p => Number(p.project_id) === Number(projectId));
+  if (!unfinProject) return;
+
+  let focusEntry = state.dailyFocus.find(f => Number(f.project_id) === Number(projectId));
+
+  // Add to today's board if not already there
+  if (!focusEntry) {
+    if (state.dailyFocus.length >= 5) { showToast('Mission board full — remove a mission first', true); return; }
+    const res = await fetch('/api/daily-focus', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project_id: projectId }),
+    });
+    if (!res.ok) { showToast('Failed to add mission', true); return; }
+    focusEntry = await res.json();
+    state.dailyFocus.push(focusEntry);
+  }
+
+  // Merge incomplete steps (skip duplicates)
+  let existing = [];
+  try { existing = JSON.parse(focusEntry.mission_tasks || '[]'); } catch(e) {}
+  const existingTexts = new Set(existing.map(t => t.text.toLowerCase().trim()));
+  const newTasks = [...existing];
+  let nextId = existing.length > 0 ? Math.max(...existing.map(t => t.id)) + 1 : 1;
+  for (const t of unfinProject.tasks) {
+    if (!existingTexts.has(t.text.toLowerCase().trim())) {
+      newTasks.push({ id: nextId++, text: t.text, done: false });
+    }
+  }
+
+  await fetch(`/api/daily-focus/${focusEntry.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mission_tasks: newTasks }),
+  });
+
+  showToast(`✓ ${unfinProject.tasks.length} step${unfinProject.tasks.length!==1?'s':''} carried forward`);
+  await loadDailyFocus();
 }
 
 function focusMissionPicker() {

@@ -331,6 +331,36 @@ app.delete('/api/daily-focus/:id', (req, res) => {
   res.json({ success: true });
 });
 
+// Unfinished steps from all previous days — grouped, deduplicated by project
+app.get('/api/daily-focus/unfinished', (req, res) => {
+  const today = todayStr();
+  const rows = db.prepare(`
+    SELECT df.project_id, df.mission_tasks, df.focus_date,
+           p.name, p.status, p.owner
+    FROM daily_focus df
+    JOIN projects p ON df.project_id = p.id
+    WHERE df.focus_date < ?
+    ORDER BY df.focus_date DESC
+  `).all(today);
+
+  // Collect incomplete tasks per project, most recent first, deduplicated by text
+  const byProject = {};
+  for (const row of rows) {
+    let tasks = [];
+    try { tasks = JSON.parse(row.mission_tasks || '[]'); } catch(e) {}
+    const incomplete = tasks.filter(t => !t.done);
+    if (incomplete.length === 0) continue;
+    if (!byProject[row.project_id]) {
+      byProject[row.project_id] = { project_id: row.project_id, name: row.name, status: row.status, owner: row.owner, tasks: [] };
+    }
+    for (const t of incomplete) {
+      const already = byProject[row.project_id].tasks.some(x => x.text.toLowerCase().trim() === t.text.toLowerCase().trim());
+      if (!already) byProject[row.project_id].tasks.push({ text: t.text });
+    }
+  }
+  res.json(Object.values(byProject));
+});
+
 // ─── WEEKLY REPORT (in-dashboard) ────────────────────────────────────────────
 
 app.get('/api/reports/weekly', (req, res) => {
