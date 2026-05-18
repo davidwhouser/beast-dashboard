@@ -1404,6 +1404,177 @@ body {
 }
 .toast.error { border-color: var(--red); color: var(--red); box-shadow: 0 4px 20px rgba(0,0,0,0.6); }
 
+/* ─── DAILY MISSION ──────────────────────────────────────────────────────────── */
+.nav-mission { color: var(--flo) !important; }
+
+.mission-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+.mission-score {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 2px;
+}
+.mission-score-num  { font-size: 56px; color: var(--flo); line-height: 1; }
+.mission-score-sep  { font-size: 32px; color: var(--text3); }
+.mission-score-total{ font-size: 32px; color: var(--text3); }
+.mission-score-label{ font-size: 11px; color: var(--tan); letter-spacing: 3px; margin-left: 6px; align-self: center; }
+
+/* Mission cards */
+.mission-card {
+  display: flex;
+  align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  transition: all 0.2s;
+  cursor: default;
+}
+.mission-card:hover { border-color: var(--tan-border); box-shadow: 0 2px 16px rgba(0,0,0,0.3); }
+
+/* Left accent strip matches status */
+.mission-status-critical { border-left: 3px solid var(--red); }
+.mission-status-urgent   { border-left: 3px solid var(--orange); }
+.mission-status-upcoming { border-left: 3px solid var(--yellow); }
+.mission-status-on-deck  { border-left: 3px solid var(--tan2); }
+.mission-done { opacity: 0.55; }
+.mission-done:hover { opacity: 0.75; }
+
+.mission-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 36px;
+  letter-spacing: 2px;
+  color: var(--text3);
+  padding: 16px 20px;
+  min-width: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.mission-body {
+  flex: 1;
+  padding: 14px 18px;
+  min-width: 0;
+}
+.mission-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.mission-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--text);
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.mission-name:hover { color: var(--flo); }
+.mission-name-done { text-decoration: line-through; color: var(--text3); }
+.mission-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.mission-goal-input {
+  width: 100%;
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--tan);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  padding: 7px 10px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.mission-goal-input:focus { border-color: var(--flo); color: var(--text); }
+.mission-goal-input::placeholder { color: var(--text3); font-style: italic; }
+
+.mission-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 14px;
+  border-left: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.mission-check {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--border2);
+  background: none;
+  color: var(--text3);
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex; align-items: center; justify-content: center;
+}
+.mission-check:hover  { border-color: var(--flo); color: var(--flo); background: var(--flo-glow); }
+.mission-check.checked { border-color: var(--flo); color: var(--flo); background: var(--flo-glow); font-size: 18px; }
+.mission-remove {
+  background: none; border: none;
+  color: var(--text3); cursor: pointer;
+  font-size: 18px; line-height: 1;
+  transition: color 0.15s;
+}
+.mission-remove:hover { color: var(--red); }
+
+/* Empty slot */
+.mission-empty {
+  border: 1px dashed var(--border2);
+  background: transparent;
+  cursor: pointer;
+  align-items: center;
+  opacity: 0.5;
+  transition: all 0.2s;
+}
+.mission-empty:hover { opacity: 1; border-color: var(--flo); }
+.mission-empty .mission-num { color: var(--border2); font-size: 28px; border-right-color: var(--border); }
+.mission-empty-body { padding: 14px 18px; }
+.mission-empty-label { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; color: var(--text3); letter-spacing: 1px; }
+.mission-empty-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* Picker */
+.mission-picker-section { margin-top: 36px; }
+.mission-picker-full {
+  text-align: center; padding: 28px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 18px; letter-spacing: 2px;
+  color: var(--flo); background: var(--flo-glow);
+  border: 1px solid rgba(170,255,31,0.2);
+  border-radius: 4px;
+}
+.mission-picker-list { margin-top: 12px; }
+.mission-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.12s;
+  border-radius: 3px;
+}
+.mission-pick-row:hover { background: var(--surface2); }
+.mission-pick-name { font-size: 13px; color: var(--text); font-weight: 500; flex: 1; min-width: 0; }
+.mission-pick-add {
+  font-size: 18px; color: var(--flo);
+  font-weight: 700; flex-shrink: 0;
+  opacity: 0; transition: opacity 0.12s;
+}
+.mission-pick-row:hover .mission-pick-add { opacity: 1; }
+
 /* ─── FEATURE 1: INLINE STATUS SELECT ───────────────────────────────────────── */
 .inline-status-select {
   cursor: pointer;

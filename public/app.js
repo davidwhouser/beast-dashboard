@@ -4,6 +4,7 @@ const state = {
   updates: [],
   emails: [],
   stats: {},
+  dailyFocus: [],
   currentFilter: 'all',
   emailFilter: 'pending',
   activeView: 'dashboard',
@@ -60,6 +61,150 @@ async function loadEmails() {
   } catch (e) { console.error('loadEmails:', e); }
 }
 
+/* ─── DAILY MISSION ──────────────────────────────────────────────────────────── */
+async function loadDailyFocus() {
+  try {
+    const res = await fetch('/api/daily-focus');
+    state.dailyFocus = await res.json();
+    renderDailyFocus();
+    updateNavBadges();
+  } catch(e) { console.error('loadDailyFocus:', e); }
+}
+
+function renderDailyFocus() {
+  const cards   = document.getElementById('mission-cards');
+  const picker  = document.getElementById('mission-picker-section');
+  const sub     = document.getElementById('mission-date-sub');
+  const score   = document.getElementById('mission-score');
+  if (!cards) return;
+
+  const today   = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' });
+  const done    = state.dailyFocus.filter(f => f.completed).length;
+  const total   = state.dailyFocus.length;
+  if (sub) sub.textContent = today;
+  if (score && total > 0) {
+    score.innerHTML = `<span class="mission-score-num">${done}</span><span class="mission-score-sep">/</span><span class="mission-score-total">${total}</span><span class="mission-score-label">COMPLETE</span>`;
+  } else if (score) {
+    score.innerHTML = '';
+  }
+
+  // Mission cards
+  const slots = Array.from({ length: 5 }, (_, i) => state.dailyFocus[i] || null);
+  cards.innerHTML = slots.map((f, i) => {
+    if (!f) {
+      return `
+      <div class="mission-card mission-empty" onclick="focusMissionPicker()">
+        <div class="mission-num">0${i+1}</div>
+        <div class="mission-empty-body">
+          <div class="mission-empty-label">＋ Add Mission</div>
+          <div class="mission-empty-sub">Click to assign a project to this slot</div>
+        </div>
+      </div>`;
+    }
+    const goalDays = daysUntil(f.goal_date);
+    const overdue  = goalDays !== null && goalDays < 0;
+    return `
+    <div class="mission-card ${f.completed ? 'mission-done' : ''} mission-status-${f.status}">
+      <div class="mission-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="mission-body">
+        <div class="mission-top">
+          <div class="mission-name ${f.completed ? 'mission-name-done' : ''}" onclick="openEditProjectModal(${f.project_id})">${esc(f.name)}</div>
+          <div class="mission-badges">
+            <span class="badge ${f.status}">${f.status}</span>
+            ${f.goal_date ? `<span class="date-cell ${overdue ? 'overdue' : ''}" style="font-size:10px">🎯 ${formatDate(f.goal_date)}</span>` : ''}
+            ${ownerTagSmall(f.owner)}
+          </div>
+        </div>
+        <div class="mission-goal-row">
+          <input type="text" class="mission-goal-input" value="${esc(f.today_goal || '')}"
+            placeholder="What specifically needs to happen today…"
+            onchange="saveMissionGoal(${f.id}, this.value)"
+            onclick="event.stopPropagation()">
+        </div>
+      </div>
+      <div class="mission-actions">
+        <button class="mission-check ${f.completed ? 'checked' : ''}" onclick="toggleMissionComplete(${f.id}, ${!f.completed})" title="${f.completed ? 'Mark incomplete' : 'Mark handled'}">
+          ${f.completed ? '✓' : '○'}
+        </button>
+        <button class="mission-remove" onclick="removeMission(${f.id})" title="Remove">×</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Picker — available projects not yet on today's board
+  const focusedIds = new Set(state.dailyFocus.map(f => f.project_id));
+  const available  = state.projects.filter(p => p.status !== 'done' && p.status !== 'on-deck' && !focusedIds.has(p.id));
+
+  if (total >= 5) {
+    picker.innerHTML = `<div class="mission-picker-full">🎯 Mission board is full — handle your 5 and come back.</div>`;
+    return;
+  }
+
+  picker.innerHTML = `
+    <div class="mission-picker-header" id="mission-picker-header">
+      <div class="section-title">Add to Today's Mission</div>
+      <div class="section-count">${available.length} available — sorted by priority</div>
+    </div>
+    <div class="mission-picker-list" id="mission-picker-list">
+      ${available.length === 0
+        ? `<div style="color:var(--text3);font-size:13px;padding:16px 0">All active projects are on your board.</div>`
+        : available.map(p => {
+          const goalDays = daysUntil(p.goal_date);
+          const overdue  = goalDays !== null && goalDays < 0;
+          return `
+          <div class="mission-pick-row" onclick="addMission(${p.id})">
+            <span class="badge ${p.status}" style="flex-shrink:0">${p.status}</span>
+            <div class="mission-pick-name">${esc(p.name)}</div>
+            ${p.goal_date ? `<span class="date-cell ${overdue ? 'overdue':''}" style="font-size:10px;margin-left:auto;flex-shrink:0">🎯 ${formatDate(p.goal_date)}</span>` : ''}
+            ${ownerTagSmall(p.owner)}
+            <span class="mission-pick-add">＋</span>
+          </div>`;
+        }).join('')}
+    </div>`;
+}
+
+function focusMissionPicker() {
+  document.getElementById('mission-picker-header')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function addMission(projectId) {
+  if (state.dailyFocus.length >= 5) { showToast('Mission board is full — max 5', true); return; }
+  try {
+    const res = await fetch('/api/daily-focus', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project_id: projectId }),
+    });
+    if (!res.ok) { const e = await res.json(); showToast(e.error || 'Failed', true); return; }
+    await loadDailyFocus();
+    showToast('✓ Added to today\'s mission');
+  } catch(e) { showToast('Failed to add mission', true); }
+}
+
+async function removeMission(focusId) {
+  await fetch(`/api/daily-focus/${focusId}`, { method: 'DELETE' });
+  await loadDailyFocus();
+}
+
+async function toggleMissionComplete(focusId, completed) {
+  await fetch(`/api/daily-focus/${focusId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ completed }),
+  });
+  await loadDailyFocus();
+  const done = state.dailyFocus.filter(f => f.completed).length;
+  if (done === 5) showToast('🔥 All 5 missions complete. Beast.');
+}
+
+async function saveMissionGoal(focusId, goal) {
+  await fetch(`/api/daily-focus/${focusId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ today_goal: goal }),
+  });
+}
+
 /* ─── RENDER ALL ─────────────────────────────────────────────────────────────── */
 function renderAll() {
   updateNavBadges();
@@ -96,6 +241,13 @@ function updateNavBadges() {
   setText('badge-emails', pending);
   const emailBadge = document.getElementById('badge-emails');
   if (emailBadge) emailBadge.style.display = pending > 0 ? '' : 'none';
+  // Daily mission badge — incomplete missions
+  const missionLeft = state.dailyFocus.filter(f => !f.completed).length;
+  const missionBadge = document.getElementById('badge-mission');
+  if (missionBadge) {
+    missionBadge.textContent = missionLeft;
+    missionBadge.style.display = missionLeft > 0 ? '' : 'none';
+  }
   // Packaging badge — projects with pkg date within 60 days or overdue
   const pkgAlert = p.filter(x => x.packaging_date && x.status !== 'done' && daysUntil(x.packaging_date) <= 60).length;
   setText('badge-packaging', pkgAlert);

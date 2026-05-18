@@ -285,6 +285,51 @@ app.get('/api/auth/outlook/callback', async (req, res) => {
   }
 });
 
+// ─── DAILY MISSION ───────────────────────────────────────────────────────────
+
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+
+app.get('/api/daily-focus', (req, res) => {
+  const date = req.query.date || todayStr();
+  const rows = db.prepare(`
+    SELECT df.*, p.name, p.status, p.owner, p.goal_date, p.packaging_date, p.tasks, p.notes
+    FROM daily_focus df
+    JOIN projects p ON df.project_id = p.id
+    WHERE df.focus_date = ?
+    ORDER BY df.id ASC
+  `).all(date);
+  res.json(rows);
+});
+
+app.post('/api/daily-focus', (req, res) => {
+  const { project_id, today_goal } = req.body;
+  const today = todayStr();
+  const count = db.prepare('SELECT COUNT(*) as c FROM daily_focus WHERE focus_date = ?').get(today).c;
+  if (count >= 5) return res.status(400).json({ error: 'Max 5 missions per day' });
+  const dup = db.prepare('SELECT id FROM daily_focus WHERE project_id = ? AND focus_date = ?').get(project_id, today);
+  if (dup) return res.status(400).json({ error: 'Already on mission board' });
+  const result = db.prepare('INSERT INTO daily_focus (project_id, focus_date, today_goal) VALUES (?, ?, ?)').run(project_id, today, today_goal || '');
+  const row = db.prepare(`SELECT df.*, p.name, p.status, p.owner, p.goal_date, p.tasks FROM daily_focus df JOIN projects p ON df.project_id = p.id WHERE df.id = ?`).get(result.lastInsertRowid);
+  res.json(row);
+});
+
+app.put('/api/daily-focus/:id', (req, res) => {
+  const { today_goal, completed } = req.body;
+  const existing = db.prepare('SELECT * FROM daily_focus WHERE id = ?').get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Not found' });
+  db.prepare('UPDATE daily_focus SET today_goal = ?, completed = ? WHERE id = ?').run(
+    today_goal !== undefined ? today_goal : existing.today_goal,
+    completed !== undefined ? (completed ? 1 : 0) : existing.completed,
+    req.params.id
+  );
+  res.json(db.prepare('SELECT * FROM daily_focus WHERE id = ?').get(req.params.id));
+});
+
+app.delete('/api/daily-focus/:id', (req, res) => {
+  db.prepare('DELETE FROM daily_focus WHERE id = ?').run(req.params.id);
+  res.json({ success: true });
+});
+
 // ─── WEEKLY REPORT (in-dashboard) ────────────────────────────────────────────
 
 app.get('/api/reports/weekly', (req, res) => {

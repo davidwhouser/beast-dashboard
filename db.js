@@ -110,6 +110,19 @@ try { db.exec('ALTER TABLE project_tasks ADD COLUMN note TEXT DEFAULT \'\''); } 
 // Add packaging checklist column (JSON blob per project)
 try { db.exec("ALTER TABLE projects ADD COLUMN packaging_checklist TEXT DEFAULT '{}'"); } catch(e) {}
 
+// Daily Mission — up to 5 focus projects per day
+db.exec(`
+  CREATE TABLE IF NOT EXISTS daily_focus (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    focus_date TEXT NOT NULL,
+    today_goal TEXT DEFAULT '',
+    completed INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+  );
+`);
+
 seedIfEmpty();
 
 // Sync every project's task count from the actual project_tasks table on startup
