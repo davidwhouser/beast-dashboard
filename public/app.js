@@ -188,6 +188,10 @@ function renderDailyFocus() {
   const unfinEl = document.getElementById('mission-unfinished-section');
   if (unfinEl) renderUnfinished(unfinEl);
 
+  // Show preview button only when there's nothing unfinished yet (helps new users understand)
+  const previewBtn = document.getElementById('mission-unfinished-preview-btn');
+  if (previewBtn) previewBtn.style.display = state.unfinished.length === 0 ? '' : 'none';
+
   picker.innerHTML = `
     <div class="mission-picker-header" id="mission-picker-header">
       <div class="section-title">Add to Today's Mission</div>
@@ -283,6 +287,44 @@ async function carryForward(projectId) {
 
   showToast(`✓ ${unfinProject.tasks.length} step${unfinProject.tasks.length!==1?'s':''} carried forward`);
   await loadDailyFocus();
+}
+
+async function previewCarryForward() {
+  // Temporarily show today's incomplete steps as if it were tomorrow morning
+  const preview = [];
+  for (const f of state.dailyFocus) {
+    let tasks = [];
+    try { tasks = JSON.parse(f.mission_tasks || '[]'); } catch(e) {}
+    const incomplete = tasks.filter(t => !t.done);
+    if (incomplete.length === 0) continue;
+    preview.push({
+      project_id: f.project_id,
+      name: f.name,
+      status: f.status,
+      owner: f.owner,
+      tasks: incomplete.map(t => ({ text: t.text })),
+    });
+  }
+  if (preview.length === 0) {
+    showToast('No incomplete steps on today\'s board to preview', true);
+    return;
+  }
+  const el = document.getElementById('mission-unfinished-section');
+  const previewBtn = document.getElementById('mission-unfinished-preview-btn');
+  const saved = state.unfinished;
+  state.unfinished = preview;
+  renderUnfinished(el);
+  if (previewBtn) previewBtn.innerHTML = `<button class="btn-secondary" style="font-size:11px;opacity:0.5" onclick="resetCarryForwardPreview()">✕ Exit preview</button>`;
+  // Store original back
+  el.dataset.previewSaved = JSON.stringify(saved);
+}
+
+function resetCarryForwardPreview() {
+  const el = document.getElementById('mission-unfinished-section');
+  const previewBtn = document.getElementById('mission-unfinished-preview-btn');
+  try { state.unfinished = JSON.parse(el.dataset.previewSaved || '[]'); } catch(e) { state.unfinished = []; }
+  renderUnfinished(el);
+  if (previewBtn) previewBtn.innerHTML = `<button class="btn-secondary" style="font-size:11px;opacity:0.5" onclick="previewCarryForward()">👁 Preview carry-forward (demo only)</button>`;
 }
 
 function focusMissionPicker() {
