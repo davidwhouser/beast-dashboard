@@ -118,6 +118,7 @@ function renderActionItems() {
         <div class="action-item-text">${esc(item.text)}</div>
         <div class="action-item-meta">
           ${item.priority === 'high' ? `<span style="color:var(--red);font-weight:700;font-size:9px;letter-spacing:1px">🔴 HIGH</span>` : ''}
+          ${item.assigned_to ? `<span class="action-assignee">👤 ${esc(item.assigned_to)}</span>` : ''}
           ${item.project_name ? `<span class="action-project-link" onclick="openEditProjectModal(${item.project_id})">↗ ${esc(item.project_name)}</span>` : ''}
           <span>${agoStr}</span>
           ${item.done && item.completed_at ? `<span>· done ${formatDateTime(item.completed_at)}</span>` : ''}
@@ -129,24 +130,27 @@ function renderActionItems() {
 }
 
 async function addActionItem() {
-  const input   = document.getElementById('action-add-input');
-  const priority = document.getElementById('action-priority')?.value || 'normal';
-  const projSel = document.getElementById('action-project-link');
+  const input      = document.getElementById('action-add-input');
+  const priority   = document.getElementById('action-priority')?.value || 'normal';
+  const projSel    = document.getElementById('action-project-link');
+  const assignSel  = document.getElementById('action-assigned-to');
   const text = input?.value?.trim();
   if (!text) { showToast('Type an action item first', true); return; }
 
   const project_id   = projSel?.value ? parseInt(projSel.value) : null;
   const project_name = project_id ? state.projects.find(p => p.id === project_id)?.name : null;
+  const assigned_to  = assignSel?.value || null;
 
   try {
     const res = await fetch('/api/action-items', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, priority, project_id, project_name }),
+      body: JSON.stringify({ text, priority, project_id, project_name, assigned_to }),
     });
     if (!res.ok) throw new Error();
     input.value = '';
-    if (projSel) projSel.value = '';
+    if (projSel)   projSel.value = '';
+    if (assignSel) assignSel.value = '';
     showToast('✓ Action item logged');
     await loadActionItems();
   } catch(e) { showToast('Failed to add item', true); }

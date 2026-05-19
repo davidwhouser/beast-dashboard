@@ -293,25 +293,26 @@ app.get('/api/action-items', (req, res) => {
 });
 
 app.post('/api/action-items', (req, res) => {
-  const { text, priority, project_id, project_name, due_date } = req.body;
+  const { text, priority, project_id, project_name, due_date, assigned_to } = req.body;
   if (!text?.trim()) return res.status(400).json({ error: 'Text required' });
-  const result = db.prepare(`INSERT INTO action_items (text, priority, project_id, project_name, due_date) VALUES (?, ?, ?, ?, ?)`).run(
-    text.trim(), priority || 'normal', project_id || null, project_name || null, due_date || null
+  const result = db.prepare(`INSERT INTO action_items (text, priority, project_id, project_name, due_date, assigned_to) VALUES (?, ?, ?, ?, ?, ?)`).run(
+    text.trim(), priority || 'normal', project_id || null, project_name || null, due_date || null, assigned_to || null
   );
   res.json(db.prepare('SELECT * FROM action_items WHERE id = ?').get(result.lastInsertRowid));
 });
 
 app.put('/api/action-items/:id', (req, res) => {
-  const { text, done, priority, due_date } = req.body;
+  const { text, done, priority, due_date, assigned_to } = req.body;
   const ex = db.prepare('SELECT * FROM action_items WHERE id = ?').get(req.params.id);
   if (!ex) return res.status(404).json({ error: 'Not found' });
   const completedAt = done && !ex.done ? new Date().toISOString() : (done ? ex.completed_at : null);
-  db.prepare(`UPDATE action_items SET text=?, done=?, priority=?, due_date=?, completed_at=? WHERE id=?`).run(
+  db.prepare(`UPDATE action_items SET text=?, done=?, priority=?, due_date=?, completed_at=?, assigned_to=? WHERE id=?`).run(
     text ?? ex.text,
     done !== undefined ? (done ? 1 : 0) : ex.done,
     priority ?? ex.priority,
     due_date !== undefined ? due_date : ex.due_date,
     completedAt,
+    assigned_to !== undefined ? assigned_to : ex.assigned_to,
     req.params.id
   );
   res.json(db.prepare('SELECT * FROM action_items WHERE id = ?').get(req.params.id));

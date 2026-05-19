@@ -110,6 +110,9 @@ try { db.exec('ALTER TABLE project_tasks ADD COLUMN note TEXT DEFAULT \'\''); } 
 // Add packaging checklist column (JSON blob per project)
 try { db.exec("ALTER TABLE projects ADD COLUMN packaging_checklist TEXT DEFAULT '{}'"); } catch(e) {}
 
+// Add assigned_to to action_items
+try { db.exec("ALTER TABLE action_items ADD COLUMN assigned_to TEXT"); } catch(e) {}
+
 // Action Items — misc to-dos that don't need a full project
 db.exec(`
   CREATE TABLE IF NOT EXISTS action_items (

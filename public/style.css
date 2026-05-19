@@ -1463,6 +1463,33 @@ body {
 }
 .action-project-select { max-width: 160px; }
 
+.action-assign-select {
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  padding: 5px 8px;
+  outline: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  max-width: 140px;
+}
+.action-assign-select:focus { border-color: var(--tan2); }
+
+.action-assignee {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  color: var(--tan2);
+  background: rgba(193,154,107,0.1);
+  border: 1px solid rgba(193,154,107,0.2);
+  border-radius: 3px;
+  padding: 1px 6px;
+  text-transform: uppercase;
+}
+
 /* Action item rows */
 .action-item-row {
   display: flex;
