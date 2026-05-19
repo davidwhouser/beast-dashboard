@@ -1490,6 +1490,27 @@ body {
   text-transform: uppercase;
 }
 
+.action-row-assign {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  padding: 1px 4px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.action-row-assign:hover,
+.action-row-assign:focus {
+  border-color: rgba(193,154,107,0.3);
+  background: rgba(193,154,107,0.08);
+  color: var(--tan2);
+}
+.action-row-assign option { background: var(--surface2); color: var(--text1); }
+
 /* Action item rows */
 .action-item-row {
   display: flex;

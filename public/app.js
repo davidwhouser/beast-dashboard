@@ -106,9 +106,13 @@ function renderActionItems() {
     return;
   }
 
+  const TEAM = ['Josh Bowmar','Tom Gu','Emma Fish','David','Tori','Greg Poole','Mike Johnson','John Boezi','Ben Bogard'];
+
   container.innerHTML = items.map(item => {
     const ago = daysAgo(item.created_at);
     const agoStr = ago === 0 ? 'today' : `${ago}d ago`;
+    const assignOpts = `<option value="">Unassigned</option>` +
+      TEAM.map(n => `<option value="${esc(n)}" ${item.assigned_to === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
     return `
     <div class="action-item-row ${item.done ? 'action-item-done' : ''} ${item.priority === 'high' ? 'action-item-high' : ''}">
       <button class="action-check ${item.done ? 'checked' : ''}" onclick="toggleActionItem(${item.id}, ${!item.done})">
@@ -118,7 +122,9 @@ function renderActionItems() {
         <div class="action-item-text">${esc(item.text)}</div>
         <div class="action-item-meta">
           ${item.priority === 'high' ? `<span style="color:var(--red);font-weight:700;font-size:9px;letter-spacing:1px">🔴 HIGH</span>` : ''}
-          ${item.assigned_to ? `<span class="action-assignee">👤 ${esc(item.assigned_to)}</span>` : ''}
+          <select class="action-row-assign" onchange="assignActionItem(${item.id}, this.value)">
+            ${assignOpts}
+          </select>
           ${item.project_name ? `<span class="action-project-link" onclick="openEditProjectModal(${item.project_id})">↗ ${esc(item.project_name)}</span>` : ''}
           <span>${agoStr}</span>
           ${item.done && item.completed_at ? `<span>· done ${formatDateTime(item.completed_at)}</span>` : ''}
@@ -167,6 +173,15 @@ async function toggleActionItem(id, done) {
 
 async function deleteActionItem(id) {
   await fetch(`/api/action-items/${id}`, { method: 'DELETE' });
+  await loadActionItems();
+}
+
+async function assignActionItem(id, assigned_to) {
+  await fetch(`/api/action-items/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ assigned_to: assigned_to || null }),
+  });
   await loadActionItems();
 }
 
