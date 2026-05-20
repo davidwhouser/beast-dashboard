@@ -752,6 +752,90 @@ body {
   background: var(--tan-glow); box-shadow: 0 0 10px var(--tan-glow);
 }
 
+/* Ideas btn on kanban cards — yellow accent */
+.kanban-ideas-btn {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.kanban-ideas-btn:hover {
+  color: #f5c842;
+  border-color: #f5c842;
+  background: rgba(245,200,66,0.08);
+  box-shadow: 0 0 10px rgba(245,200,66,0.15);
+}
+
+/* Idea entries (modal + popup) */
+.idea-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border1);
+}
+.idea-entry:last-child { border-bottom: none; }
+.idea-bullet { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+.idea-text {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text1);
+  font-family: 'DM Sans', sans-serif;
+  line-height: 1.5;
+}
+.idea-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--text3);
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding-top: 3px;
+}
+.idea-delete {
+  background: none;
+  border: none;
+  color: var(--text3);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+  flex-shrink: 0;
+  opacity: 0.4;
+  transition: opacity 0.15s, color 0.15s;
+}
+.idea-delete:hover { opacity: 1; color: var(--red); }
+
+/* Btn-idea — yellow variant */
+.btn-idea {
+  background: rgba(245,200,66,0.1);
+  border: 1px solid rgba(245,200,66,0.3);
+  color: #f5c842;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 6px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn-idea:hover {
+  background: rgba(245,200,66,0.18);
+  border-color: #f5c842;
+  box-shadow: 0 0 12px rgba(245,200,66,0.2);
+}
+
 /* ─── TIMELINE ───────────────────────────────────────────────────────────────── */
 .timeline-header {
   display: flex;

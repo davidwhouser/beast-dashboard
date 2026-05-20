@@ -113,6 +113,17 @@ try { db.exec("ALTER TABLE projects ADD COLUMN packaging_checklist TEXT DEFAULT 
 // Add assigned_to to action_items
 try { db.exec("ALTER TABLE action_items ADD COLUMN assigned_to TEXT"); } catch(e) {}
 
+// Brainstorm ideas — per-project loose idea capture
+db.exec(`
+  CREATE TABLE IF NOT EXISTS project_ideas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+  );
+`);
+
 // Action Items — misc to-dos that don't need a full project
 db.exec(`
   CREATE TABLE IF NOT EXISTS action_items (

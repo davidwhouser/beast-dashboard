@@ -323,6 +323,25 @@ app.delete('/api/action-items/:id', (req, res) => {
   res.json({ success: true });
 });
 
+// ─── BRAINSTORM IDEAS ────────────────────────────────────────────────────────
+
+app.get('/api/projects/:id/ideas', (req, res) => {
+  const ideas = db.prepare('SELECT * FROM project_ideas WHERE project_id = ? ORDER BY created_at DESC').all(req.params.id);
+  res.json(ideas);
+});
+
+app.post('/api/projects/:id/ideas', (req, res) => {
+  const { text } = req.body;
+  if (!text?.trim()) return res.status(400).json({ error: 'Text required' });
+  const result = db.prepare('INSERT INTO project_ideas (project_id, text) VALUES (?, ?)').run(req.params.id, text.trim());
+  res.json(db.prepare('SELECT * FROM project_ideas WHERE id = ?').get(result.lastInsertRowid));
+});
+
+app.delete('/api/projects/:id/ideas/:ideaId', (req, res) => {
+  db.prepare('DELETE FROM project_ideas WHERE id = ? AND project_id = ?').run(req.params.ideaId, req.params.id);
+  res.json({ success: true });
+});
+
 // ─── DAILY MISSION ───────────────────────────────────────────────────────────
 
 function todayStr() { return new Date().toISOString().split('T')[0]; }

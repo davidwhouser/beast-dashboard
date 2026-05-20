@@ -1019,7 +1019,10 @@ function renderKanban() {
             ${taskPct > 0 ? `<div class="kanban-card-progress"><div class="kanban-progress-fill" style="width:${taskPct}%"></div></div>` : ''}
             <div class="kanban-card-footer">
               <div class="kanban-card-date">${ownerTagSmall(p.owner)}${p.goal_date ? ` · 🎯 ${formatDate(p.goal_date)}` : ''}</div>
-              <button class="kanban-log-btn" onclick="event.stopPropagation(); showNotesPopup(${p.id}, '${safeName}')">📋 Progress Log</button>
+              <div style="display:flex;gap:6px">
+                <button class="kanban-ideas-btn" onclick="event.stopPropagation(); showIdeasPopup(${p.id}, '${safeName}')">💡 Ideas</button>
+                <button class="kanban-log-btn" onclick="event.stopPropagation(); showNotesPopup(${p.id}, '${safeName}')">📋 Progress Log</button>
+              </div>
             </div>
           </div>`;
         }).join('')}
@@ -1529,6 +1532,7 @@ function openNewProjectModal() {
   document.getElementById('modal-notes').value = '';
   document.getElementById('modal-delete-btn').style.display = 'none';
   document.getElementById('modal-history-section').style.display = 'none';
+  document.getElementById('modal-brainstorm-section').style.display = 'none';
   document.getElementById('modal-task-list').innerHTML = `<div style="color:var(--text3);font-size:12px;padding:8px 0">Save the project first to add tasks.</div>`;
   document.getElementById('modal-task-progress').textContent = '';
   document.getElementById('project-modal').classList.add('open');
@@ -1550,12 +1554,16 @@ function openEditProjectModal(id) {
   document.getElementById('modal-notes').value = p.notes || '';
   document.getElementById('modal-delete-btn').style.display = 'block';
   document.getElementById('modal-history-section').style.display = '';
+  document.getElementById('modal-brainstorm-section').style.display = '';
   document.getElementById('modal-quick-note').value = '';
+  document.getElementById('modal-idea-input').value = '';
   document.getElementById('modal-task-list').innerHTML = `<div style="color:var(--text3);font-size:12px;padding:8px 0">Loading…</div>`;
   document.getElementById('modal-notes-history').innerHTML = '';
+  document.getElementById('modal-ideas-list').innerHTML = '';
   document.getElementById('project-modal').classList.add('open');
   loadModalTasks(id);
   loadModalNotes(id);
+  loadModalIdeas(id);
 }
 
 /* ─── MODAL TASKS ────────────────────────────────────────────────────────────── */
@@ -1683,6 +1691,110 @@ async function addModalNote() {
     renderAll();
     await loadModalNotes(state.modalProjectId);
   } catch(e) { showToast('Failed to log progress', true); }
+}
+
+/* ─── BRAINSTORM IDEAS ───────────────────────────────────────────────────────── */
+
+async function loadModalIdeas(projectId) {
+  try {
+    const res = await fetch(`/api/projects/${projectId}/ideas`);
+    const ideas = await res.json();
+    renderModalIdeas(projectId, ideas);
+  } catch(e) { console.error('loadModalIdeas:', e); }
+}
+
+function renderModalIdeas(projectId, ideas) {
+  const container = document.getElementById('modal-ideas-list');
+  if (!container) return;
+  if (!ideas.length) {
+    container.innerHTML = `<div style="color:var(--text3);font-size:12px;padding:10px 0;font-style:italic">No ideas yet — drop something here, no filter needed.</div>`;
+    return;
+  }
+  container.innerHTML = ideas.map(idea => `
+    <div class="idea-entry">
+      <div class="idea-bullet">💡</div>
+      <div class="idea-text">${esc(idea.text)}</div>
+      <div class="idea-meta">${formatDateTime(idea.created_at)}</div>
+      <button class="idea-delete" onclick="deleteModalIdea(${projectId}, ${idea.id})" title="Remove idea">×</button>
+    </div>
+  `).join('');
+}
+
+async function addModalIdea() {
+  const input = document.getElementById('modal-idea-input');
+  const text = input?.value?.trim();
+  if (!text || !state.modalProjectId) { showToast('Type an idea first', true); return; }
+  try {
+    await fetch(`/api/projects/${state.modalProjectId}/ideas`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    input.value = '';
+    input.focus();
+    showToast('💡 Idea captured');
+    await loadModalIdeas(state.modalProjectId);
+  } catch(e) { showToast('Failed to save idea', true); }
+}
+
+async function deleteModalIdea(projectId, ideaId) {
+  await fetch(`/api/projects/${projectId}/ideas/${ideaId}`, { method: 'DELETE' });
+  await loadModalIdeas(projectId);
+}
+
+/* ─── BRAINSTORM POPUP (from kanban card) ───────────────────────────────────── */
+
+async function showIdeasPopup(projectId, projectName) {
+  state.ideasPopupProjectId = projectId;
+  document.getElementById('ideas-popup-title').textContent = projectName;
+  document.getElementById('ideas-popup-input').value = '';
+  document.getElementById('ideas-popup-overlay').classList.add('open');
+  const res = await fetch(`/api/projects/${projectId}/ideas`);
+  const ideas = await res.json();
+  renderIdeasPopup(projectId, ideas);
+}
+
+function renderIdeasPopup(projectId, ideas) {
+  const container = document.getElementById('ideas-popup-body');
+  if (!ideas.length) {
+    container.innerHTML = `<div style="color:var(--text3);font-size:12px;padding:16px 0;font-style:italic">No ideas yet — first one wins.</div>`;
+    return;
+  }
+  container.innerHTML = ideas.map(idea => `
+    <div class="idea-entry">
+      <div class="idea-bullet">💡</div>
+      <div class="idea-text">${esc(idea.text)}</div>
+      <div class="idea-meta">${formatDateTime(idea.created_at)}</div>
+      <button class="idea-delete" onclick="deleteIdeasPopupEntry(${projectId}, ${idea.id})" title="Remove">×</button>
+    </div>
+  `).join('');
+}
+
+async function addIdeasPopupEntry() {
+  const input = document.getElementById('ideas-popup-input');
+  const text = input?.value?.trim();
+  const projectId = state.ideasPopupProjectId;
+  if (!text || !projectId) return;
+  await fetch(`/api/projects/${projectId}/ideas`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  input.value = '';
+  input.focus();
+  showToast('💡 Idea captured');
+  const res = await fetch(`/api/projects/${projectId}/ideas`);
+  renderIdeasPopup(projectId, await res.json());
+}
+
+async function deleteIdeasPopupEntry(projectId, ideaId) {
+  await fetch(`/api/projects/${projectId}/ideas/${ideaId}`, { method: 'DELETE' });
+  const res = await fetch(`/api/projects/${projectId}/ideas`);
+  renderIdeasPopup(projectId, await res.json());
+}
+
+function closeIdeasPopup() {
+  document.getElementById('ideas-popup-overlay').classList.remove('open');
 }
 
 function closeProjectModal(e) {

@@ -465,6 +465,21 @@
         </div>
       </div>
 
+      <!-- BRAINSTORM (edit mode only) -->
+      <div class="modal-section" id="modal-brainstorm-section" style="display:none">
+        <div class="modal-section-header">
+          <div class="modal-section-title">💡 Brainstorm</div>
+          <span style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace">wild ideas · directions · what-ifs</span>
+        </div>
+        <div class="modal-quick-note-row">
+          <input type="text" class="form-input" id="modal-idea-input"
+                 placeholder="Dump an idea — no filter, no commitment…"
+                 onkeydown="if(event.key==='Enter'){addModalIdea();event.preventDefault()}">
+          <button class="btn-idea" onclick="addModalIdea()">+ Idea</button>
+        </div>
+        <div id="modal-ideas-list"></div>
+      </div>
+
       <!-- PROJECT LOG (edit mode only) -->
       <div class="modal-section" id="modal-history-section" style="display:none">
         <div class="modal-section-header">
@@ -484,6 +499,29 @@
         <button class="btn-primary" onclick="saveProject()">Save Project</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- IDEAS POPUP -->
+<div class="notes-popup-overlay" id="ideas-popup-overlay" onclick="if(event.target===this)closeIdeasPopup()">
+  <div class="notes-popup-panel">
+    <div class="notes-popup-header">
+      <div>
+        <div style="font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:#f5c842;font-family:'JetBrains Mono',monospace;margin-bottom:4px">💡 Brainstorm</div>
+        <div class="notes-popup-title" id="ideas-popup-title"></div>
+      </div>
+      <button class="modal-close" onclick="closeIdeasPopup()">×</button>
+    </div>
+    <div style="padding:12px 20px 8px;border-bottom:1px solid var(--border1)">
+      <div style="display:flex;gap:8px">
+        <input type="text" class="form-input" id="ideas-popup-input"
+               placeholder="Drop an idea — no filter, no commitment…"
+               onkeydown="if(event.key==='Enter')addIdeasPopupEntry()"
+               style="flex:1;font-size:13px">
+        <button class="btn-idea" onclick="addIdeasPopupEntry()">+ Idea</button>
+      </div>
+    </div>
+    <div class="notes-popup-body" id="ideas-popup-body"></div>
   </div>
 </div>
 
