@@ -1344,6 +1344,242 @@ body {
   gap: 10px;
 }
 
+/* ─── PROJECT SHEET ─────────────────────────────────────────────────────────── */
+.proj-modal-wrap {
+  width: 760px;
+  max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 60px);
+  height: calc(100vh - 60px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Sheet container — no padding, header-flush */
+.proj-sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── Header ── */
+.proj-sheet-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px 14px;
+  border-bottom: 1px solid var(--border1);
+  background: var(--surface2);
+}
+
+/* Status badge — colored pill select */
+.proj-status-badge {
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 5px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  outline: none;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.proj-status-badge.proj-status-critical { background: rgba(232,68,68,0.15); color: var(--red);    border: 1px solid rgba(232,68,68,0.4); }
+.proj-status-badge.proj-status-urgent   { background: rgba(255,147,51,0.15); color: var(--orange); border: 1px solid rgba(255,147,51,0.4); }
+.proj-status-badge.proj-status-upcoming { background: rgba(255,204,0,0.12);  color: var(--yellow); border: 1px solid rgba(255,204,0,0.35); }
+.proj-status-badge.proj-status-on-deck  { background: rgba(193,154,107,0.12);color: var(--tan);    border: 1px solid rgba(193,154,107,0.3); }
+.proj-status-badge.proj-status-done     { background: rgba(52,199,89,0.12);  color: var(--green);  border: 1px solid rgba(52,199,89,0.3); }
+.proj-status-badge option { background: var(--surface2); color: var(--text1); }
+
+/* Project name — looks like a heading, not an input */
+.proj-name-heading {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  color: var(--text1);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  outline: none;
+  padding: 2px 4px;
+  transition: border-color 0.15s;
+  min-width: 0;
+}
+.proj-name-heading:hover { border-bottom-color: var(--border2); }
+.proj-name-heading:focus { border-bottom-color: var(--tan2); }
+
+.proj-sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.proj-delete-btn {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.proj-delete-btn:hover { color: var(--red); border-color: rgba(232,68,68,0.3); background: rgba(232,68,68,0.06); }
+
+/* ── Meta strip ── */
+.proj-meta-strip {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border1);
+  background: var(--surface2);
+}
+.proj-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 20px;
+  border-right: 1px solid var(--border1);
+  flex-shrink: 0;
+}
+.proj-meta-notes-item { flex: 1; border-right: none; }
+.proj-meta-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+.proj-meta-select {
+  background: transparent;
+  border: none;
+  color: var(--text1);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+  padding: 0;
+  appearance: none;
+}
+.proj-meta-select option { background: var(--surface2); }
+.proj-meta-date {
+  background: transparent;
+  border: none;
+  color: var(--text1);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  outline: none;
+  padding: 0;
+  cursor: pointer;
+  color-scheme: dark;
+}
+.proj-meta-text {
+  background: transparent;
+  border: none;
+  color: var(--text2);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  padding: 0;
+  width: 100%;
+  font-style: italic;
+}
+.proj-meta-text::placeholder { color: var(--text3); font-style: italic; }
+
+/* ── Stat strip ── */
+.proj-stat-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  border-bottom: 1px solid var(--border1);
+}
+.proj-stat-card {
+  padding: 14px 20px;
+  border-right: 1px solid var(--border1);
+}
+.proj-stat-card:last-child { border-right: none; }
+.proj-stat-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  letter-spacing: 2px;
+  color: var(--text1);
+  line-height: 1;
+  margin-bottom: 3px;
+}
+.proj-stat-denom {
+  font-size: 18px;
+  color: var(--text3);
+}
+.proj-stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 6px;
+}
+.proj-stat-bar {
+  height: 3px;
+  background: var(--border2);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.proj-stat-fill {
+  height: 100%;
+  background: var(--tan);
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+/* ── Tabs ── */
+.proj-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border1);
+  background: var(--surface2);
+  padding: 0 20px;
+  flex-shrink: 0;
+}
+.proj-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text3);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 12px 18px 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-bottom: -1px;
+}
+.proj-tab:hover { color: var(--text2); }
+.proj-tab.active { color: var(--tan); border-bottom-color: var(--tan); }
+
+/* ── Tab panels ── */
+.proj-tab-panel {
+  display: none;
+  padding: 20px 24px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+.proj-tab-panel.active { display: block; }
+
 /* ─── MODAL TASKS & NOTE HISTORY ────────────────────────────────────────────── */
 .modal-section {
   margin-top: 18px;

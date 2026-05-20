@@ -378,126 +378,171 @@
   </main>
 </div>
 
-<!-- ===== ADD/EDIT PROJECT MODAL ===== -->
+<!-- ===== PROJECT MODAL ===== -->
 <div class="modal-overlay" id="project-modal" onclick="closeProjectModal(event)">
-  <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" id="modal-title">New Project</div>
-      <button class="modal-close" onclick="closeProjectModal()">×</button>
+  <div class="modal proj-modal-wrap">
+
+    <!-- ══ NEW PROJECT FORM ══ -->
+    <div id="proj-new-form">
+      <div class="modal-header">
+        <div class="modal-title">New Project</div>
+        <button class="modal-close" onclick="closeProjectModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-grid">
+          <div class="form-group modal-full">
+            <label class="form-label">Project Name</label>
+            <input type="text" class="form-input" id="modal-name" placeholder="e.g. Beast Broadhead 2.0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select class="form-select" id="modal-status">
+              <option value="on-deck">On Deck</option>
+              <option value="upcoming">Upcoming</option>
+              <option value="critical">Critical</option>
+              <option value="urgent">Urgent</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Owner</label>
+            <select class="form-select" id="modal-owner">
+              <option value="Unassigned">Unassigned</option>
+              <option>Josh Bowmar</option><option>Tom Gu</option><option>Emma Fish</option>
+              <option>David</option><option>Tori</option><option>Greg Poole</option>
+              <option>Mike Johnson</option><option>John Boezi</option><option>Ben Bogard</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Goal Date</label>
+            <input type="date" class="form-input" id="modal-goal-date">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Packaging Due</label>
+            <input type="date" class="form-input" id="modal-packaging-date">
+          </div>
+          <div class="form-group modal-full">
+            <label class="form-label">Initial Notes</label>
+            <textarea class="form-textarea" id="modal-notes" placeholder="Current status, direction, first steps..." style="min-height:54px"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeProjectModal()">Cancel</button>
+        <button class="btn-primary" onclick="saveProject()">Create Project →</button>
+      </div>
     </div>
-    <div class="modal-body">
+
+    <!-- ══ PROJECT SHEET ══ -->
+    <div id="proj-sheet" style="display:none">
       <input type="hidden" id="modal-project-id">
       <input type="hidden" id="modal-tasks">
-      <div class="modal-grid">
-        <div class="form-group modal-full">
-          <label class="form-label">Project Name</label>
-          <input type="text" class="form-input" id="modal-name" placeholder="e.g. Beast Broadhead 2.0">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Status</label>
-          <select class="form-select" id="modal-status">
-            <option value="on-deck">On Deck</option>
-            <option value="upcoming">Upcoming</option>
-            <option value="critical">Critical</option>
-            <option value="urgent">Urgent</option>
-            <option value="done">Done</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Owner</label>
-          <select class="form-select" id="modal-owner">
-            <option value="Unassigned">Unassigned</option>
-            <option>Josh Bowmar</option>
-            <option>Tom Gu</option>
-            <option>Emma Fish</option>
-            <option>David</option>
-            <option>Tori</option>
-            <option>Greg Poole</option>
-            <option>Mike Johnson</option>
-            <option>John Boezi</option>
-            <option>Ben Bogard</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Goal Date</label>
-          <input type="date" class="form-input" id="modal-goal-date">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Packaging Due</label>
-          <input type="date" class="form-input" id="modal-packaging-date">
-        </div>
-        <div class="form-group modal-full">
-          <label class="form-label">Status Note</label>
-          <textarea class="form-textarea" id="modal-notes" placeholder="Current status, next steps..." style="min-height:54px"></textarea>
+
+      <!-- Header: status badge + project name + actions -->
+      <div class="proj-sheet-header">
+        <select class="proj-status-badge" id="sheet-status-badge"
+                onchange="autoSaveField('status', this.value); styleStatusBadge(this)">
+          <option value="critical">● Critical</option>
+          <option value="urgent">● Urgent</option>
+          <option value="upcoming">● Upcoming</option>
+          <option value="on-deck">● On Deck</option>
+          <option value="done">● Done</option>
+        </select>
+        <input class="proj-name-heading" id="sheet-name-heading" type="text"
+               onblur="autoSaveField('name', this.value)"
+               onkeydown="if(event.key==='Enter')this.blur()">
+        <div class="proj-sheet-actions">
+          <button class="proj-delete-btn" onclick="deleteProject()">Delete Project</button>
+          <button class="modal-close" onclick="closeProjectModal()">×</button>
         </div>
       </div>
 
-      <!-- TASKS -->
-      <div class="modal-section">
-        <div class="modal-section-header">
-          <div class="modal-section-title">✅ Tasks</div>
-          <span id="modal-task-progress" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3)"></span>
+      <!-- Meta strip: owner · goal date · pkg date · status note -->
+      <div class="proj-meta-strip">
+        <div class="proj-meta-item">
+          <div class="proj-meta-label">Owner</div>
+          <select class="proj-meta-select" id="sheet-owner"
+                  onchange="autoSaveField('owner', this.value)">
+            <option value="Unassigned">Unassigned</option>
+            <option>Josh Bowmar</option><option>Tom Gu</option><option>Emma Fish</option>
+            <option>David</option><option>Tori</option><option>Greg Poole</option>
+            <option>Mike Johnson</option><option>John Boezi</option><option>Ben Bogard</option>
+          </select>
         </div>
+        <div class="proj-meta-item">
+          <div class="proj-meta-label">Goal Date</div>
+          <input type="date" class="proj-meta-date" id="sheet-goal-date"
+                 onchange="autoSaveField('goal_date', this.value || null); renderSheetStats()">
+        </div>
+        <div class="proj-meta-item">
+          <div class="proj-meta-label">Packaging Due</div>
+          <input type="date" class="proj-meta-date" id="sheet-pkg-date"
+                 onchange="autoSaveField('packaging_date', this.value || null); renderSheetStats()">
+        </div>
+        <div class="proj-meta-item proj-meta-notes-item">
+          <div class="proj-meta-label">Status Note</div>
+          <input type="text" class="proj-meta-text" id="sheet-notes"
+                 placeholder="What's the current status?"
+                 onblur="autoSaveField('notes', this.value)">
+        </div>
+      </div>
+
+      <!-- Stat strip: tasks · days to goal · days to packaging -->
+      <div class="proj-stat-strip" id="proj-stat-strip"></div>
+
+      <!-- Tabs -->
+      <div class="proj-tabs">
+        <button class="proj-tab active" data-tab="tasks" onclick="switchProjTab('tasks',this)">✅ Tasks</button>
+        <button class="proj-tab" data-tab="log"   onclick="switchProjTab('log',this)">📋 Progress Log</button>
+        <button class="proj-tab" data-tab="ideas" onclick="switchProjTab('ideas',this)">💡 Brainstorm</button>
+      </div>
+
+      <!-- Tasks panel -->
+      <div class="proj-tab-panel active" id="proj-panel-tasks">
         <div id="modal-task-list"></div>
-        <div class="modal-add-task">
-          <input type="text" class="form-input" id="modal-new-task" placeholder="Task name…" onkeydown="if(event.key==='Enter'){addModalTask();event.preventDefault()}" style="flex:2">
+        <div class="modal-add-task" style="margin-top:14px">
+          <input type="text" class="form-input" id="modal-new-task" placeholder="Add a task…"
+                 onkeydown="if(event.key==='Enter'){addModalTask();event.preventDefault()}" style="flex:2">
           <select class="form-select" id="modal-new-task-assignee" style="flex:1;min-width:0">
             <option value="">Unassigned</option>
-            <option>Josh Bowmar</option>
-            <option>Tom Gu</option>
-            <option>Emma Fish</option>
-            <option>David</option>
-            <option>Tori</option>
-            <option>Greg Poole</option>
-            <option>Mike Johnson</option>
-            <option>Ross Brown</option>
-            <option>John Boezi</option>
-            <option>Ben Bogard</option>
-            <option>Michael Webb</option>
-            <option>Jorge</option>
-            <option>Keegan Bruner</option>
-            <option>Gary Kane</option>
+            <option>Josh Bowmar</option><option>Tom Gu</option><option>Emma Fish</option>
+            <option>David</option><option>Tori</option><option>Greg Poole</option>
+            <option>Mike Johnson</option><option>Ross Brown</option><option>John Boezi</option>
+            <option>Ben Bogard</option><option>Michael Webb</option><option>Jorge</option>
+            <option>Keegan Bruner</option><option>Gary Kane</option>
           </select>
           <button class="btn-secondary" onclick="addModalTask()">+ Add</button>
         </div>
-        <div class="modal-add-task-note">
-          <input type="text" class="form-input" id="modal-new-task-note" placeholder="Optional note for this task…" style="font-size:12px">
+        <div class="modal-add-task-note" style="margin-top:6px">
+          <input type="text" class="form-input" id="modal-new-task-note"
+                 placeholder="Optional note for this task…" style="font-size:12px">
         </div>
       </div>
 
-      <!-- BRAINSTORM (edit mode only) -->
-      <div class="modal-section" id="modal-brainstorm-section" style="display:none">
-        <div class="modal-section-header">
-          <div class="modal-section-title">💡 Brainstorm</div>
-          <span style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace">wild ideas · directions · what-ifs</span>
-        </div>
+      <!-- Progress Log panel -->
+      <div class="proj-tab-panel" id="proj-panel-log">
         <div class="modal-quick-note-row">
-          <input type="text" class="form-input" id="modal-idea-input"
-                 placeholder="Dump an idea — no filter, no commitment…"
-                 onkeydown="if(event.key==='Enter'){addModalIdea();event.preventDefault()}">
-          <button class="btn-idea" onclick="addModalIdea()">+ Idea</button>
-        </div>
-        <div id="modal-ideas-list"></div>
-      </div>
-
-      <!-- PROJECT LOG (edit mode only) -->
-      <div class="modal-section" id="modal-history-section" style="display:none">
-        <div class="modal-section-header">
-          <div class="modal-section-title">📋 Progress Log</div>
-        </div>
-        <div class="modal-quick-note-row">
-          <textarea class="form-textarea" id="modal-quick-note" placeholder="Log a progress update — what happened, what's next…" style="min-height:52px;resize:none;flex:1"></textarea>
+          <textarea class="form-textarea" id="modal-quick-note"
+                    placeholder="What happened? What's next? Who's on it?"
+                    style="min-height:64px;resize:none;flex:1"></textarea>
           <button class="btn-primary" onclick="addModalNote()">Log</button>
         </div>
-        <div id="modal-notes-history"></div>
+        <div id="modal-notes-history" style="margin-top:4px"></div>
       </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn-secondary" id="modal-delete-btn" onclick="deleteProject()" style="display:none;color:var(--red);border-color:rgba(232,68,68,0.3)">Delete</button>
-      <div style="display:flex;gap:8px;margin-left:auto">
-        <button class="btn-secondary" onclick="closeProjectModal()">Cancel</button>
-        <button class="btn-primary" onclick="saveProject()">Save Project</button>
+
+      <!-- Brainstorm panel -->
+      <div class="proj-tab-panel" id="proj-panel-ideas">
+        <div style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border1)">Wild ideas · Directions · What-ifs — no filter, no commitment</div>
+        <div class="modal-quick-note-row">
+          <input type="text" class="form-input" id="modal-idea-input"
+                 placeholder="What if we tried…"
+                 onkeydown="if(event.key==='Enter'){addModalIdea();event.preventDefault()}"
+                 style="flex:1">
+          <button class="btn-idea" onclick="addModalIdea()">+ Idea</button>
+        </div>
+        <div id="modal-ideas-list" style="margin-top:4px"></div>
       </div>
+
     </div>
   </div>
 </div>

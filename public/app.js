@@ -1521,20 +1521,14 @@ async function pollEmails() {
 /* ─── PROJECT MODAL ──────────────────────────────────────────────────────────── */
 function openNewProjectModal() {
   state.modalProjectId = null;
-  document.getElementById('modal-title').textContent = 'New Project';
-  document.getElementById('modal-project-id').value = '';
+  document.getElementById('proj-new-form').style.display = '';
+  document.getElementById('proj-sheet').style.display = 'none';
   document.getElementById('modal-name').value = '';
   document.getElementById('modal-status').value = 'on-deck';
   document.getElementById('modal-owner').value = 'Unassigned';
   document.getElementById('modal-goal-date').value = '';
   document.getElementById('modal-packaging-date').value = '';
-  document.getElementById('modal-tasks').value = '0/0';
   document.getElementById('modal-notes').value = '';
-  document.getElementById('modal-delete-btn').style.display = 'none';
-  document.getElementById('modal-history-section').style.display = 'none';
-  document.getElementById('modal-brainstorm-section').style.display = 'none';
-  document.getElementById('modal-task-list').innerHTML = `<div style="color:var(--text3);font-size:12px;padding:8px 0">Save the project first to add tasks.</div>`;
-  document.getElementById('modal-task-progress').textContent = '';
   document.getElementById('project-modal').classList.add('open');
   document.getElementById('modal-name').focus();
 }
@@ -1543,27 +1537,123 @@ function openEditProjectModal(id) {
   const p = state.projects.find(x => x.id === id);
   if (!p) return;
   state.modalProjectId = id;
-  document.getElementById('modal-title').textContent = 'Edit Project';
+  document.getElementById('proj-new-form').style.display = 'none';
+  document.getElementById('proj-sheet').style.display = '';
   document.getElementById('modal-project-id').value = p.id;
-  document.getElementById('modal-name').value = p.name;
-  document.getElementById('modal-status').value = p.status;
-  document.getElementById('modal-owner').value = p.owner || 'Unassigned';
-  document.getElementById('modal-goal-date').value = p.goal_date || '';
-  document.getElementById('modal-packaging-date').value = p.packaging_date || '';
-  document.getElementById('modal-tasks').value = p.tasks || '';
-  document.getElementById('modal-notes').value = p.notes || '';
-  document.getElementById('modal-delete-btn').style.display = 'block';
-  document.getElementById('modal-history-section').style.display = '';
-  document.getElementById('modal-brainstorm-section').style.display = '';
+  // Header
+  const badge = document.getElementById('sheet-status-badge');
+  badge.value = p.status;
+  styleStatusBadge(badge);
+  document.getElementById('sheet-name-heading').value = p.name;
+  // Meta strip
+  document.getElementById('sheet-owner').value = p.owner || 'Unassigned';
+  document.getElementById('sheet-goal-date').value = p.goal_date || '';
+  document.getElementById('sheet-pkg-date').value = p.packaging_date || '';
+  document.getElementById('sheet-notes').value = p.notes || '';
+  // Clear inputs
   document.getElementById('modal-quick-note').value = '';
   document.getElementById('modal-idea-input').value = '';
-  document.getElementById('modal-task-list').innerHTML = `<div style="color:var(--text3);font-size:12px;padding:8px 0">Loading…</div>`;
+  document.getElementById('modal-task-list').innerHTML = `<div style="color:var(--text3);font-size:12px;padding:12px 0">Loading tasks…</div>`;
   document.getElementById('modal-notes-history').innerHTML = '';
   document.getElementById('modal-ideas-list').innerHTML = '';
+  // Reset to Tasks tab
+  switchProjTab('tasks', document.querySelector('.proj-tab[data-tab="tasks"]'));
+  // Stat strip
+  renderSheetStats(p);
   document.getElementById('project-modal').classList.add('open');
   loadModalTasks(id);
   loadModalNotes(id);
   loadModalIdeas(id);
+}
+
+/* ─── PROJECT SHEET HELPERS ──────────────────────────────────────────────────── */
+function styleStatusBadge(select) {
+  select.className = `proj-status-badge proj-status-${select.value}`;
+}
+
+function switchProjTab(tab, el) {
+  document.querySelectorAll('.proj-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.proj-tab-panel').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  else {
+    const btn = document.querySelector(`.proj-tab[data-tab="${tab}"]`);
+    if (btn) btn.classList.add('active');
+  }
+  const panel = document.getElementById(`proj-panel-${tab}`);
+  if (panel) panel.classList.add('active');
+}
+
+function renderSheetStats(p) {
+  const container = document.getElementById('proj-stat-strip');
+  if (!container) return;
+  if (!p) {
+    p = state.projects.find(x => x.id === state.modalProjectId);
+  }
+  if (!p) return;
+
+  // Tasks — use live count from rendered list if available, else from state
+  const taskItems = document.querySelectorAll('#modal-task-list .modal-task-item');
+  let done, total;
+  if (taskItems.length > 0) {
+    total = taskItems.length;
+    done  = document.querySelectorAll('#modal-task-list .modal-task-check:checked').length;
+  } else {
+    const parts = (p.tasks || '0/0').split('/');
+    done  = parseInt(parts[0]) || 0;
+    total = parseInt(parts[1]) || 0;
+  }
+  const taskPct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+  // Days to goal
+  let goalHTML = '<span style="color:var(--text3)">—</span>';
+  if (p.goal_date) {
+    const days = Math.ceil((new Date(p.goal_date + 'T00:00:00') - new Date()) / 86400000);
+    if (days < 0)      goalHTML = `<span style="color:var(--red)">${Math.abs(days)}d overdue</span>`;
+    else if (days === 0) goalHTML = `<span style="color:var(--orange)">Due today</span>`;
+    else if (days <= 7)  goalHTML = `<span style="color:var(--yellow)">${days}d</span>`;
+    else                 goalHTML = `<span>${days}d</span>`;
+  }
+
+  // Days to packaging
+  let pkgHTML = '<span style="color:var(--text3)">—</span>';
+  if (p.packaging_date) {
+    const days = Math.ceil((new Date(p.packaging_date + 'T00:00:00') - new Date()) / 86400000);
+    if (days < 0)      pkgHTML = `<span style="color:var(--red)">${Math.abs(days)}d overdue</span>`;
+    else if (days === 0) pkgHTML = `<span style="color:var(--orange)">Due today</span>`;
+    else if (days <= 14) pkgHTML = `<span style="color:var(--yellow)">${days}d</span>`;
+    else                 pkgHTML = `<span>${days}d</span>`;
+  }
+
+  container.innerHTML = `
+    <div class="proj-stat-card">
+      <div class="proj-stat-num">${done}<span class="proj-stat-denom">/${total}</span></div>
+      <div class="proj-stat-label">Tasks Complete</div>
+      <div class="proj-stat-bar"><div class="proj-stat-fill" style="width:${taskPct}%"></div></div>
+    </div>
+    <div class="proj-stat-card">
+      <div class="proj-stat-num">${goalHTML}</div>
+      <div class="proj-stat-label">Days to Goal</div>
+    </div>
+    <div class="proj-stat-card">
+      <div class="proj-stat-num">${pkgHTML}</div>
+      <div class="proj-stat-label">Days to Packaging</div>
+    </div>
+  `;
+}
+
+async function autoSaveField(field, value) {
+  const id = state.modalProjectId;
+  if (!id) return;
+  try {
+    await fetch(`/api/projects/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ [field]: value }),
+    });
+    const p = state.projects.find(x => x.id === id);
+    if (p) p[field] = value;
+    renderAll();
+  } catch(e) { showToast('Save failed', true); }
 }
 
 /* ─── MODAL TASKS ────────────────────────────────────────────────────────────── */
@@ -1577,13 +1667,9 @@ async function loadModalTasks(projectId) {
 
 function renderModalTasks(tasks) {
   const list = document.getElementById('modal-task-list');
-  const progress = document.getElementById('modal-task-progress');
   if (!list) return;
   const done = tasks.filter(t => t.done).length;
   const total = tasks.length;
-  if (progress) progress.textContent = total > 0 ? `${done} / ${total}` : '';
-  // Keep hidden input in sync so save doesn't clobber — actually we no longer send it,
-  // but keep the display accurate for the modal header
   const hiddenTasks = document.getElementById('modal-tasks');
   if (hiddenTasks) hiddenTasks.value = total > 0 ? `${done}/${total}` : '0/0';
   if (tasks.length === 0) {
@@ -1603,6 +1689,8 @@ function renderModalTasks(tasks) {
       <button class="modal-task-delete" onclick="deleteModalTask(${t.id})" title="Remove">×</button>
     </div>
   `).join('');
+  // Refresh the stat strip live as tasks are checked/added/removed
+  renderSheetStats();
 }
 
 async function addModalTask() {
@@ -1803,27 +1891,23 @@ function closeProjectModal(e) {
 }
 
 async function saveProject() {
-  const id = document.getElementById('modal-project-id').value;
+  // Only handles NEW project creation — existing projects auto-save via autoSaveField()
   const payload = {
     name: document.getElementById('modal-name').value.trim(),
     status: document.getElementById('modal-status').value,
     owner: document.getElementById('modal-owner').value,
     goal_date: document.getElementById('modal-goal-date').value || null,
     packaging_date: document.getElementById('modal-packaging-date').value || null,
-    // tasks intentionally omitted — syncTaskProgress owns this field
     notes: document.getElementById('modal-notes').value.trim(),
   };
   if (!payload.name) { showToast('Project name is required', true); return; }
-
   try {
-    const url = id ? `/api/projects/${id}` : '/api/projects';
-    const method = id ? 'PUT' : 'POST';
-    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const res = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if (!res.ok) throw new Error('Save failed');
     document.getElementById('project-modal').classList.remove('open');
-    showToast(id ? '✓ Project updated' : '✓ Project created');
+    showToast('✓ Project created');
     await loadAll();
-  } catch (e) { showToast('Failed to save project', true); }
+  } catch (e) { showToast('Failed to create project', true); }
 }
 
 async function deleteProject() {
