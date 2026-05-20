@@ -3,6 +3,9 @@ const express = require('express');
 const path = require('path');
 const cron = require('node-cron');
 const db = require('./db');
+const Anthropic = process.env.ANTHROPIC_API_KEY
+  ? new (require('@anthropic-ai/sdk'))()
+  : null;
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -321,6 +324,77 @@ app.put('/api/action-items/:id', (req, res) => {
 app.delete('/api/action-items/:id', (req, res) => {
   db.prepare('DELETE FROM action_items WHERE id = ?').run(req.params.id);
   res.json({ success: true });
+});
+
+// ─── AI DEBRIEF ──────────────────────────────────────────────────────────────
+
+app.post('/api/debrief', async (req, res) => {
+  if (!Anthropic) {
+    return res.status(503).json({ error: 'ANTHROPIC_API_KEY not set. Add it to your Railway environment variables.' });
+  }
+
+  const { text } = req.body;
+  if (!text?.trim()) return res.status(400).json({ error: 'No text provided' });
+
+  // Build project context for Claude
+  const projects = db.prepare(`SELECT id, name, status, owner FROM projects WHERE status != 'done' ORDER BY name`).all();
+  const projectList = projects.map(p => `  - ID ${p.id}: "${p.name}" (${p.status}, owner: ${p.owner})`).join('\n');
+
+  const prompt = `You are a project management assistant for Beast Broadheads / Bowmar Archery, a high-performance archery product company.
+
+Active projects:
+${projectList}
+
+The user has dictated or typed this daily update (may be unstructured, voice-transcribed, or shorthand):
+"${text}"
+
+Your job:
+1. Parse this into structured project log entries — match mentions to the closest project by name, nickname, or context
+2. Extract any action items (things that need to happen, assigned or not)
+3. Note anything you couldn't match to a project
+
+Return ONLY valid JSON, no explanation, no markdown:
+{
+  "entries": [
+    {
+      "project_id": <number>,
+      "project_name": "<exact project name>",
+      "log_entry": "<clean, professional 1-3 sentence progress note>",
+      "confidence": "high" | "medium" | "low"
+    }
+  ],
+  "action_items": [
+    {
+      "text": "<action item text>",
+      "project_id": <number or null>,
+      "project_name": "<project name or null>"
+    }
+  ],
+  "unmatched": ["<any text that couldn't be matched to a project>"]
+}
+
+Rules:
+- Write log entries in past tense, professional tone
+- If something clearly belongs to a project, match it even if the name is shortened (e.g. "vault" = Beast Vault, "150 grain" = 150 Grain project)
+- Only include entries with actual meaningful content
+- Extract action items even if they're mid-sentence`;
+
+  try {
+    const message = await Anthropic.messages.create({
+      model: 'claude-haiku-4-5',
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: prompt }],
+    });
+
+    const raw = message.content[0].text.trim();
+    // Strip any accidental markdown fences
+    const clean = raw.replace(/^```json\n?/, '').replace(/\n?```$/, '').trim();
+    const parsed = JSON.parse(clean);
+    res.json(parsed);
+  } catch (e) {
+    console.error('Debrief error:', e);
+    res.status(500).json({ error: 'Failed to parse debrief: ' + e.message });
+  }
 });
 
 // ─── BRAINSTORM IDEAS ────────────────────────────────────────────────────────

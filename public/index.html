@@ -21,6 +21,7 @@
   <div class="header-right">
     <div class="live-indicator"><div class="live-dot"></div>Live</div>
     <div class="date-display" id="dateDisplay"></div>
+    <button class="btn-debrief" onclick="openDebrief()">⚡ Quick Debrief</button>
     <button class="btn-new-project" onclick="openNewProjectModal()">+ New Project</button>
   </div>
 </header>
@@ -581,6 +582,49 @@
       <button class="modal-close" onclick="closeNotesPopup()">×</button>
     </div>
     <div class="notes-popup-body" id="notes-popup-body"></div>
+  </div>
+</div>
+
+<!-- ===== QUICK DEBRIEF PANEL ===== -->
+<div class="debrief-overlay" id="debrief-overlay" onclick="if(event.target===this)closeDebrief()">
+  <div class="debrief-panel">
+
+    <div class="debrief-header">
+      <div>
+        <div class="debrief-eyebrow">⚡ Quick Debrief</div>
+        <div class="debrief-title">What got done today?</div>
+      </div>
+      <button class="modal-close" onclick="closeDebrief()">×</button>
+    </div>
+
+    <!-- Input stage -->
+    <div id="debrief-input-stage">
+      <div class="debrief-hint">Talk freely — mention project names, what happened, what's next. Claude will parse it.</div>
+      <div class="debrief-input-row">
+        <textarea class="debrief-textarea" id="debrief-text"
+          placeholder="e.g. Beast Vault — Tom locked the blade geometry today. 150 grain packaging was approved by Greg. Still waiting on the Utah vendor parts, David needs to follow up on that…"></textarea>
+      </div>
+      <div class="debrief-input-actions">
+        <button class="action-mic-btn" id="debrief-mic-btn" onclick="toggleDebriefMic()" title="Voice dictation">🎤</button>
+        <div style="flex:1"></div>
+        <button class="btn-secondary" onclick="closeDebrief()">Cancel</button>
+        <button class="btn-primary debrief-parse-btn" id="debrief-parse-btn" onclick="parseDebrief()">Parse with Claude →</button>
+      </div>
+    </div>
+
+    <!-- Preview stage -->
+    <div id="debrief-preview-stage" style="display:none">
+      <div class="debrief-preview-header">
+        <div class="debrief-hint">Review what Claude found — edit any entry before logging.</div>
+        <button class="btn-secondary" style="font-size:11px;padding:5px 12px" onclick="debriefBack()">← Edit</button>
+      </div>
+      <div id="debrief-preview-entries"></div>
+      <div class="debrief-log-all-row">
+        <div id="debrief-unmatched"></div>
+        <button class="btn-primary debrief-log-all-btn" onclick="logAllDebrief()">Log All →</button>
+      </div>
+    </div>
+
   </div>
 </div>
 

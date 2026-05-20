@@ -231,6 +231,199 @@ function toggleVoiceDictation() {
   voiceRecognition.start();
 }
 
+/* ─── QUICK DEBRIEF ─────────────────────────────────────────────────────────── */
+let debriefMicRec = null;
+let debriefMicActive = false;
+let debriefParsed = null; // holds last Claude response
+
+function openDebrief() {
+  document.getElementById('debrief-overlay').classList.add('open');
+  document.getElementById('debrief-input-stage').style.display = '';
+  document.getElementById('debrief-preview-stage').style.display = 'none';
+  document.getElementById('debrief-text').value = '';
+  document.getElementById('debrief-parse-btn').disabled = false;
+  document.getElementById('debrief-parse-btn').textContent = 'Parse with Claude →';
+  setTimeout(() => document.getElementById('debrief-text').focus(), 80);
+}
+
+function closeDebrief() {
+  document.getElementById('debrief-overlay').classList.remove('open');
+  if (debriefMicActive) { debriefMicRec?.stop(); }
+}
+
+function debriefBack() {
+  document.getElementById('debrief-input-stage').style.display = '';
+  document.getElementById('debrief-preview-stage').style.display = 'none';
+}
+
+function toggleDebriefMic() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) { showToast('Voice not supported — use Chrome or Edge', true); return; }
+
+  if (debriefMicActive) { debriefMicRec?.stop(); return; }
+
+  debriefMicRec = new SpeechRec();
+  debriefMicRec.continuous = true;
+  debriefMicRec.interimResults = true;
+  debriefMicRec.lang = 'en-US';
+
+  const btn  = document.getElementById('debrief-mic-btn');
+  const area = document.getElementById('debrief-text');
+  let finalText = area.value;
+
+  debriefMicRec.onstart = () => {
+    debriefMicActive = true;
+    if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
+  };
+  debriefMicRec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
+      else interim = e.results[i][0].transcript;
+    }
+    area.value = finalText + interim;
+  };
+  debriefMicRec.onend = () => {
+    debriefMicActive = false;
+    area.value = finalText.trim();
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
+  };
+  debriefMicRec.onerror = (e) => {
+    debriefMicActive = false;
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
+    if (e.error !== 'aborted') showToast('Mic error: ' + e.error, true);
+  };
+  debriefMicRec.start();
+}
+
+async function parseDebrief() {
+  const text = document.getElementById('debrief-text').value.trim();
+  if (!text) { showToast('Nothing to parse — type or dictate first', true); return; }
+
+  const btn = document.getElementById('debrief-parse-btn');
+  btn.disabled = true;
+  btn.textContent = 'Parsing…';
+
+  try {
+    const res = await fetch('/api/debrief', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Parse failed', true); btn.disabled = false; btn.textContent = 'Parse with Claude →'; return; }
+
+    debriefParsed = data;
+    renderDebriefPreview(data);
+    document.getElementById('debrief-input-stage').style.display = 'none';
+    document.getElementById('debrief-preview-stage').style.display = '';
+  } catch(e) {
+    showToast('Failed to reach server', true);
+    btn.disabled = false;
+    btn.textContent = 'Parse with Claude →';
+  }
+}
+
+function renderDebriefPreview(data) {
+  const container = document.getElementById('debrief-preview-entries');
+
+  if (!data.entries?.length && !data.action_items?.length) {
+    container.innerHTML = `<div style="color:var(--text3);padding:24px 0;text-align:center;font-style:italic">Claude couldn't match anything to your projects. Try mentioning project names.</div>`;
+    return;
+  }
+
+  container.innerHTML = (data.entries || []).map((entry, i) => `
+    <div class="debrief-entry-card" id="debrief-card-${i}">
+      <div class="debrief-entry-header">
+        <div class="debrief-entry-project">${esc(entry.project_name)}</div>
+        <div class="debrief-entry-confidence debrief-conf-${entry.confidence}">${entry.confidence}</div>
+        <button class="debrief-remove-btn" onclick="removeDebriefEntry(${i})">Remove</button>
+      </div>
+      <textarea class="debrief-entry-text" id="debrief-entry-text-${i}">${esc(entry.log_entry)}</textarea>
+    </div>
+  `).join('');
+
+  // Action items section
+  const unmatched = document.getElementById('debrief-unmatched');
+  let extras = '';
+  if (data.action_items?.length) {
+    extras += `<div class="debrief-extras-section">
+      <div class="debrief-extras-label">📌 Action Items extracted</div>
+      ${data.action_items.map(a => `<div class="debrief-extra-item">· ${esc(a.text)}${a.project_name ? ` <span style="color:var(--text3)">→ ${esc(a.project_name)}</span>` : ''}</div>`).join('')}
+      <div style="font-size:10px;color:var(--text3);margin-top:6px;font-family:'JetBrains Mono',monospace">These will be added to Action Items automatically.</div>
+    </div>`;
+  }
+  if (data.unmatched?.length) {
+    extras += `<div class="debrief-extras-section" style="margin-top:8px">
+      <div class="debrief-extras-label" style="color:var(--text3)">⚠️ Unmatched</div>
+      ${data.unmatched.map(u => `<div class="debrief-extra-item" style="color:var(--text3)">· ${esc(u)}</div>`).join('')}
+    </div>`;
+  }
+  unmatched.innerHTML = extras;
+}
+
+function removeDebriefEntry(i) {
+  if (debriefParsed?.entries) debriefParsed.entries[i] = null;
+  const card = document.getElementById(`debrief-card-${i}`);
+  if (card) card.style.display = 'none';
+}
+
+async function logAllDebrief() {
+  if (!debriefParsed) return;
+  const btn = document.querySelector('.debrief-log-all-btn');
+  btn.disabled = true;
+  btn.textContent = 'Logging…';
+
+  const entries = (debriefParsed.entries || []).filter((e, i) => {
+    if (!e) return false;
+    // Grab potentially-edited text from textarea
+    const ta = document.getElementById(`debrief-entry-text-${i}`);
+    if (ta) e.log_entry = ta.value.trim();
+    return e.log_entry;
+  });
+
+  try {
+    // Log all progress entries
+    await Promise.all(entries.map(entry =>
+      fetch('/api/updates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          project_id: entry.project_id,
+          project_name: entry.project_name,
+          note: entry.log_entry,
+          source: 'debrief',
+        }),
+      })
+    ));
+
+    // Log extracted action items
+    const actionItems = debriefParsed.action_items || [];
+    await Promise.all(actionItems.map(item =>
+      fetch('/api/action-items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: item.text,
+          project_id: item.project_id || null,
+          project_name: item.project_name || null,
+          priority: 'normal',
+        }),
+      })
+    ));
+
+    closeDebrief();
+    showToast(`✓ Logged ${entries.length} update${entries.length !== 1 ? 's' : ''}${actionItems.length ? ` + ${actionItems.length} action item${actionItems.length !== 1 ? 's' : ''}` : ''}`);
+    await loadUpdates();
+    await loadActionItems();
+    renderAll();
+  } catch(e) {
+    showToast('Failed to log some entries', true);
+    btn.disabled = false;
+    btn.textContent = 'Log All →';
+  }
+}
+
 /* ─── DAILY MISSION ──────────────────────────────────────────────────────────── */
 async function loadDailyFocus() {
   try {
