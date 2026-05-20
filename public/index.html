@@ -534,14 +534,38 @@
       <!-- Brainstorm panel -->
       <div class="proj-tab-panel" id="proj-panel-ideas">
         <div style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border1)">Wild ideas · Directions · What-ifs — no filter, no commitment</div>
-        <div class="modal-quick-note-row">
+
+        <!-- Quick single idea -->
+        <div class="modal-quick-note-row" style="margin-bottom:12px">
           <input type="text" class="form-input" id="modal-idea-input"
-                 placeholder="What if we tried…"
+                 placeholder="Quick idea…"
                  onkeydown="if(event.key==='Enter'){addModalIdea();event.preventDefault()}"
                  style="flex:1">
           <button class="btn-idea" onclick="addModalIdea()">+ Idea</button>
         </div>
-        <div id="modal-ideas-list" style="margin-top:4px"></div>
+
+        <!-- AI voice brainstorm -->
+        <div class="brainstorm-ai-section" id="brainstorm-ai-section">
+          <div class="brainstorm-ai-label">🧠 Brain Dump — talk it out, Claude organizes it</div>
+          <textarea class="brainstorm-ai-textarea" id="brainstorm-ai-text"
+                    placeholder="Just talk — ramble through everything on your mind about this project. Claude will sort it into clean ideas…"></textarea>
+          <div class="brainstorm-ai-actions">
+            <button class="action-mic-btn" id="brainstorm-mic-btn" onclick="toggleBrainstormMic()" title="Voice dictation">🎤</button>
+            <button class="btn-idea brainstorm-parse-btn" id="brainstorm-parse-btn" onclick="parseBrainstorm()">Parse with Claude →</button>
+          </div>
+        </div>
+
+        <!-- AI preview -->
+        <div id="brainstorm-preview" style="display:none">
+          <div class="brainstorm-preview-header">
+            <div style="font-size:11px;color:var(--text3);font-style:italic">Review ideas Claude found — remove any you don't want</div>
+            <button class="btn-secondary" style="font-size:10px;padding:4px 10px" onclick="closeBrainstormPreview()">← Edit</button>
+          </div>
+          <div id="brainstorm-preview-list"></div>
+          <button class="btn-idea" style="margin-top:12px;width:100%;justify-content:center" onclick="logAllBrainstormIdeas()">Log All Ideas →</button>
+        </div>
+
+        <div id="modal-ideas-list" style="margin-top:16px"></div>
       </div>
 
     </div>

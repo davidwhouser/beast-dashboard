@@ -397,6 +397,56 @@ Rules:
   }
 });
 
+// ─── AI BRAINSTORM PARSE ─────────────────────────────────────────────────────
+
+app.post('/api/projects/:id/brainstorm-parse', async (req, res) => {
+  if (!Anthropic) return res.status(503).json({ error: 'ANTHROPIC_API_KEY not set' });
+  const { text } = req.body;
+  if (!text?.trim()) return res.status(400).json({ error: 'No text provided' });
+
+  const project = db.prepare('SELECT name, status FROM projects WHERE id = ?').get(req.params.id);
+  if (!project) return res.status(404).json({ error: 'Project not found' });
+
+  const prompt = `You are a product development assistant for Beast Broadheads / Bowmar Archery.
+
+Project: "${project.name}"
+
+The user has voice-dictated or typed a raw brain dump of ideas for this project:
+"${text}"
+
+Break this into a list of distinct, well-organized ideas. Each idea should be:
+- Specific and actionable or explorable
+- Written clearly (1-2 sentences max)
+- Its own separate concept (don't combine unrelated thoughts)
+
+Return ONLY valid JSON, no explanation:
+{
+  "ideas": [
+    "Idea text here",
+    "Another distinct idea here"
+  ]
+}
+
+Rules:
+- Keep the spirit of what was said, just make it clear and organized
+- Split compound thoughts into separate ideas
+- Remove filler words and rambling
+- Keep it direct and professional`;
+
+  try {
+    const message = await Anthropic.messages.create({
+      model: 'claude-haiku-4-5',
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: prompt }],
+    });
+    const raw = message.content[0].text.trim().replace(/^```json\n?/, '').replace(/\n?```$/, '').trim();
+    res.json(JSON.parse(raw));
+  } catch(e) {
+    console.error('Brainstorm parse error:', e);
+    res.status(500).json({ error: 'Failed to parse: ' + e.message });
+  }
+});
+
 // ─── BRAINSTORM IDEAS ────────────────────────────────────────────────────────
 
 app.get('/api/projects/:id/ideas', (req, res) => {

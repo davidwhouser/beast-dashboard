@@ -1974,6 +1974,144 @@ async function addModalNote() {
   } catch(e) { showToast('Failed to log progress', true); }
 }
 
+/* ─── BRAINSTORM VOICE + AI PARSE ───────────────────────────────────────────── */
+let brainstormMicRec = null;
+let brainstormMicActive = false;
+let brainstormParsedIdeas = [];
+
+function toggleBrainstormMic() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) { showToast('Voice not supported — use Chrome or Edge', true); return; }
+
+  if (brainstormMicActive) { brainstormMicRec?.stop(); return; }
+
+  brainstormMicRec = new SpeechRec();
+  brainstormMicRec.continuous = true;
+  brainstormMicRec.interimResults = true;
+  brainstormMicRec.lang = 'en-US';
+
+  const btn  = document.getElementById('brainstorm-mic-btn');
+  const area = document.getElementById('brainstorm-ai-text');
+  let finalText = area.value;
+
+  brainstormMicRec.onstart = () => {
+    brainstormMicActive = true;
+    if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
+    if (area) area.placeholder = 'Listening — talk through your ideas…';
+  };
+  brainstormMicRec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
+      else interim = e.results[i][0].transcript;
+    }
+    area.value = finalText + interim;
+  };
+  brainstormMicRec.onend = () => {
+    brainstormMicActive = false;
+    area.value = finalText.trim();
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
+  };
+  brainstormMicRec.onerror = (e) => {
+    brainstormMicActive = false;
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
+    if (e.error !== 'aborted') showToast('Mic error: ' + e.error, true);
+  };
+  brainstormMicRec.start();
+}
+
+async function parseBrainstorm() {
+  const text = document.getElementById('brainstorm-ai-text')?.value?.trim();
+  const projectId = state.modalProjectId;
+  if (!text) { showToast('Dictate or type some ideas first', true); return; }
+  if (!projectId) return;
+
+  const btn = document.getElementById('brainstorm-parse-btn');
+  btn.disabled = true;
+  btn.textContent = 'Parsing…';
+
+  try {
+    const res = await fetch(`/api/projects/${projectId}/brainstorm-parse`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Parse failed', true); btn.disabled = false; btn.textContent = 'Parse with Claude →'; return; }
+
+    brainstormParsedIdeas = data.ideas || [];
+    renderBrainstormPreview(brainstormParsedIdeas);
+    document.getElementById('brainstorm-ai-section').style.display = 'none';
+    document.getElementById('brainstorm-preview').style.display = '';
+  } catch(e) {
+    showToast('Failed to parse', true);
+    btn.disabled = false;
+    btn.textContent = 'Parse with Claude →';
+  }
+}
+
+function renderBrainstormPreview(ideas) {
+  const container = document.getElementById('brainstorm-preview-list');
+  if (!ideas.length) {
+    container.innerHTML = `<div style="color:var(--text3);font-style:italic;padding:12px 0">No ideas found — try again with more detail.</div>`;
+    return;
+  }
+  container.innerHTML = ideas.map((idea, i) => `
+    <div class="brainstorm-preview-item" id="bpi-${i}">
+      <div class="idea-bullet">💡</div>
+      <div class="brainstorm-preview-text" contenteditable="true" id="bpi-text-${i}">${esc(idea)}</div>
+      <button class="idea-delete" onclick="removeBrainstormPreviewItem(${i})">×</button>
+    </div>
+  `).join('');
+}
+
+function removeBrainstormPreviewItem(i) {
+  brainstormParsedIdeas[i] = null;
+  const el = document.getElementById(`bpi-${i}`);
+  if (el) el.style.display = 'none';
+}
+
+function closeBrainstormPreview() {
+  document.getElementById('brainstorm-preview').style.display = 'none';
+  document.getElementById('brainstorm-ai-section').style.display = '';
+  const btn = document.getElementById('brainstorm-parse-btn');
+  if (btn) { btn.disabled = false; btn.textContent = 'Parse with Claude →'; }
+}
+
+async function logAllBrainstormIdeas() {
+  const projectId = state.modalProjectId;
+  if (!projectId) return;
+
+  const ideas = brainstormParsedIdeas
+    .map((idea, i) => {
+      if (!idea) return null;
+      const el = document.getElementById(`bpi-text-${i}`);
+      return el ? el.innerText.trim() : idea;
+    })
+    .filter(Boolean);
+
+  if (!ideas.length) { showToast('Nothing to log', true); return; }
+
+  try {
+    await Promise.all(ideas.map(text =>
+      fetch(`/api/projects/${projectId}/ideas`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      })
+    ));
+    showToast(`💡 ${ideas.length} idea${ideas.length !== 1 ? 's' : ''} logged`);
+    // Reset
+    document.getElementById('brainstorm-preview').style.display = 'none';
+    document.getElementById('brainstorm-ai-section').style.display = '';
+    document.getElementById('brainstorm-ai-text').value = '';
+    const btn = document.getElementById('brainstorm-parse-btn');
+    if (btn) { btn.disabled = false; btn.textContent = 'Parse with Claude →'; }
+    brainstormParsedIdeas = [];
+    await loadModalIdeas(projectId);
+  } catch(e) { showToast('Failed to log ideas', true); }
+}
+
 /* ─── BRAINSTORM IDEAS ───────────────────────────────────────────────────────── */
 
 async function loadModalIdeas(projectId) {
