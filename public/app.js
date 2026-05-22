@@ -474,13 +474,33 @@ function renderDailyFocus() {
     score.innerHTML = '';
   }
 
-  // Mission cards
-  const slots = Array.from({ length: 5 }, (_, i) => state.dailyFocus[i] || null);
-  cards.innerHTML = slots.map((f, i) => {
+  // Separate active from completed missions
+  const activeMissions    = state.dailyFocus.filter(f => !f.completed);
+  const completedMissions = state.dailyFocus.filter(f => f.completed);
+
+  // Completed strip — slim done chips above the board
+  if (completedMissions.length > 0) {
+    cards.innerHTML = `<div class="mission-done-strip">
+      ${completedMissions.map(f => `
+        <div class="mission-done-chip">
+          <span class="mission-done-check">✓</span>
+          <span class="mission-done-name">${esc(f.name)}</span>
+          <button class="mission-done-undo" onclick="toggleMissionComplete(${f.id}, false)" title="Reopen">↩</button>
+        </div>`).join('')}
+    </div>`;
+  } else {
+    cards.innerHTML = '';
+  }
+
+  // Active mission slots (up to 5 minus completed count, always show 5 - completed.length slots)
+  const activeSlots = 5 - completedMissions.length;
+  const slots = Array.from({ length: activeSlots }, (_, i) => activeMissions[i] || null);
+  cards.innerHTML += slots.map((f, i) => {
+    const slotNum = completedMissions.length + i + 1;
     if (!f) {
       return `
       <div class="mission-card mission-empty" onclick="focusMissionPicker()">
-        <div class="mission-num-block"><div class="mission-num">0${i+1}</div></div>
+        <div class="mission-num-block"><div class="mission-num">${String(slotNum).padStart(2,'0')}</div></div>
         <div class="mission-empty-body">
           <div class="mission-empty-label">＋ Add Mission</div>
           <div class="mission-empty-sub">Click to assign a project to this slot</div>
@@ -541,7 +561,7 @@ function renderDailyFocus() {
   const focusedIds = new Set(state.dailyFocus.map(f => f.project_id));
   const available  = state.projects.filter(p => p.status !== 'done' && p.status !== 'on-deck' && !focusedIds.has(p.id));
 
-  if (total >= 5) {
+  if (activeMissions.length >= 5) {
     picker.innerHTML = `<div class="mission-picker-full">🎯 Mission board is full — handle your 5 and come back.</div>`;
     return;
   }
