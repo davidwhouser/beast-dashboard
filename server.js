@@ -516,11 +516,12 @@ app.delete('/api/daily-focus/:id', (req, res) => {
 app.get('/api/daily-focus/unfinished', (req, res) => {
   const today = todayStr();
   const rows = db.prepare(`
-    SELECT df.project_id, df.mission_tasks, df.focus_date,
+    SELECT df.project_id, df.mission_tasks, df.focus_date, df.completed,
            p.name, p.status, p.owner
     FROM daily_focus df
     JOIN projects p ON df.project_id = p.id
     WHERE df.focus_date < ?
+    AND df.completed = 0
     ORDER BY df.focus_date DESC
   `).all(today);
 
