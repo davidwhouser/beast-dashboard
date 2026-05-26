@@ -498,10 +498,21 @@ app.put('/api/daily-focus/:id', (req, res) => {
   const { today_goal, completed, mission_tasks } = req.body;
   const existing = db.prepare('SELECT * FROM daily_focus WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Not found' });
+
+  const newMissionTasks = mission_tasks !== undefined
+    ? JSON.stringify(mission_tasks)
+    : (existing.mission_tasks || '[]');
+
+  // Auto-complete if all tasks are done (belt-and-suspenders — client also does this)
+  let newCompleted = completed !== undefined ? (completed ? 1 : 0) : existing.completed;
+  if (mission_tasks !== undefined && Array.isArray(mission_tasks) && mission_tasks.length > 0) {
+    if (mission_tasks.every(t => t.done)) newCompleted = 1;
+  }
+
   db.prepare('UPDATE daily_focus SET today_goal = ?, completed = ?, mission_tasks = ? WHERE id = ?').run(
-    today_goal  !== undefined ? today_goal  : existing.today_goal,
-    completed   !== undefined ? (completed ? 1 : 0) : existing.completed,
-    mission_tasks !== undefined ? JSON.stringify(mission_tasks) : (existing.mission_tasks || '[]'),
+    today_goal !== undefined ? today_goal : existing.today_goal,
+    newCompleted,
+    newMissionTasks,
     req.params.id
   );
   res.json(db.prepare('SELECT * FROM daily_focus WHERE id = ?').get(req.params.id));
