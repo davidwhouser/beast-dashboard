@@ -156,6 +156,20 @@ try { db.exec("ALTER TABLE daily_focus ADD COLUMN mission_tasks TEXT DEFAULT '[]
 
 seedIfEmpty();
 
+// Fix any old daily_focus rows where all tasks are done but completed = 0
+{
+  const rows = db.prepare(`SELECT id, mission_tasks FROM daily_focus WHERE completed = 0`).all();
+  const fix  = db.prepare(`UPDATE daily_focus SET completed = 1 WHERE id = ?`);
+  for (const row of rows) {
+    try {
+      const tasks = JSON.parse(row.mission_tasks || '[]');
+      if (tasks.length > 0 && tasks.every(t => t.done)) {
+        fix.run(row.id);
+      }
+    } catch(e) {}
+  }
+}
+
 // Sync every project's task count from the actual project_tasks table on startup
 // This keeps "X/Y" accurate even if tasks were added/removed outside the task UI
 {
