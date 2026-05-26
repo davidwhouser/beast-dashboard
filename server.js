@@ -2,9 +2,20 @@ require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const cron = require('node-cron');
+const nodemailer = require('nodemailer');
 const db = require('./db');
 const Anthropic = process.env.ANTHROPIC_API_KEY
   ? new (require('@anthropic-ai/sdk'))()
+  : null;
+
+// Email transporter — configured via Railway env vars
+const mailer = (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
+  ? nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: parseInt(process.env.SMTP_PORT || '587'),
+      secure: false,
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    })
   : null;
 
 const app = express();
@@ -324,6 +335,40 @@ app.put('/api/action-items/:id', (req, res) => {
 app.delete('/api/action-items/:id', (req, res) => {
   db.prepare('DELETE FROM action_items WHERE id = ?').run(req.params.id);
   res.json({ success: true });
+});
+
+app.post('/api/send-notification', async (req, res) => {
+  if (!mailer) {
+    return res.status(503).json({ error: 'Email not configured. Add SMTP_HOST, SMTP_USER, SMTP_PASS to Railway variables.' });
+  }
+  const { to_email, to_name, subject, message } = req.body;
+  if (!to_email || !subject) return res.status(400).json({ error: 'Missing required fields' });
+
+  try {
+    await mailer.sendMail({
+      from: `"Beast Command Center" <${process.env.SMTP_USER}>`,
+      to: `${to_name} <${to_email}>`,
+      subject,
+      text: message,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto">
+          <div style="background:#1a1a1a;padding:20px 24px;border-top:3px solid #c19a6b">
+            <div style="color:#c19a6b;font-size:11px;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px">Beast Command Center</div>
+            <div style="color:#ffffff;font-size:20px;font-weight:700">${subject}</div>
+          </div>
+          <div style="background:#f9f9f9;padding:24px;border:1px solid #e5e5e5;border-top:none">
+            <p style="color:#333;font-size:14px;line-height:1.6;white-space:pre-wrap">${message}</p>
+          </div>
+          <div style="padding:12px 24px;background:#f0f0f0;border:1px solid #e5e5e5;border-top:none">
+            <span style="color:#999;font-size:11px">Sent from Beast Broadheads Command Center</span>
+          </div>
+        </div>`,
+    });
+    res.json({ success: true });
+  } catch(e) {
+    console.error('Email send error:', e);
+    res.status(500).json({ error: e.message });
+  }
 });
 
 // ─── AI DEBRIEF ──────────────────────────────────────────────────────────────

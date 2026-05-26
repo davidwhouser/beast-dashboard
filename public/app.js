@@ -151,7 +151,7 @@ function renderActionItems() {
           placeholder="Add a note (optional)…">Hey, just flagging this action item for us to collab on:\n\n${esc(item.text)}${item.project_name ? '\n\nProject: ' + esc(item.project_name) : ''}</textarea>
         <div class="notify-actions">
           <button class="btn-secondary" style="font-size:10px;padding:4px 10px" onclick="toggleNotifyPopover(${item.id})">Cancel</button>
-          <button class="btn-primary" style="font-size:11px;padding:5px 14px" onclick="sendNotifyEmail(${item.id}, '${esc(item.text).replace(/'/g,"\\'")}')">Open in Email →</button>
+          <button class="btn-primary" style="font-size:11px;padding:5px 14px" onclick="sendNotifyEmail(${item.id}, '${esc(item.text).replace(/'/g,"\\'")}')">Send →</button>
         </div>
       </div>
     </div>`;
@@ -209,21 +209,38 @@ function toggleNotifyPopover(id) {
   el.style.display = el.style.display === 'none' ? '' : 'none';
 }
 
-function sendNotifyEmail(id, itemText) {
+async function sendNotifyEmail(id, itemText) {
   const TEAM_EMAILS = {
     'Tori': 'tori@bowmararchery.com',
   };
-  const toSel  = document.getElementById(`notify-to-${id}`);
-  const msgEl  = document.getElementById(`notify-msg-${id}`);
-  const toName = toSel?.value;
+  const toSel   = document.getElementById(`notify-to-${id}`);
+  const msgEl   = document.getElementById(`notify-msg-${id}`);
+  const toName  = toSel?.value;
   const toEmail = TEAM_EMAILS[toName];
-  if (!toEmail) { showToast('No email address on file for ' + toName, true); return; }
+  if (!toEmail) { showToast('No email on file for ' + toName, true); return; }
 
-  const subject = encodeURIComponent(`Action Item: ${itemText}`);
-  const body    = encodeURIComponent(msgEl?.value || itemText);
-  window.location.href = `mailto:${toEmail}?subject=${subject}&body=${body}`;
-  toggleNotifyPopover(id);
-  showToast(`📧 Opening email to ${toName}`);
+  const sendBtn = toSel?.closest('.action-notify-popover')?.querySelector('.btn-primary');
+  if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; }
+
+  try {
+    const res = await fetch('/api/send-notification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        to_email: toEmail,
+        to_name: toName,
+        subject: `Action Item: ${itemText}`,
+        message: msgEl?.value || itemText,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Send failed');
+    toggleNotifyPopover(id);
+    showToast(`✓ Email sent to ${toName}`);
+  } catch(e) {
+    showToast(e.message, true);
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Send →'; }
+  }
 }
 
 async function assignActionItem(id, assigned_to) {
