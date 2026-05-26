@@ -2145,6 +2145,7 @@ body {
 /* Action item rows */
 .action-item-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 12px;
   padding: 12px 4px;
@@ -2201,6 +2202,80 @@ body {
 }
 .action-item-row:hover .action-delete { opacity: 1; }
 .action-delete:hover { color: var(--red); }
+
+.action-row-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.action-notify-btn {
+  background: none;
+  border: none;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0 4px;
+  opacity: 0;
+  transition: opacity 0.12s;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.action-item-row:hover .action-notify-btn { opacity: 0.6; }
+.action-notify-btn:hover { opacity: 1 !important; }
+
+/* Notify popover */
+.action-notify-popover {
+  grid-column: 1 / -1;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-left: 3px solid var(--tan);
+  border-radius: 4px;
+  padding: 14px;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.notify-popover-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+.notify-to-select {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text1);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  padding: 6px 10px;
+  outline: none;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.notify-message {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text2);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  resize: vertical;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color 0.15s;
+}
+.notify-message:focus { border-color: var(--tan2); }
+.notify-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
 
 /* ─── DAILY MISSION ──────────────────────────────────────────────────────────── */
 .nav-mission { color: var(--flo) !important; }

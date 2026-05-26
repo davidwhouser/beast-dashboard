@@ -107,6 +107,13 @@ function renderActionItems() {
   }
 
   const TEAM = ['Josh Bowmar','Tom Gu','Emma Fish','David','Tori','Greg Poole','Mike Johnson','John Boezi','Ben Bogard'];
+  const TEAM_EMAILS = {
+    'Tori': 'tori@bowmararchery.com',
+    // Add more as needed:
+    // 'Josh Bowmar': 'josh@bowmararchery.com',
+    // 'Tom Gu': 'tom@bowmararchery.com',
+  };
+  const notifiableTeam = Object.keys(TEAM_EMAILS);
 
   container.innerHTML = items.map(item => {
     const ago = daysAgo(item.created_at);
@@ -130,7 +137,23 @@ function renderActionItems() {
           ${item.done && item.completed_at ? `<span>· done ${formatDateTime(item.completed_at)}</span>` : ''}
         </div>
       </div>
-      <button class="action-delete" onclick="deleteActionItem(${item.id})">×</button>
+      <div class="action-row-buttons">
+        <button class="action-notify-btn" onclick="toggleNotifyPopover(${item.id})" title="Email a teammate">📧</button>
+        <button class="action-delete" onclick="deleteActionItem(${item.id})">×</button>
+      </div>
+      <!-- Email popover -->
+      <div class="action-notify-popover" id="notify-popover-${item.id}" style="display:none">
+        <div class="notify-popover-label">Send reminder to</div>
+        <select class="notify-to-select" id="notify-to-${item.id}">
+          ${notifiableTeam.map(n => `<option value="${esc(n)}" ${item.assigned_to === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+        </select>
+        <textarea class="notify-message" id="notify-msg-${item.id}" rows="3"
+          placeholder="Add a note (optional)…">Hey, just flagging this action item for us to collab on:\n\n${esc(item.text)}${item.project_name ? '\n\nProject: ' + esc(item.project_name) : ''}</textarea>
+        <div class="notify-actions">
+          <button class="btn-secondary" style="font-size:10px;padding:4px 10px" onclick="toggleNotifyPopover(${item.id})">Cancel</button>
+          <button class="btn-primary" style="font-size:11px;padding:5px 14px" onclick="sendNotifyEmail(${item.id}, '${esc(item.text).replace(/'/g,"\\'")}')">Open in Email →</button>
+        </div>
+      </div>
     </div>`;
   }).join('');
 }
@@ -174,6 +197,33 @@ async function toggleActionItem(id, done) {
 async function deleteActionItem(id) {
   await fetch(`/api/action-items/${id}`, { method: 'DELETE' });
   await loadActionItems();
+}
+
+function toggleNotifyPopover(id) {
+  // Close any other open popovers first
+  document.querySelectorAll('.action-notify-popover').forEach(p => {
+    if (p.id !== `notify-popover-${id}`) p.style.display = 'none';
+  });
+  const el = document.getElementById(`notify-popover-${id}`);
+  if (!el) return;
+  el.style.display = el.style.display === 'none' ? '' : 'none';
+}
+
+function sendNotifyEmail(id, itemText) {
+  const TEAM_EMAILS = {
+    'Tori': 'tori@bowmararchery.com',
+  };
+  const toSel  = document.getElementById(`notify-to-${id}`);
+  const msgEl  = document.getElementById(`notify-msg-${id}`);
+  const toName = toSel?.value;
+  const toEmail = TEAM_EMAILS[toName];
+  if (!toEmail) { showToast('No email address on file for ' + toName, true); return; }
+
+  const subject = encodeURIComponent(`Action Item: ${itemText}`);
+  const body    = encodeURIComponent(msgEl?.value || itemText);
+  window.location.href = `mailto:${toEmail}?subject=${subject}&body=${body}`;
+  toggleNotifyPopover(id);
+  showToast(`📧 Opening email to ${toName}`);
 }
 
 async function assignActionItem(id, assigned_to) {
