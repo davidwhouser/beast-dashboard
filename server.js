@@ -571,6 +571,18 @@ app.delete('/api/daily-focus/:id', (req, res) => {
 // Unfinished steps from all previous days — grouped, deduplicated by project
 app.get('/api/daily-focus/unfinished', (req, res) => {
   const today = todayStr();
+
+  // Build a set of task texts already completed in TODAY's missions, per project
+  const todayRows = db.prepare(`SELECT project_id, mission_tasks FROM daily_focus WHERE focus_date = ?`).all(today);
+  const doneTodayByProject = {};
+  for (const row of todayRows) {
+    let tasks = [];
+    try { tasks = JSON.parse(row.mission_tasks || '[]'); } catch(e) {}
+    doneTodayByProject[row.project_id] = new Set(
+      tasks.filter(t => t.done).map(t => t.text.toLowerCase().trim())
+    );
+  }
+
   const rows = db.prepare(`
     SELECT df.project_id, df.mission_tasks, df.focus_date, df.completed,
            p.name, p.status, p.owner
@@ -581,12 +593,13 @@ app.get('/api/daily-focus/unfinished', (req, res) => {
     ORDER BY df.focus_date DESC
   `).all(today);
 
-  // Collect incomplete tasks per project, most recent first, deduplicated by text
+  // Collect incomplete tasks — skip anything already done today for that project
   const byProject = {};
   for (const row of rows) {
     let tasks = [];
     try { tasks = JSON.parse(row.mission_tasks || '[]'); } catch(e) {}
-    const incomplete = tasks.filter(t => !t.done);
+    const doneToday = doneTodayByProject[row.project_id] || new Set();
+    const incomplete = tasks.filter(t => !t.done && !doneToday.has(t.text.toLowerCase().trim()));
     if (incomplete.length === 0) continue;
     if (!byProject[row.project_id]) {
       byProject[row.project_id] = { project_id: row.project_id, name: row.name, status: row.status, owner: row.owner, tasks: [] };
