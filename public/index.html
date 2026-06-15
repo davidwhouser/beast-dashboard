@@ -22,6 +22,7 @@
     <div class="live-indicator"><div class="live-dot"></div>Live</div>
     <div class="date-display" id="dateDisplay"></div>
     <div class="pkg-countdown" id="pkg-countdown" style="display:none" onclick="showView('packaging',document.querySelector('[data-view=packaging]'))"></div>
+    <button class="btn-partner-report" onclick="openPartnerReport()">📋 Partner Report</button>
     <button class="btn-debrief" onclick="openDebrief()">⚡ Quick Debrief</button>
     <button class="btn-new-project" onclick="openNewProjectModal()">+ New Project</button>
   </div>
@@ -683,6 +684,51 @@
       <div class="debrief-log-all-row">
         <div id="debrief-unmatched"></div>
         <button class="btn-primary debrief-log-all-btn" onclick="logAllDebrief()">Log All →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== PARTNER REPORT PANEL ===== -->
+<div class="debrief-overlay" id="partner-report-overlay" onclick="if(event.target===this)closePartnerReport()">
+  <div class="debrief-panel partner-report-panel">
+
+    <div class="debrief-header">
+      <div>
+        <div class="debrief-eyebrow" style="color:var(--tan2)">📋 Partner Report</div>
+        <div class="debrief-title">Talk through your updates</div>
+      </div>
+      <button class="modal-close" onclick="closePartnerReport()">×</button>
+    </div>
+
+    <!-- Input stage -->
+    <div id="pr-input-stage">
+      <div style="padding:20px 24px 0">
+        <div class="debrief-hint">Rapid-fire through every project — Claude turns it into a clean report for Josh.</div>
+        <textarea class="debrief-textarea" id="pr-text"
+          placeholder="Beast Vault — Tom locked the geometry, we're on track for June 15. 150 grain — packaging approved, Greg signed off. New ceramic tip project — still early exploration, nothing to report yet…"></textarea>
+        <div class="debrief-input-actions">
+          <button class="action-mic-btn" id="pr-mic-btn" onclick="togglePRMic()" title="Voice dictation">🎤</button>
+          <div style="flex:1"></div>
+          <button class="btn-secondary" onclick="closePartnerReport()">Cancel</button>
+          <button class="btn-primary pr-generate-btn" id="pr-generate-btn" onclick="generatePartnerReport()">Generate Report →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Report stage -->
+    <div id="pr-report-stage" style="display:none">
+      <div style="padding:16px 24px 0;display:flex;align-items:center;justify-content:space-between">
+        <div class="debrief-hint" style="margin:0">Review and send — click the report to edit anything</div>
+        <button class="btn-secondary" style="font-size:11px;padding:5px 12px" onclick="prBack()">← Re-dictate</button>
+      </div>
+      <div style="padding:0 24px">
+        <div class="pr-report-box" id="pr-report-box" contenteditable="true"></div>
+      </div>
+      <div class="pr-send-row">
+        <button class="btn-secondary" onclick="copyPartnerReport()">📋 Copy</button>
+        <button class="btn-primary pr-email-btn" onclick="emailPartnerReport()">📧 Email to Josh →</button>
       </div>
     </div>
 

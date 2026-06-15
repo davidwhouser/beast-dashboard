@@ -302,6 +302,144 @@ function toggleVoiceDictation() {
   voiceRecognition.start();
 }
 
+/* ─── PARTNER REPORT ────────────────────────────────────────────────────────── */
+let prMicRec = null;
+let prMicOn  = false;
+
+function openPartnerReport() {
+  document.getElementById('partner-report-overlay').classList.add('open');
+  document.getElementById('pr-input-stage').style.display = '';
+  document.getElementById('pr-report-stage').style.display = 'none';
+  document.getElementById('pr-text').value = '';
+  const btn = document.getElementById('pr-generate-btn');
+  if (btn) { btn.disabled = false; btn.textContent = 'Generate Report →'; }
+  setTimeout(() => document.getElementById('pr-text').focus(), 80);
+}
+
+function closePartnerReport() {
+  document.getElementById('partner-report-overlay').classList.remove('open');
+  if (prMicOn) prMicRec?.stop();
+}
+
+function prBack() {
+  document.getElementById('pr-input-stage').style.display = '';
+  document.getElementById('pr-report-stage').style.display = 'none';
+}
+
+function togglePRMic() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) { showToast('Voice not supported — use Chrome or Edge', true); return; }
+  if (prMicOn) { prMicRec?.stop(); return; }
+
+  prMicRec = new SpeechRec();
+  prMicRec.continuous = true;
+  prMicRec.interimResults = true;
+  prMicRec.lang = 'en-US';
+
+  const btn  = document.getElementById('pr-mic-btn');
+  const area = document.getElementById('pr-text');
+  let finalText = area.value;
+
+  prMicRec.onstart = () => {
+    prMicOn = true;
+    if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
+  };
+  prMicRec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
+      else interim = e.results[i][0].transcript;
+    }
+    area.value = finalText + interim;
+  };
+  prMicRec.onend = () => {
+    prMicOn = false;
+    area.value = finalText.trim();
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
+  };
+  prMicRec.onerror = (e) => {
+    prMicOn = false;
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
+    if (e.error !== 'aborted') showToast('Mic error: ' + e.error, true);
+  };
+  prMicRec.start();
+}
+
+async function generatePartnerReport() {
+  const text = document.getElementById('pr-text')?.value?.trim();
+  if (!text) { showToast('Dictate or type your updates first', true); return; }
+
+  const btn = document.getElementById('pr-generate-btn');
+  btn.disabled = true;
+  btn.textContent = 'Generating…';
+
+  try {
+    const res  = await fetch('/api/partner-report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed');
+
+    const box = document.getElementById('pr-report-box');
+    box.innerText = data.report;
+    document.getElementById('pr-input-stage').style.display  = 'none';
+    document.getElementById('pr-report-stage').style.display = '';
+  } catch(e) {
+    showToast(e.message, true);
+    btn.disabled = false;
+    btn.textContent = 'Generate Report →';
+  }
+}
+
+function copyPartnerReport() {
+  const text = document.getElementById('pr-report-box')?.innerText;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => showToast('✓ Copied to clipboard'));
+}
+
+function emailPartnerReport() {
+  const text    = document.getElementById('pr-report-box')?.innerText || '';
+  const today   = new Date().toLocaleDateString('en-US', { month:'short', day:'numeric' });
+  const subject = encodeURIComponent(`Beast Broadheads Project Update — ${today}`);
+  const body    = encodeURIComponent(text);
+  // Use direct send if SMTP is configured, otherwise mailto
+  if (window._smtpConfigured) {
+    sendReportEmail(text, today);
+  } else {
+    window.location.href = `mailto:josh@bowmararchery.com?subject=${subject}&body=${body}`;
+    showToast('Opening email to Josh…');
+  }
+}
+
+async function sendReportEmail(text, today) {
+  const btn = document.querySelector('.pr-email-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+  try {
+    const res = await fetch('/api/send-notification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        to_email: 'josh@bowmararchery.com',
+        to_name: 'Josh Bowmar',
+        subject: `Beast Broadheads Project Update — ${today}`,
+        message: text,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    showToast('✓ Report sent to Josh');
+    closePartnerReport();
+  } catch(e) {
+    // Fall back to mailto
+    const subject = encodeURIComponent(`Beast Broadheads Project Update — ${today}`);
+    const body    = encodeURIComponent(text);
+    window.location.href = `mailto:josh@bowmararchery.com?subject=${subject}&body=${body}`;
+    if (btn) { btn.disabled = false; btn.textContent = '📧 Email to Josh →'; }
+  }
+}
+
 /* ─── QUICK DEBRIEF ─────────────────────────────────────────────────────────── */
 let debriefMicRec = null;
 let debriefMicActive = false;

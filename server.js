@@ -498,6 +498,63 @@ Rules:
   }
 });
 
+// ─── PARTNER REPORT ──────────────────────────────────────────────────────────
+
+app.post('/api/partner-report', async (req, res) => {
+  if (!Anthropic) return res.status(503).json({ error: 'ANTHROPIC_API_KEY not set' });
+  const { text } = req.body;
+  if (!text?.trim()) return res.status(400).json({ error: 'No text provided' });
+
+  const projects = db.prepare(`SELECT id, name, status, owner, goal_date, packaging_date FROM projects WHERE status != 'done' ORDER BY name`).all();
+  const projectList = projects.map(p => `- ${p.name} [${p.status}] owner:${p.owner}${p.goal_date ? ` goal:${p.goal_date}` : ''}${p.packaging_date ? ` packaging:${p.packaging_date}` : ''}`).join('\n');
+  const today = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+
+  const prompt = `You are writing a concise project update report for Beast Broadheads / Bowmar Archery.
+
+Today: ${today}
+
+Active projects for context:
+${projectList}
+
+The user has voice-dictated the following rapid-fire update:
+"${text}"
+
+Write a clean, professional partner update report. Format it exactly like this:
+
+BEAST BROADHEADS — PROJECT UPDATE
+${today}
+
+[For each project mentioned, create a section:]
+PROJECT NAME
+Status: [status] | Owner: [owner] | Goal: [date if known]
+[1-3 bullet points of what was said about this project, written clearly and professionally]
+
+[If any action items or next steps were mentioned:]
+NEXT STEPS
+• [action item]
+• [action item]
+
+Rules:
+- Only include projects that were actually mentioned in the update
+- Keep bullets punchy and factual — no fluff
+- Use the project names from the active projects list when matching
+- Professional tone but not corporate-speak
+- If dates were mentioned, include them
+- Return plain text only, no markdown formatting like ** or ##`;
+
+  try {
+    const msg = await Anthropic.messages.create({
+      model: 'claude-haiku-4-5',
+      max_tokens: 1500,
+      messages: [{ role: 'user', content: prompt }],
+    });
+    res.json({ report: msg.content[0].text.trim() });
+  } catch(e) {
+    console.error('Partner report error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ─── AI BRAINSTORM PARSE ─────────────────────────────────────────────────────
 
 app.post('/api/projects/:id/brainstorm-parse', async (req, res) => {

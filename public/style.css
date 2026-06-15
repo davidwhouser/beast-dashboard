@@ -970,6 +970,70 @@ body {
 }
 .brainstorm-preview-text:focus { border-bottom-color: var(--tan2); }
 
+/* ─── PARTNER REPORT ────────────────────────────────────────────────────────── */
+.btn-partner-report {
+  background: linear-gradient(135deg, rgba(193,154,107,0.15), rgba(193,154,107,0.08));
+  border: 1px solid rgba(193,154,107,0.35);
+  color: var(--tan2);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 8px 18px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-partner-report:hover {
+  background: linear-gradient(135deg, rgba(193,154,107,0.25), rgba(193,154,107,0.15));
+  border-color: var(--tan2);
+  box-shadow: 0 0 16px rgba(193,154,107,0.15);
+}
+
+.partner-report-panel { border-top-color: var(--tan2) !important; }
+
+.pr-report-box {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  padding: 20px 24px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text1);
+  white-space: pre-wrap;
+  min-height: 200px;
+  max-height: 420px;
+  overflow-y: auto;
+  outline: none;
+  margin-top: 14px;
+  cursor: text;
+  transition: border-color 0.15s;
+}
+.pr-report-box:focus { border-color: var(--tan2); }
+
+.pr-send-row {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border1);
+  margin-top: 12px;
+}
+.pr-email-btn {
+  background: linear-gradient(135deg, rgba(193,154,107,0.2), rgba(193,154,107,0.1));
+  border-color: rgba(193,154,107,0.4);
+  color: var(--tan2);
+}
+.pr-email-btn:hover {
+  background: linear-gradient(135deg, rgba(193,154,107,0.3), rgba(193,154,107,0.2));
+  border-color: var(--tan2);
+  box-shadow: 0 0 20px rgba(193,154,107,0.2);
+}
+.pr-generate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
 /* ─── QUICK DEBRIEF ──────────────────────────────────────────────────────────── */
 .btn-debrief {
   background: linear-gradient(135deg, rgba(245,200,66,0.15), rgba(193,154,107,0.15));
