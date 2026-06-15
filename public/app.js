@@ -412,8 +412,8 @@ function downloadReportPDF() {
     // All-caps section headers (project names, NEXT STEPS, etc.)
     if (trimmed === trimmed.toUpperCase() && trimmed.length > 3 && !trimmed.startsWith('•') && !trimmed.startsWith('-')) {
       html += `<div class="section-header">${trimmed}</div>`;
-    } else if (trimmed.startsWith('Status:') || trimmed.startsWith('Owner:')) {
-      html += `<div class="meta-line">${trimmed}</div>`;
+    } else if (trimmed.startsWith('Status:') || trimmed.startsWith('Owner:') || trimmed.startsWith('Goal:')) {
+      // Skip meta lines — keep report clean
     } else if (trimmed.startsWith('•') || trimmed.startsWith('-')) {
       html += `<div class="bullet">${trimmed}</div>`;
     } else {

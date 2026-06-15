@@ -526,7 +526,6 @@ ${today}
 
 [For each project mentioned, create a section:]
 PROJECT NAME
-Status: [status] | Owner: [owner] | Goal: [date if known]
 [1-3 bullet points of what was said about this project, written clearly and professionally]
 
 [If any action items or next steps were mentioned:]
