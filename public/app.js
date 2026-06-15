@@ -35,6 +35,8 @@ async function init() {
   updateDateDisplay();
   setInterval(updateDateDisplay, 60000);
   await loadAll();
+  // Load Daily Mission on startup since it's the home screen
+  await loadDailyFocus();
   setInterval(loadAll, 60000);
 }
 
@@ -2445,6 +2447,14 @@ function showView(name, el) {
     if (navEl) navEl.classList.add('active');
   }
   state.activeView = name;
+}
+
+function toggleMoreNav(btn) {
+  const section = document.getElementById('nav-more-section');
+  const arrow   = btn.querySelector('.nav-more-arrow');
+  const open    = section.style.display === 'none';
+  section.style.display = open ? '' : 'none';
+  if (arrow) arrow.style.transform = open ? 'rotate(90deg)' : '';
 }
 
 /* ─── TOAST ──────────────────────────────────────────────────────────────────── */

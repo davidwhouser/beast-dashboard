@@ -30,8 +30,10 @@
 
   <!-- SIDEBAR -->
   <nav class="sidebar">
-    <div class="nav-section-label">Today</div>
-    <div class="nav-item nav-mission" data-view="mission" onclick="showView('mission',this);loadDailyFocus()">
+
+    <!-- ── TODAY ── -->
+    <div class="nav-section-label nav-section-today">Today</div>
+    <div class="nav-item nav-mission active" data-view="mission" onclick="showView('mission',this);loadDailyFocus()">
       <span>🎯</span> Daily Mission
       <span class="nav-badge" id="badge-mission" style="display:none">0</span>
     </div>
@@ -40,15 +42,7 @@
       <span class="nav-badge" id="badge-actions" style="display:none">0</span>
     </div>
 
-    <div class="nav-section-label">Overview</div>
-    <div class="nav-item active" data-view="dashboard" onclick="showView('dashboard',this)">
-      <span>⚡</span> Dashboard
-    </div>
-    <div class="nav-item nav-critical" data-view="critical" onclick="showView('critical',this)">
-      <span>🔴</span> Critical
-      <span class="nav-badge" id="badge-critical">0</span>
-    </div>
-
+    <!-- ── PROJECTS ── -->
     <div class="nav-section-label">Projects</div>
     <div class="nav-item" data-view="kanban" onclick="showView('kanban',this)">
       <span>🔒</span> THE VAULT
@@ -66,27 +60,39 @@
       <span class="nav-badge" id="badge-completed">0</span>
     </div>
 
-    <div class="nav-section-label">Planning</div>
-    <div class="nav-item" data-view="timeline" onclick="showView('timeline',this)">
-      <span>📅</span> Timeline
-    </div>
-    <div class="nav-item" data-view="insights" onclick="showView('insights',this)">
-      <span>💡</span> Insights
-    </div>
-    <div class="nav-item" data-view="updates" onclick="showView('updates',this)">
-      <span>📋</span> Progress Log
-      <span class="nav-badge" id="badge-updates">0</span>
-    </div>
-
-    <div class="nav-section-label">Team</div>
-    <div class="nav-item" data-view="team" onclick="showView('team',this)">
-      <span>👥</span> By Owner
-    </div>
-
+    <!-- ── REPORTS ── -->
     <div class="nav-section-label">Reports</div>
     <div class="nav-item" data-view="report" onclick="showView('report',this);loadWeeklyReport()">
       <span>📊</span> Weekly Report
     </div>
+
+    <!-- ── MORE (collapsed by default) ── -->
+    <button class="nav-more-toggle" onclick="toggleMoreNav(this)">
+      <span class="nav-more-arrow">›</span> More
+    </button>
+    <div class="nav-more-section" id="nav-more-section" style="display:none">
+      <div class="nav-item nav-item-small" data-view="dashboard" onclick="showView('dashboard',this)">
+        <span>⚡</span> Dashboard
+      </div>
+      <div class="nav-item nav-item-small nav-critical" data-view="critical" onclick="showView('critical',this)">
+        <span>🔴</span> Critical
+        <span class="nav-badge" id="badge-critical">0</span>
+      </div>
+      <div class="nav-item nav-item-small" data-view="timeline" onclick="showView('timeline',this)">
+        <span>📅</span> Timeline
+      </div>
+      <div class="nav-item nav-item-small" data-view="insights" onclick="showView('insights',this)">
+        <span>💡</span> Insights
+      </div>
+      <div class="nav-item nav-item-small" data-view="team" onclick="showView('team',this)">
+        <span>👥</span> By Owner
+      </div>
+      <div class="nav-item nav-item-small" data-view="updates" onclick="showView('updates',this)">
+        <span>📋</span> Progress Log
+        <span class="nav-badge" id="badge-updates">0</span>
+      </div>
+    </div>
+
   </nav>
 
   <!-- CONTENT -->
@@ -148,14 +154,15 @@
       </div>
       <div id="mission-cards"></div>
       <div class="mission-picker-section" id="mission-picker-section"></div>
-      <div id="mission-unfinished-section"></div>
-      <div id="mission-unfinished-preview-btn" style="margin-top:16px;display:none">
+      <!-- Unfinished steps at the bottom — reference, not the focus -->
+      <div id="mission-unfinished-section" style="margin-top:32px"></div>
+      <div id="mission-unfinished-preview-btn" style="margin-top:12px;display:none">
         <button class="btn-secondary" style="font-size:11px;opacity:0.5" onclick="previewCarryForward()">👁 Preview carry-forward (demo only)</button>
       </div>
     </div>
 
     <!-- ===== DASHBOARD ===== -->
-    <div id="view-dashboard" class="view active">
+    <div id="view-dashboard" class="view">
 
       <!-- QUOTE -->
       <div class="motto-banner">
