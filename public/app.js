@@ -399,6 +399,138 @@ function copyPartnerReport() {
   navigator.clipboard.writeText(text).then(() => showToast('✓ Copied to clipboard'));
 }
 
+function downloadReportPDF() {
+  const text  = document.getElementById('pr-report-box')?.innerText || '';
+  const today = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+
+  // Format the plain text into styled HTML sections
+  const lines = text.split('\n');
+  let html = '';
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) { html += '<div class="spacer"></div>'; continue; }
+    // All-caps section headers (project names, NEXT STEPS, etc.)
+    if (trimmed === trimmed.toUpperCase() && trimmed.length > 3 && !trimmed.startsWith('•') && !trimmed.startsWith('-')) {
+      html += `<div class="section-header">${trimmed}</div>`;
+    } else if (trimmed.startsWith('Status:') || trimmed.startsWith('Owner:')) {
+      html += `<div class="meta-line">${trimmed}</div>`;
+    } else if (trimmed.startsWith('•') || trimmed.startsWith('-')) {
+      html += `<div class="bullet">${trimmed}</div>`;
+    } else {
+      html += `<div class="body-line">${trimmed}</div>`;
+    }
+  }
+
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Beast Broadheads Project Update — ${today}</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=DM+Sans:wght@400;500&display=swap');
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'DM Sans', Arial, sans-serif;
+      font-size: 11pt;
+      color: #1a1a1a;
+      background: #fff;
+      padding: 48px 52px;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .letterhead {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 3px solid #1a1a1a;
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+    }
+    .letterhead-logo {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 22pt;
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #1a1a1a;
+    }
+    .letterhead-sub {
+      font-size: 8pt;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #888;
+      margin-top: 2px;
+    }
+    .report-date {
+      font-size: 9pt;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 32px;
+    }
+    .section-header {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 14pt;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #1a1a1a;
+      border-bottom: 1px solid #e0e0e0;
+      padding-bottom: 4px;
+      margin-top: 24px;
+      margin-bottom: 6px;
+    }
+    .meta-line {
+      font-size: 9pt;
+      color: #666;
+      letter-spacing: 0.3px;
+      margin-bottom: 8px;
+    }
+    .bullet {
+      font-size: 11pt;
+      color: #1a1a1a;
+      padding-left: 16px;
+      margin-bottom: 4px;
+      line-height: 1.5;
+    }
+    .body-line {
+      font-size: 11pt;
+      color: #333;
+      margin-bottom: 4px;
+      line-height: 1.5;
+    }
+    .spacer { height: 10px; }
+    .footer {
+      margin-top: 48px;
+      padding-top: 14px;
+      border-top: 1px solid #e0e0e0;
+      font-size: 8pt;
+      color: #aaa;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    @media print {
+      body { padding: 0; }
+      @page { margin: 36px 48px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="letterhead">
+    <div>
+      <div class="letterhead-logo">Beast Broadheads</div>
+      <div class="letterhead-sub">Bowmar Archery · Internal Project Update</div>
+    </div>
+  </div>
+  <div class="report-date">${today}</div>
+  ${html}
+  <div class="footer">Confidential · Beast Broadheads / Bowmar Archery · Generated from Command Center</div>
+  <script>setTimeout(() => window.print(), 400);<\/script>
+</body>
+</html>`);
+  win.document.close();
+}
+
 function emailPartnerReport() {
   const text    = document.getElementById('pr-report-box')?.innerText || '';
   const today   = new Date().toLocaleDateString('en-US', { month:'short', day:'numeric' });
