@@ -532,8 +532,8 @@ function downloadReportPDF() {
       font-size: 11pt;
       color: #1a1a1a;
       background: #fff;
-      padding: 48px 52px;
-      max-width: 760px;
+      padding: 96px;
+      max-width: 900px;
       margin: 0 auto;
     }
     .letterhead {
@@ -622,7 +622,7 @@ function downloadReportPDF() {
     }
     @media print {
       body { padding: 0; }
-      @page { margin: 36px 48px; }
+      @page { margin: 1in; }
     }
   </style>
 </head>
