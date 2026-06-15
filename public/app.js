@@ -1301,14 +1301,10 @@ function projectTableRow(p, showDelete = false) {
       </select>
     </td>
     <td onclick="event.stopPropagation()">
-      <input type="date" class="inline-date-input ${goalClass}" value="${p.goal_date || ''}"
-             onchange="quickSaveDate(${p.id}, 'goal_date', this.value)"
-             title="Click to change goal date">
+      ${clickableDate(p.id, 'goal_date', p.goal_date, goalClass, goalDays)}
     </td>
     <td onclick="event.stopPropagation()">
-      <input type="date" class="inline-date-input ${packClass}" value="${p.packaging_date || ''}"
-             onchange="quickSaveDate(${p.id}, 'packaging_date', this.value)"
-             title="Click to change packaging date">
+      ${clickableDate(p.id, 'packaging_date', p.packaging_date, packClass, packDays)}
     </td>
     <td>${ownerTag(p.owner)}</td>
     <td>
@@ -2574,6 +2570,27 @@ async function confirmDelete(id) {
 }
 
 /* ─── INLINE DATE EDITING ───────────────────────────────────────────────────── */
+function clickableDate(projectId, field, value, cls, days) {
+  const label = value ? formatDate(value) : '<span class="add-date-hint">+ set date</span>';
+  const daysLabel = days !== null
+    ? `<span class="date-days-hint ${cls}">${days < 0 ? Math.abs(days)+'d over' : days+'d'}</span>`
+    : '';
+  return `<span class="clickable-date ${cls}" onclick="activateDateEdit(this,${projectId},'${field}','${value||''}')">
+    ${label}${daysLabel}
+  </span>`;
+}
+
+function activateDateEdit(el, projectId, field, currentValue) {
+  const input = document.createElement('input');
+  input.type  = 'date';
+  input.value = currentValue;
+  input.className = 'inline-date-active';
+  el.replaceWith(input);
+  input.focus();
+  input.onchange = () => quickSaveDate(projectId, field, input.value);
+  input.onblur   = () => { if (!input._saving) renderAll(); };
+}
+
 async function quickSaveDate(id, field, value) {
   const p = state.projects.find(x => x.id === id);
   if (!p) return;

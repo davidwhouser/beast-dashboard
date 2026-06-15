@@ -1211,24 +1211,54 @@ body {
 .debrief-log-all-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ─── INLINE DATE INPUTS (table + kanban) ───────────────────────────────────── */
-.inline-date-input {
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid transparent;
-  color: var(--text2);
+.clickable-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
-  padding: 2px 0;
-  outline: none;
-  cursor: pointer;
-  color-scheme: dark;
-  transition: border-color 0.15s;
-  width: 110px;
+  color: var(--text2);
+  padding: 4px 8px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+  white-space: nowrap;
 }
-.inline-date-input:hover  { border-bottom-color: var(--border2); }
-.inline-date-input:focus  { border-bottom-color: var(--tan2); color: var(--text1); }
-.inline-date-input.overdue { color: var(--red); }
-.inline-date-input.soon    { color: var(--orange); }
+.clickable-date:hover {
+  background: var(--surface2);
+  border-color: var(--border2);
+  color: var(--text1);
+}
+.clickable-date.overdue { color: var(--red); }
+.clickable-date.soon    { color: var(--orange); }
+.add-date-hint {
+  color: var(--text3);
+  font-size: 10px;
+  font-style: italic;
+}
+.date-days-hint {
+  font-size: 9px;
+  color: var(--text3);
+  background: var(--surface3);
+  border-radius: 2px;
+  padding: 1px 4px;
+}
+.date-days-hint.overdue { color: var(--red);    background: rgba(232,68,68,0.1); }
+.date-days-hint.soon    { color: var(--orange); background: rgba(255,147,51,0.1); }
+
+.inline-date-active {
+  background: var(--surface2);
+  border: 1px solid var(--tan2);
+  border-radius: 3px;
+  color: var(--text1);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 4px 8px;
+  outline: none;
+  color-scheme: dark;
+  box-shadow: 0 0 0 2px rgba(193,154,107,0.15);
+}
 
 .kanban-date-wrap { display: inline-flex; align-items: center; gap: 2px; }
 .kanban-inline-date {
