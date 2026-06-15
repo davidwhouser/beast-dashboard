@@ -589,8 +589,7 @@ function downloadReportPDF() {
     if (isAllCaps && !isSubHeader) {
       if (inSection)    html += `</div></div>`;
       if (inSubSection) { html += `</div>`; inSubSection = false; }
-      const breakClass = sectionCount > 0 ? ' section-break' : '';
-      html += `<div class="section-block${breakClass}"><div class="section-header"><div class="section-accent"></div><div class="section-name">${trimmed}</div></div><div class="section-body">`;
+      html += `<div class="section-block"><div class="section-header"><div class="section-accent"></div><div class="section-name">${trimmed}</div></div><div class="section-body">`;
       inSection = true;
       sectionCount++;
     } else if (isSubHeader) {
@@ -663,8 +662,7 @@ function downloadReportPDF() {
       color: #fff;
     }
     .body-wrap { padding: 48px 1in 80px; }
-    .section-block { margin-bottom: 40px; page-break-inside: avoid; break-inside: avoid; }
-    .section-break { page-break-before: always; break-before: page; }
+    .section-block { margin-bottom: 40px; page-break-inside: avoid; break-inside: avoid; display: table; width: 100%; }
     .sub-section-block { page-break-inside: avoid; break-inside: avoid; }
     .section-header {
       display: flex;
