@@ -639,9 +639,11 @@ app.get('/api/partner-reports', (req, res) => {
 });
 
 app.post('/api/partner-reports', (req, res) => {
-  const { title, content } = req.body;
+  const { title, content, structured } = req.body;
   if (!content?.trim()) return res.status(400).json({ error: 'No content' });
-  const result = db.prepare(`INSERT INTO partner_reports (title, content) VALUES (?, ?)`).run(title || 'Update', content);
+  const result = db.prepare(`INSERT INTO partner_reports (title, content, structured) VALUES (?, ?, ?)`).run(
+    title || 'Update', content, structured ? JSON.stringify(structured) : null
+  );
   res.json(db.prepare(`SELECT * FROM partner_reports WHERE id = ?`).get(result.lastInsertRowid));
 });
 

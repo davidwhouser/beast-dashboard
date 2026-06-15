@@ -122,6 +122,7 @@ db.exec(`
     created_at TEXT DEFAULT (datetime('now'))
   );
 `);
+try { db.exec("ALTER TABLE partner_reports ADD COLUMN structured TEXT"); } catch(e) {}
 
 // Brainstorm ideas — per-project loose idea capture
 db.exec(`

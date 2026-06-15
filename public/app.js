@@ -455,12 +455,12 @@ async function generatePartnerReport() {
     document.getElementById('pr-input-stage').style.display  = 'none';
     document.getElementById('pr-report-stage').style.display = '';
 
-    // Auto-save to dashboard
+    // Auto-save to dashboard including structured JSON
     const today = new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
     await fetch('/api/partner-reports', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: `Partner Update — ${today}`, content: data.report }),
+      body: JSON.stringify({ title: `Partner Update — ${today}`, content: data.report, structured: data.structured }),
     });
     updateSavedReportsBadge();
   } catch(e) {
@@ -541,11 +541,11 @@ function pdfSavedReport(id) {
   fetch('/api/partner-reports').then(r => r.json()).then(items => {
     const report = items.find(x => x.id === id);
     if (!report) return;
-    const box = document.getElementById('pr-report-box');
-    const prev = box?.innerText;
-    if (box) box.innerText = report.content;
-    downloadReportPDF();
-    if (box && prev !== undefined) setTimeout(() => box.innerText = prev, 100);
+    const today = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+    // Use stored structured JSON if available for clean PDF
+    let structured = null;
+    try { if (report.structured) structured = JSON.parse(report.structured); } catch(e) {}
+    downloadReportPDF(structured);
   });
 }
 
