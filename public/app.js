@@ -591,7 +591,8 @@ function downloadReportPDF() {
       color: #fff;
     }
     .body-wrap { padding: 48px 1in 80px; }
-    .section-block { margin-bottom: 40px; page-break-inside: avoid; }
+    .section-block { margin-bottom: 40px; page-break-inside: avoid; break-inside: avoid; }
+    .sub-section-block { page-break-inside: avoid; break-inside: avoid; }
     .section-header {
       display: flex;
       align-items: center;
