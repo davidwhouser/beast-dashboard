@@ -471,14 +471,16 @@ function downloadReportPDF() {
     }
     .section-header {
       font-family: 'Barlow Condensed', sans-serif;
-      font-size: 14pt;
+      font-size: 20pt;
       font-weight: 900;
-      letter-spacing: 2px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
       color: #1a1a1a;
-      border-bottom: 1px solid #e0e0e0;
-      padding-bottom: 4px;
-      margin-top: 24px;
-      margin-bottom: 6px;
+      border-left: 5px solid #1a1a1a;
+      padding: 6px 0 6px 14px;
+      margin-top: 32px;
+      margin-bottom: 10px;
+      background: #f5f5f5;
     }
     .meta-line {
       font-size: 9pt;
