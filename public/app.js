@@ -667,8 +667,11 @@ function downloadReportPDF() {
     .footer-left { font-size: 7pt; letter-spacing: 2px; text-transform: uppercase; color: #bbb; }
     .footer-right { font-size: 7pt; letter-spacing: 2px; text-transform: uppercase; color: #C4A05A; font-weight: 600; }
     @media print {
-      @page { margin: 0; size: letter; }
-      .doc-footer { position: fixed; }
+      @page { margin: 1in; size: letter; }
+      body { padding: 0; }
+      .cover-header { padding-left: 0; padding-right: 0; }
+      .body-wrap { padding-left: 0; padding-right: 0; }
+      .doc-footer { padding-left: 0; padding-right: 0; position: fixed; bottom: 0; left: 0; right: 0; }
     }
   </style>
 </head>
