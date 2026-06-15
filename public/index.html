@@ -63,6 +63,9 @@
 
     <!-- ── REPORTS ── -->
     <div class="nav-section-label">Reports</div>
+    <div class="nav-item" data-view="dates" onclick="showView('dates',this)">
+      <span>📅</span> Date Review
+    </div>
     <div class="nav-item" data-view="report" onclick="showView('report',this);loadWeeklyReport()">
       <span>📊</span> Weekly Report
     </div>
@@ -389,6 +392,13 @@
       </div>
 
       <div id="email-list"></div>
+    </div>
+
+    <!-- ===== DATE REVIEW ===== -->
+    <div id="view-dates" class="view">
+      <div class="page-title">Date Review</div>
+      <div class="page-sub">All active projects · click any date to update instantly · sorted by urgency</div>
+      <div id="date-review-table" style="margin-top:24px"></div>
     </div>
 
     <!-- ===== WEEKLY REPORT ===== -->

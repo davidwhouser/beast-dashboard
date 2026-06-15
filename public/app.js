@@ -884,6 +884,7 @@ function renderAll() {
   renderActivityLog();
   renderTeam();
   renderEmailList();
+  renderDateReview();
 }
 
 /* ─── FEATURE 1: PACKAGING COUNTDOWN ────────────────────────────────────────── */
@@ -1299,8 +1300,16 @@ function projectTableRow(p, showDelete = false) {
         ${statusOptions}
       </select>
     </td>
-    <td><span class="date-cell ${goalClass}">${goalStr}${goalDays !== null && goalDays < 0 ? ' ⚠️' : ''}</span></td>
-    <td><span class="date-cell ${packClass}">${packStr}${packDays !== null && packDays < 0 ? ' ⚠️' : ''}</span></td>
+    <td onclick="event.stopPropagation()">
+      <input type="date" class="inline-date-input ${goalClass}" value="${p.goal_date || ''}"
+             onchange="quickSaveDate(${p.id}, 'goal_date', this.value)"
+             title="Click to change goal date">
+    </td>
+    <td onclick="event.stopPropagation()">
+      <input type="date" class="inline-date-input ${packClass}" value="${p.packaging_date || ''}"
+             onchange="quickSaveDate(${p.id}, 'packaging_date', this.value)"
+             title="Click to change packaging date">
+    </td>
     <td>${ownerTag(p.owner)}</td>
     <td>
       <div class="progress-bar"><div class="progress-fill" style="width:${taskPct}%"></div></div>
@@ -1513,7 +1522,11 @@ function renderKanban() {
               : `<div class="kanban-card-meta kanban-no-log">No progress logged yet</div>`}
             ${taskPct > 0 ? `<div class="kanban-card-progress"><div class="kanban-progress-fill" style="width:${taskPct}%"></div></div>` : ''}
             <div class="kanban-card-footer">
-              <div class="kanban-card-date">${ownerTagSmall(p.owner)}${p.goal_date ? ` · 🎯 ${formatDate(p.goal_date)}` : ''}</div>
+              <div class="kanban-card-date" onclick="event.stopPropagation()">
+                ${ownerTagSmall(p.owner)}
+                <span class="kanban-date-wrap">🎯 <input type="date" class="kanban-inline-date" value="${p.goal_date || ''}" placeholder="Goal" onchange="quickSaveDate(${p.id},'goal_date',this.value)" title="Goal date"></span>
+                ${p.packaging_date ? `<span class="kanban-date-wrap">📦 <input type="date" class="kanban-inline-date" value="${p.packaging_date || ''}" onchange="quickSaveDate(${p.id},'packaging_date',this.value)" title="Packaging date"></span>` : ''}
+              </div>
               <div style="display:flex;gap:6px">
                 <button class="kanban-ideas-btn" onclick="event.stopPropagation(); showIdeasPopup(${p.id}, '${safeName}')">💡 Ideas</button>
                 <button class="kanban-log-btn" onclick="event.stopPropagation(); showNotesPopup(${p.id}, '${safeName}')">📋 Progress Log</button>
@@ -2558,6 +2571,88 @@ async function confirmDelete(id) {
   await fetch(`/api/projects/${id}`, { method: 'DELETE' });
   showToast('Project deleted');
   await loadAll();
+}
+
+/* ─── INLINE DATE EDITING ───────────────────────────────────────────────────── */
+async function quickSaveDate(id, field, value) {
+  const p = state.projects.find(x => x.id === id);
+  if (!p) return;
+  p[field] = value || null; // optimistic
+  updatePkgCountdown();
+  try {
+    await fetch(`/api/projects/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ [field]: value || null }),
+    });
+    showToast('✓ Date updated');
+    renderAll();
+  } catch(e) { showToast('Failed to save date', true); }
+}
+
+/* ─── DATE REVIEW VIEW ───────────────────────────────────────────────────────── */
+function renderDateReview() {
+  const container = document.getElementById('date-review-table');
+  if (!container) return;
+  const active = state.projects.filter(p => p.status !== 'done').sort((a,b) => {
+    // Sort by most urgent: projects with nearest deadline first
+    const aDate = a.goal_date || a.packaging_date || '9999';
+    const bDate = b.goal_date || b.packaging_date || '9999';
+    return aDate.localeCompare(bDate);
+  });
+
+  if (!active.length) {
+    container.innerHTML = `<div style="color:var(--text3);padding:32px 0;text-align:center">No active projects.</div>`;
+    return;
+  }
+
+  const today = new Date();
+  container.innerHTML = `
+    <table class="date-review-tbl">
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Status</th>
+          <th>Goal Date</th>
+          <th>Packaging Due</th>
+          <th>Gap</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${active.map(p => {
+          const goalDays = p.goal_date ? Math.ceil((new Date(p.goal_date + 'T00:00:00') - today) / 86400000) : null;
+          const pkgDays  = p.packaging_date ? Math.ceil((new Date(p.packaging_date + 'T00:00:00') - today) / 86400000) : null;
+          const goalCls  = goalDays === null ? '' : goalDays < 0 ? 'dr-overdue' : goalDays < 14 ? 'dr-soon' : '';
+          const pkgCls   = pkgDays  === null ? '' : pkgDays  < 0 ? 'dr-overdue' : pkgDays  < 7  ? 'dr-soon' : '';
+          // Gap between packaging and goal
+          const gap = (p.goal_date && p.packaging_date)
+            ? Math.ceil((new Date(p.goal_date + 'T00:00:00') - new Date(p.packaging_date + 'T00:00:00')) / 86400000)
+            : null;
+          const gapCls = gap !== null && gap < 7 ? 'dr-gap-tight' : '';
+          return `
+          <tr class="dr-row">
+            <td class="dr-name">
+              <div>${esc(p.name)}</div>
+              <div class="dr-owner">${p.owner || 'Unassigned'}</div>
+            </td>
+            <td><span class="badge ${p.status}">${p.status}</span></td>
+            <td class="${goalCls}">
+              <input type="date" class="dr-date-input" value="${p.goal_date || ''}"
+                     onchange="quickSaveDate(${p.id}, 'goal_date', this.value)">
+              ${goalDays !== null ? `<div class="dr-days ${goalCls}">${goalDays < 0 ? `${Math.abs(goalDays)}d overdue` : `${goalDays}d`}</div>` : '<div class="dr-days" style="color:var(--text3)">not set</div>'}
+            </td>
+            <td class="${pkgCls}">
+              <input type="date" class="dr-date-input" value="${p.packaging_date || ''}"
+                     onchange="quickSaveDate(${p.id}, 'packaging_date', this.value)">
+              ${pkgDays !== null ? `<div class="dr-days ${pkgCls}">${pkgDays < 0 ? `${Math.abs(pkgDays)}d overdue` : `${pkgDays}d`}</div>` : '<div class="dr-days" style="color:var(--text3)">not set</div>'}
+            </td>
+            <td class="${gapCls}" style="text-align:center">
+              ${gap !== null ? `<span class="dr-gap ${gapCls}">${gap}d buffer</span>` : '<span style="color:var(--text3);font-size:11px">—</span>'}
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
 }
 
 /* ─── INLINE STATUS CHANGE (Feature 1) ──────────────────────────────────────── */

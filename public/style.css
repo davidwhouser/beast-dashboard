@@ -1210,6 +1210,116 @@ body {
 }
 .debrief-log-all-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+/* ─── INLINE DATE INPUTS (table + kanban) ───────────────────────────────────── */
+.inline-date-input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  color: var(--text2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 2px 0;
+  outline: none;
+  cursor: pointer;
+  color-scheme: dark;
+  transition: border-color 0.15s;
+  width: 110px;
+}
+.inline-date-input:hover  { border-bottom-color: var(--border2); }
+.inline-date-input:focus  { border-bottom-color: var(--tan2); color: var(--text1); }
+.inline-date-input.overdue { color: var(--red); }
+.inline-date-input.soon    { color: var(--orange); }
+
+.kanban-date-wrap { display: inline-flex; align-items: center; gap: 2px; }
+.kanban-inline-date {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  outline: none;
+  cursor: pointer;
+  color-scheme: dark;
+  width: 88px;
+  padding: 0;
+  transition: border-color 0.15s, color 0.15s;
+}
+.kanban-inline-date:hover { border-bottom-color: var(--border2); color: var(--text2); }
+.kanban-inline-date:focus { border-bottom-color: var(--tan2); color: var(--tan2); }
+
+/* ─── DATE REVIEW TABLE ──────────────────────────────────────────────────────── */
+.date-review-tbl {
+  width: 100%;
+  border-collapse: collapse;
+}
+.date-review-tbl th {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  text-align: left;
+  padding: 0 16px 12px;
+  border-bottom: 1px solid var(--border2);
+}
+.dr-row {
+  border-bottom: 1px solid var(--border1);
+  transition: background 0.12s;
+}
+.dr-row:hover { background: var(--surface2); }
+.dr-row td { padding: 14px 16px; vertical-align: middle; }
+.dr-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text1);
+}
+.dr-owner {
+  font-size: 10px;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  margin-top: 2px;
+}
+.dr-date-input {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text1);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  padding: 5px 8px;
+  outline: none;
+  cursor: pointer;
+  color-scheme: dark;
+  display: block;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.dr-date-input:focus {
+  border-color: var(--tan2);
+  box-shadow: 0 0 0 2px rgba(193,154,107,0.15);
+}
+.dr-days {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  color: var(--text3);
+  margin-top: 4px;
+}
+.dr-overdue .dr-days { color: var(--red) !important; font-weight: 700; }
+.dr-soon    .dr-days { color: var(--orange) !important; }
+.dr-gap {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text3);
+  background: var(--surface2);
+  border: 1px solid var(--border1);
+  border-radius: 2px;
+  padding: 2px 8px;
+}
+.dr-gap-tight .dr-gap { color: var(--orange); border-color: rgba(255,147,51,0.3); background: rgba(255,147,51,0.06); }
+
 /* ─── FEATURE 1: PACKAGING COUNTDOWN ────────────────────────────────────────── */
 .pkg-countdown {
   display: flex;
