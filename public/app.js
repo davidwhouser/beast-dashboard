@@ -497,147 +497,197 @@ function downloadReportPDF() {
   const text  = document.getElementById('pr-report-box')?.innerText || '';
   const today = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
 
-  // Format the plain text into styled HTML sections
+  // Build structured HTML — group bullets under their project header
   const lines = text.split('\n');
+  const SUB_HEADERS = ['NEXT STEPS', 'ACTION ITEMS', 'NOTES'];
   let html = '';
+  let inSection = false;
+  let inSubSection = false;
+
   for (const line of lines) {
-    // Skip the redundant title line — letterhead handles it
     if (/^BEAST BROADHEADS.{0,30}UPDATE/i.test(line.trim())) continue;
     const trimmed = line.trim();
-    if (!trimmed) { html += '<div class="spacer"></div>'; continue; }
-    // All-caps section headers (project names, NEXT STEPS, etc.)
-    if (trimmed === trimmed.toUpperCase() && trimmed.length > 3 && !trimmed.startsWith('•') && !trimmed.startsWith('-')) {
-      const isSubHeader = ['NEXT STEPS', 'ACTION ITEMS', 'NOTES'].includes(trimmed);
-      html += isSubHeader
-        ? `<div class="sub-header">${trimmed}</div>`
-        : `<div class="section-header">${trimmed}</div>`;
-    } else if (trimmed.startsWith('Status:') || trimmed.startsWith('Owner:') || trimmed.startsWith('Goal:')) {
-      // Skip meta lines — keep report clean
-    } else if (trimmed.startsWith('•') || trimmed.startsWith('-')) {
-      html += `<div class="bullet">${trimmed}</div>`;
+    if (!trimmed) continue;
+
+    const isAllCaps = trimmed === trimmed.toUpperCase() && trimmed.length > 3 && !/^[•\-·]/.test(trimmed);
+    const isSubHeader = SUB_HEADERS.includes(trimmed);
+    const isMeta = /^(Status:|Owner:|Goal:)/.test(trimmed);
+    const isBullet = /^[•\-·]/.test(trimmed);
+
+    if (isMeta) continue;
+
+    if (isAllCaps && !isSubHeader) {
+      if (inSection) html += `</div></div>`;
+      if (inSubSection) { html += `</div>`; inSubSection = false; }
+      html += `<div class="section-block"><div class="section-header"><div class="section-accent"></div><div class="section-name">${trimmed}</div></div><div class="section-body">`;
+      inSection = true;
+    } else if (isSubHeader) {
+      if (inSection) { html += `</div></div>`; inSection = false; }
+      html += `<div class="sub-section-block"><div class="sub-header">${trimmed}</div>`;
+      inSubSection = true;
+    } else if (isBullet) {
+      const content = trimmed.replace(/^[•\-·]\s*/, '');
+      html += `<div class="bullet"><span class="bullet-dot">—</span><span>${content}</span></div>`;
     } else {
       html += `<div class="body-line">${trimmed}</div>`;
     }
   }
+  if (inSection)    html += `</div></div>`;
+  if (inSubSection) html += `</div>`;
 
   const win = window.open('', '_blank');
   win.document.write(`<!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>Beast Broadheads Project Update — ${today}</title>
+  <title>Beast Broadheads — Executive Project Update</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=DM+Sans:wght@400;500&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap');
     * { margin:0; padding:0; box-sizing:border-box; }
     body {
       font-family: 'DM Sans', Arial, sans-serif;
-      font-size: 11pt;
+      font-size: 10.5pt;
       color: #1a1a1a;
       background: #fff;
-      padding: 96px;
-      max-width: 900px;
-      margin: 0 auto;
     }
-    .letterhead {
+    .cover-header {
+      background: #111;
+      padding: 40px 1in 32px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 4px solid #C4A05A;
+    }
+    .cover-logo {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 34pt;
+      font-weight: 900;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      color: #fff;
+      line-height: 1;
+    }
+    .cover-sub {
+      font-size: 7.5pt;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: #C4A05A;
+      margin-top: 7px;
+      font-weight: 500;
+    }
+    .cover-date-block { text-align: right; }
+    .cover-report-type {
+      font-size: 7pt;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #666;
+      margin-bottom: 5px;
+    }
+    .cover-date {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 13pt;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #fff;
+    }
+    .body-wrap { padding: 48px 1in 80px; }
+    .section-block { margin-bottom: 40px; page-break-inside: avoid; }
+    .section-header {
       display: flex;
       align-items: center;
-      gap: 16px;
-      border-bottom: 3px solid #1a1a1a;
-      padding-bottom: 16px;
-      margin-bottom: 28px;
+      gap: 14px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #ddd;
     }
-    .letterhead-logo {
+    .section-accent {
+      width: 4px;
+      height: 30px;
+      background: #C4A05A;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    .section-name {
       font-family: 'Barlow Condensed', sans-serif;
-      font-size: 22pt;
+      font-size: 18pt;
       font-weight: 900;
-      letter-spacing: 3px;
+      letter-spacing: 2.5px;
       text-transform: uppercase;
-      color: #1a1a1a;
+      color: #111;
+      line-height: 1;
     }
-    .letterhead-sub {
-      font-size: 8pt;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      color: #888;
-      margin-top: 2px;
-    }
-    .report-date {
-      font-size: 9pt;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: #888;
-      margin-bottom: 32px;
-    }
-    .section-header {
-      font-family: 'Barlow Condensed', sans-serif;
-      font-size: 20pt;
-      font-weight: 900;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      color: #1a1a1a;
-      border-left: 5px solid #1a1a1a;
-      padding: 6px 0 6px 14px;
-      margin-top: 32px;
-      margin-bottom: 10px;
-      background: #f5f5f5;
-    }
-    .meta-line {
-      font-size: 9pt;
-      color: #666;
-      letter-spacing: 0.3px;
+    .section-body { padding-left: 18px; }
+    .bullet {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
       margin-bottom: 8px;
+      line-height: 1.7;
+      font-size: 10.5pt;
+      color: #222;
+    }
+    .bullet-dot {
+      color: #C4A05A;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .body-line {
+      font-size: 10.5pt;
+      color: #333;
+      margin-bottom: 6px;
+      line-height: 1.7;
+      padding-left: 18px;
+    }
+    .sub-section-block {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 2px solid #111;
+      page-break-inside: avoid;
     }
     .sub-header {
       font-family: 'Barlow Condensed', sans-serif;
-      font-size: 11pt;
+      font-size: 10pt;
       font-weight: 700;
-      letter-spacing: 2px;
+      letter-spacing: 3px;
       text-transform: uppercase;
-      color: #555;
-      margin-top: 24px;
-      margin-bottom: 6px;
-      border-bottom: 1px solid #e0e0e0;
-      padding-bottom: 3px;
+      color: #888;
+      margin-bottom: 14px;
     }
-    .bullet {
-      font-size: 11pt;
-      color: #1a1a1a;
-      padding-left: 16px;
-      margin-bottom: 4px;
-      line-height: 1.5;
+    .doc-footer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      padding: 10px 1in;
+      border-top: 1px solid #e8e8e8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
     }
-    .body-line {
-      font-size: 11pt;
-      color: #333;
-      margin-bottom: 4px;
-      line-height: 1.5;
-    }
-    .spacer { height: 10px; }
-    .footer {
-      margin-top: 48px;
-      padding-top: 14px;
-      border-top: 1px solid #e0e0e0;
-      font-size: 8pt;
-      color: #aaa;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
+    .footer-left { font-size: 7pt; letter-spacing: 2px; text-transform: uppercase; color: #bbb; }
+    .footer-right { font-size: 7pt; letter-spacing: 2px; text-transform: uppercase; color: #C4A05A; font-weight: 600; }
     @media print {
-      body { padding: 0; }
-      @page { margin: 1in; }
+      @page { margin: 0; size: letter; }
+      .doc-footer { position: fixed; }
     }
   </style>
 </head>
 <body>
-  <div class="letterhead">
+  <div class="cover-header">
     <div>
-      <div class="letterhead-logo">Beast Broadheads</div>
-      <div class="letterhead-sub">Bowmar Archery · Internal Project Update</div>
+      <div class="cover-logo">Beast Broadheads</div>
+      <div class="cover-sub">Bowmar Archery &nbsp;·&nbsp; Executive Project Update</div>
+    </div>
+    <div class="cover-date-block">
+      <div class="cover-report-type">Confidential</div>
+      <div class="cover-date">${today}</div>
     </div>
   </div>
-  <div class="report-date">${today}</div>
-  ${html}
-  <div class="footer">Confidential · Beast Broadheads / Bowmar Archery · Generated from Command Center</div>
+  <div class="body-wrap">${html}</div>
+  <div class="doc-footer">
+    <div class="footer-left">Confidential — Internal Use Only</div>
+    <div class="footer-right">Beast Broadheads / Bowmar Archery</div>
+  </div>
   <script>setTimeout(() => window.print(), 400);<\/script>
 </body>
 </html>`);
