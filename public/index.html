@@ -67,6 +67,10 @@
     <div class="nav-item" data-view="dates" onclick="showView('dates',this)">
       <span>📅</span> Date Review
     </div>
+    <div class="nav-item" data-view="saved-reports" onclick="showView('saved-reports',this);loadSavedReports()">
+      <span>📁</span> Saved Reports
+      <span class="nav-badge" id="badge-saved-reports" style="display:none">0</span>
+    </div>
     <div class="nav-item" data-view="report" onclick="showView('report',this);loadWeeklyReport()">
       <span>📊</span> Weekly Report
     </div>
@@ -393,6 +397,13 @@
       </div>
 
       <div id="email-list"></div>
+    </div>
+
+    <!-- ===== SAVED REPORTS ===== -->
+    <div id="view-saved-reports" class="view">
+      <div class="page-title">Saved Reports</div>
+      <div class="page-sub">All generated partner updates — click to reopen, delete when done</div>
+      <div id="saved-reports-list" style="margin-top:24px"></div>
     </div>
 
     <!-- ===== DATE REVIEW ===== -->

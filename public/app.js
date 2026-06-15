@@ -386,11 +386,105 @@ async function generatePartnerReport() {
     box.innerText = data.report;
     document.getElementById('pr-input-stage').style.display  = 'none';
     document.getElementById('pr-report-stage').style.display = '';
+
+    // Auto-save to dashboard
+    const today = new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+    await fetch('/api/partner-reports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: `Partner Update — ${today}`, content: data.report }),
+    });
+    updateSavedReportsBadge();
   } catch(e) {
     showToast(e.message, true);
     btn.disabled = false;
     btn.textContent = 'Generate Report →';
   }
+}
+
+async function updateSavedReportsBadge() {
+  try {
+    const res   = await fetch('/api/partner-reports');
+    const items = await res.json();
+    const badge = document.getElementById('badge-saved-reports');
+    if (badge) {
+      badge.textContent = items.length;
+      badge.style.display = items.length ? '' : 'none';
+    }
+  } catch(e) {}
+}
+
+async function loadSavedReports() {
+  try {
+    const res   = await fetch('/api/partner-reports');
+    const items = await res.json();
+    renderSavedReports(items);
+    const badge = document.getElementById('badge-saved-reports');
+    if (badge) { badge.textContent = items.length; badge.style.display = items.length ? '' : 'none'; }
+  } catch(e) { console.error('loadSavedReports:', e); }
+}
+
+function renderSavedReports(items) {
+  const container = document.getElementById('saved-reports-list');
+  if (!container) return;
+  if (!items.length) {
+    container.innerHTML = `<div class="log-empty"><div class="log-empty-icon">📁</div>No saved reports yet. Generate one from the Partner Report button.</div>`;
+    return;
+  }
+  container.innerHTML = items.map(r => {
+    const preview = r.content.substring(0, 160).replace(/\n/g, ' ') + '…';
+    const date    = formatDateTime(r.created_at);
+    return `
+    <div class="saved-report-card" id="saved-report-${r.id}">
+      <div class="saved-report-header">
+        <div>
+          <div class="saved-report-title">${esc(r.title)}</div>
+          <div class="saved-report-date">${date}</div>
+        </div>
+        <div class="saved-report-actions">
+          <button class="btn-secondary" style="font-size:11px;padding:5px 12px" onclick="reopenSavedReport(${r.id})">Open</button>
+          <button class="btn-secondary" style="font-size:11px;padding:5px 12px" onclick="pdfSavedReport(${r.id})">📄 PDF</button>
+          <button class="saved-report-delete" onclick="deleteSavedReport(${r.id})">×</button>
+        </div>
+      </div>
+      <div class="saved-report-preview">${esc(preview)}</div>
+    </div>`;
+  }).join('');
+}
+
+function reopenSavedReport(id) {
+  const card = document.getElementById(`saved-report-${id}`);
+  // Get content from server
+  fetch('/api/partner-reports').then(r => r.json()).then(items => {
+    const report = items.find(x => x.id === id);
+    if (!report) return;
+    // Open partner report panel with this content
+    openPartnerReport();
+    setTimeout(() => {
+      const box = document.getElementById('pr-report-box');
+      if (box) box.innerText = report.content;
+      document.getElementById('pr-input-stage').style.display  = 'none';
+      document.getElementById('pr-report-stage').style.display = '';
+    }, 50);
+  });
+}
+
+function pdfSavedReport(id) {
+  fetch('/api/partner-reports').then(r => r.json()).then(items => {
+    const report = items.find(x => x.id === id);
+    if (!report) return;
+    const box = document.getElementById('pr-report-box');
+    const prev = box?.innerText;
+    if (box) box.innerText = report.content;
+    downloadReportPDF();
+    if (box && prev !== undefined) setTimeout(() => box.innerText = prev, 100);
+  });
+}
+
+async function deleteSavedReport(id) {
+  await fetch(`/api/partner-reports/${id}`, { method: 'DELETE' });
+  await loadSavedReports();
+  showToast('Report deleted');
 }
 
 function copyPartnerReport() {

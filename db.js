@@ -113,6 +113,16 @@ try { db.exec("ALTER TABLE projects ADD COLUMN packaging_checklist TEXT DEFAULT 
 // Add assigned_to to action_items
 try { db.exec("ALTER TABLE action_items ADD COLUMN assigned_to TEXT"); } catch(e) {}
 
+// Saved partner reports
+db.exec(`
+  CREATE TABLE IF NOT EXISTS partner_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
 // Brainstorm ideas — per-project loose idea capture
 db.exec(`
   CREATE TABLE IF NOT EXISTS project_ideas (

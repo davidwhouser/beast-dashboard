@@ -554,6 +554,24 @@ Rules:
   }
 });
 
+// ─── PARTNER REPORTS (saved) ─────────────────────────────────────────────────
+
+app.get('/api/partner-reports', (req, res) => {
+  res.json(db.prepare(`SELECT * FROM partner_reports ORDER BY created_at DESC`).all());
+});
+
+app.post('/api/partner-reports', (req, res) => {
+  const { title, content } = req.body;
+  if (!content?.trim()) return res.status(400).json({ error: 'No content' });
+  const result = db.prepare(`INSERT INTO partner_reports (title, content) VALUES (?, ?)`).run(title || 'Update', content);
+  res.json(db.prepare(`SELECT * FROM partner_reports WHERE id = ?`).get(result.lastInsertRowid));
+});
+
+app.delete('/api/partner-reports/:id', (req, res) => {
+  db.prepare(`DELETE FROM partner_reports WHERE id = ?`).run(req.params.id);
+  res.json({ success: true });
+});
+
 // ─── AI BRAINSTORM PARSE ─────────────────────────────────────────────────────
 
 app.post('/api/projects/:id/brainstorm-parse', async (req, res) => {
