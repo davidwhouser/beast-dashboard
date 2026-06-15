@@ -551,6 +551,78 @@ Rules:
   }
 });
 
+// ─── WHAT DO I DO RIGHT NOW ──────────────────────────────────────────────────
+
+app.post('/api/what-now', async (req, res) => {
+  if (!Anthropic) return res.status(503).json({ error: 'ANTHROPIC_API_KEY not set' });
+
+  const { skip = [] } = req.body; // IDs of suggestions already skipped this session
+  const today = new Date().toISOString().split('T')[0];
+
+  const projects = db.prepare(`SELECT * FROM projects WHERE status != 'done' ORDER BY CASE status WHEN 'critical' THEN 1 WHEN 'urgent' THEN 2 WHEN 'upcoming' THEN 3 ELSE 4 END`).all();
+  const actions  = db.prepare(`SELECT * FROM action_items WHERE done = 0 ORDER BY priority = 'high' DESC, created_at ASC`).all();
+  const missions = db.prepare(`SELECT df.*, p.name FROM daily_focus df JOIN projects p ON df.project_id = p.id WHERE df.focus_date = ? AND df.completed = 0`).all(today);
+  const updates  = db.prepare(`SELECT project_id, MAX(created_at) as last FROM updates GROUP BY project_id`).all();
+
+  const lastMap = {};
+  for (const u of updates) lastMap[u.project_id] = u.last;
+
+  const projectLines = projects.map(p => {
+    const daysSince = lastMap[p.id] ? Math.floor((new Date() - new Date(lastMap[p.id])) / 86400000) : 999;
+    const daysToGoal = p.goal_date ? Math.ceil((new Date(p.goal_date + 'T00:00:00') - new Date()) / 86400000) : null;
+    const daysToPkg  = p.packaging_date ? Math.ceil((new Date(p.packaging_date + 'T00:00:00') - new Date()) / 86400000) : null;
+    return `- [${p.status.toUpperCase()}] ${p.name} | owner:${p.owner} | last-update:${daysSince}d${daysToGoal !== null ? ` | goal:${daysToGoal}d` : ''}${daysToPkg !== null ? ` | pkg:${daysToPkg}d` : ''}`;
+  }).join('\n');
+
+  const missionLines = missions.length
+    ? missions.map(m => `- ${m.name} (on today's mission board)`).join('\n')
+    : '- No missions set today';
+
+  const actionLines = actions.slice(0, 10).map(a =>
+    `- [${a.priority === 'high' ? 'HIGH' : 'normal'}] ${a.text}${a.project_name ? ` (re: ${a.project_name})` : ''}`
+  ).join('\n');
+
+  const prompt = `You are the chief of staff for Beast Broadheads / Bowmar Archery. The CEO needs to know the single most important thing to do RIGHT NOW.
+
+Today's mission projects:
+${missionLines}
+
+Active projects (by urgency):
+${projectLines}
+
+Open action items:
+${actionLines || 'None'}
+
+Previously skipped this session: ${skip.length ? skip.join(', ') : 'none'}
+
+Return ONLY valid JSON — ONE specific, immediately actionable task:
+{
+  "action": "<specific action — not vague, e.g. 'Call Tom Gu to confirm blade geometry is locked' not 'work on Beast Vault'>",
+  "why": "<one punchy sentence on why this is the most important thing right now>",
+  "project": "<project name or null if it's a standalone action item>",
+  "urgency": "critical" | "high" | "normal"
+}
+
+Rules:
+- Be SPECIFIC. Name people, name the exact next step, name the deliverable
+- Prioritize: overdue packaging > critical projects > today's missions > high-priority action items > stale projects with deadlines
+- Do not suggest something from the skip list
+- If everything looks fine, suggest the most impactful next move on the top mission`;
+
+  try {
+    const msg = await Anthropic.messages.create({
+      model: 'claude-haiku-4-5',
+      max_tokens: 256,
+      messages: [{ role: 'user', content: prompt }],
+    });
+    const raw = msg.content[0].text.trim().replace(/^```json\n?/,'').replace(/\n?```$/,'').trim();
+    res.json(JSON.parse(raw));
+  } catch(e) {
+    console.error('What-now error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ─── PARTNER REPORTS (saved) ─────────────────────────────────────────────────
 
 app.get('/api/partner-reports', (req, res) => {

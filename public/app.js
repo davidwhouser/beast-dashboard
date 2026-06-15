@@ -302,6 +302,70 @@ function toggleVoiceDictation() {
   voiceRecognition.start();
 }
 
+/* ─── WHAT DO I DO RIGHT NOW ────────────────────────────────────────────────── */
+let whatNowSkipped = [];
+
+async function getWhatNow(skipCurrent = false) {
+  const trigger = document.getElementById('what-now-trigger');
+  const card    = document.getElementById('what-now-card');
+  const action  = document.getElementById('what-now-action');
+  const why     = document.getElementById('what-now-why');
+  const project = document.getElementById('what-now-project');
+  const urgency = document.getElementById('what-now-urgency');
+
+  if (trigger) { trigger.disabled = true; trigger.textContent = 'Thinking…'; }
+  if (card)    card.style.display = 'none';
+
+  try {
+    const res  = await fetch('/api/what-now', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ skip: whatNowSkipped }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed');
+
+    if (action)  action.textContent  = data.action;
+    if (why)     why.textContent     = data.why;
+    if (project) project.textContent = data.project ? `↗ ${data.project}` : '';
+    if (urgency) {
+      urgency.textContent  = data.urgency?.toUpperCase() || '';
+      urgency.className    = `what-now-urgency urgency-${data.urgency || 'normal'}`;
+    }
+    if (card)    card.style.display  = '';
+    if (trigger) { trigger.style.display = 'none'; }
+
+    // Store current suggestion for skip
+    whatNowSkipped._current = data.action;
+  } catch(e) {
+    showToast(e.message, true);
+    if (trigger) { trigger.disabled = false; trigger.innerHTML = '<span class="what-now-bolt">⚡</span> What do I do right now?'; }
+  }
+}
+
+function whatNowDone() {
+  // Log it as an action item completion and get next
+  whatNowSkipped = []; // reset skip list — fresh start after completing something
+  const action = document.getElementById('what-now-action')?.textContent;
+  if (action) showToast('✓ Nice work — finding your next move');
+  resetWhatNow();
+  getWhatNow();
+}
+
+function whatNowSkip() {
+  const current = document.getElementById('what-now-action')?.textContent;
+  if (current) whatNowSkipped.push(current);
+  resetWhatNow();
+  getWhatNow();
+}
+
+function resetWhatNow() {
+  const trigger = document.getElementById('what-now-trigger');
+  const card    = document.getElementById('what-now-card');
+  if (trigger) { trigger.style.display = ''; trigger.disabled = false; trigger.innerHTML = '<span class="what-now-bolt">⚡</span> What do I do right now?'; }
+  if (card)    card.style.display = 'none';
+}
+
 /* ─── PARTNER REPORT ────────────────────────────────────────────────────────── */
 let prMicRec = null;
 let prMicOn  = false;

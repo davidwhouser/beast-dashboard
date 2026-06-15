@@ -1472,6 +1472,142 @@ body {
 }
 .dr-gap-tight .dr-gap { color: var(--orange); border-color: rgba(255,147,51,0.3); background: rgba(255,147,51,0.06); }
 
+/* ─── WHAT DO I DO RIGHT NOW ────────────────────────────────────────────────── */
+#what-now-section {
+  margin-bottom: 28px;
+}
+
+.what-now-trigger {
+  width: 100%;
+  background: linear-gradient(135deg, rgba(255,107,0,0.12), rgba(255,107,0,0.06));
+  border: 1px solid rgba(255,107,0,0.35);
+  border-radius: 6px;
+  color: var(--flo);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 18px 24px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.what-now-trigger:hover {
+  background: linear-gradient(135deg, rgba(255,107,0,0.2), rgba(255,107,0,0.1));
+  border-color: var(--flo);
+  box-shadow: 0 0 32px rgba(255,107,0,0.2);
+  transform: translateY(-1px);
+}
+.what-now-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+.what-now-bolt {
+  font-size: 22px;
+  animation: bolt-pulse 2s infinite;
+}
+@keyframes bolt-pulse {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.what-now-card {
+  background: var(--surface);
+  border: 1px solid rgba(255,107,0,0.3);
+  border-left: 5px solid var(--flo);
+  border-radius: 6px;
+  padding: 24px 28px;
+  box-shadow: 0 4px 32px rgba(255,107,0,0.1);
+  animation: fadeIn 0.2s ease;
+}
+.what-now-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.what-now-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--flo);
+  opacity: 0.8;
+}
+.what-now-urgency {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 2px;
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+.urgency-critical { color: var(--red);    background: rgba(232,68,68,0.1);    border: 1px solid rgba(232,68,68,0.25); }
+.urgency-high     { color: var(--orange); background: rgba(255,147,51,0.1);   border: 1px solid rgba(255,147,51,0.25); }
+.urgency-normal   { color: var(--tan2);   background: rgba(193,154,107,0.1);  border: 1px solid rgba(193,154,107,0.2); }
+
+.what-now-action {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--text1);
+  line-height: 1.2;
+  margin-bottom: 10px;
+}
+.what-now-why {
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.5;
+  font-style: italic;
+  margin-bottom: 12px;
+}
+.what-now-project {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--tan2);
+  margin-bottom: 20px;
+  cursor: pointer;
+}
+.what-now-btns {
+  display: flex;
+  gap: 10px;
+}
+.what-now-done {
+  flex: 1;
+  background: var(--flo);
+  border: none;
+  border-radius: 4px;
+  color: #fff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 12px 20px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.what-now-done:hover { background: #e05800; box-shadow: 0 4px 16px rgba(255,107,0,0.4); }
+.what-now-skip {
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.what-now-skip:hover { border-color: var(--text3); color: var(--text2); }
+
 /* ─── FEATURE 1: PACKAGING COUNTDOWN ────────────────────────────────────────── */
 .pkg-countdown {
   display: flex;
