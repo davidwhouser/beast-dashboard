@@ -501,6 +501,8 @@ function downloadReportPDF() {
   const lines = text.split('\n');
   let html = '';
   for (const line of lines) {
+    // Skip the redundant title line — letterhead handles it
+    if (/^BEAST BROADHEADS.{0,30}UPDATE/i.test(line.trim())) continue;
     const trimmed = line.trim();
     if (!trimmed) { html += '<div class="spacer"></div>'; continue; }
     // All-caps section headers (project names, NEXT STEPS, etc.)

@@ -521,9 +521,6 @@ The user has voice-dictated the following rapid-fire update:
 
 Write a clean, professional partner update report. Format it exactly like this:
 
-BEAST BROADHEADS — PROJECT UPDATE
-${today}
-
 [For each project mentioned, create a section:]
 PROJECT NAME
 [1-3 bullet points of what was said about this project, written clearly and professionally]
