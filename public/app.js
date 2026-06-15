@@ -505,7 +505,10 @@ function downloadReportPDF() {
     if (!trimmed) { html += '<div class="spacer"></div>'; continue; }
     // All-caps section headers (project names, NEXT STEPS, etc.)
     if (trimmed === trimmed.toUpperCase() && trimmed.length > 3 && !trimmed.startsWith('•') && !trimmed.startsWith('-')) {
-      html += `<div class="section-header">${trimmed}</div>`;
+      const isSubHeader = ['NEXT STEPS', 'ACTION ITEMS', 'NOTES'].includes(trimmed);
+      html += isSubHeader
+        ? `<div class="sub-header">${trimmed}</div>`
+        : `<div class="section-header">${trimmed}</div>`;
     } else if (trimmed.startsWith('Status:') || trimmed.startsWith('Owner:') || trimmed.startsWith('Goal:')) {
       // Skip meta lines — keep report clean
     } else if (trimmed.startsWith('•') || trimmed.startsWith('-')) {
@@ -581,6 +584,18 @@ function downloadReportPDF() {
       color: #666;
       letter-spacing: 0.3px;
       margin-bottom: 8px;
+    }
+    .sub-header {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 11pt;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #555;
+      margin-top: 24px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid #e0e0e0;
+      padding-bottom: 3px;
     }
     .bullet {
       font-size: 11pt;
