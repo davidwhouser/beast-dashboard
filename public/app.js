@@ -429,6 +429,8 @@ function togglePRMic() {
   prMicRec.start();
 }
 
+let _lastReportStructured = null; // store structured data for PDF
+
 async function generatePartnerReport() {
   const text = document.getElementById('pr-text')?.value?.trim();
   if (!text) { showToast('Dictate or type your updates first', true); return; }
@@ -445,6 +447,8 @@ async function generatePartnerReport() {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed');
+
+    _lastReportStructured = data.structured || null;
 
     const box = document.getElementById('pr-report-box');
     box.innerText = data.report;
@@ -557,9 +561,30 @@ function copyPartnerReport() {
   navigator.clipboard.writeText(text).then(() => showToast('✓ Copied to clipboard'));
 }
 
-function downloadReportPDF() {
-  const text  = document.getElementById('pr-report-box')?.innerText || '';
+function downloadReportPDF(structuredOverride) {
   const today = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+  const structured = structuredOverride || _lastReportStructured;
+
+  // If we have structured data, build clean HTML directly — no parsing
+  if (structured?.projects?.length) {
+    const projectsHTML = structured.projects.map(p => `
+      <div class="project">
+        <div class="project-name">${p.name}</div>
+        <div class="project-body">${p.body}</div>
+        ${p.nextSteps?.length ? `
+        <div class="next-label">Next Steps</div>
+        ${p.nextSteps.map(s => `<div class="bullet"><span class="dash">&mdash;</span><span>${s}</span></div>`).join('')}
+        ` : ''}
+      </div>`).join('');
+
+    const win = window.open('', '_blank');
+    win.document.write(buildReportHTML(today, projectsHTML));
+    win.document.close();
+    return;
+  }
+
+  // Fallback: parse plain text (for saved reports without structured data)
+  const text  = document.getElementById('pr-report-box')?.innerText || '';
 
   // Build structured HTML — group bullets under their project header
   const lines = text.split('\n');
@@ -767,6 +792,51 @@ function downloadReportPDF() {
 </body>
 </html>`);
   win.document.close();
+}
+
+function buildReportHTML(today, bodyHTML) {
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Beast Broadheads — Executive Project Update</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=DM+Sans:wght@400;500&display=swap');
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',Arial,sans-serif; font-size:11pt; color:#1a1a1a; background:#fff; }
+.header { background:#111; padding:36px 72px 28px; display:flex; justify-content:space-between; align-items:flex-end; border-bottom:4px solid #C4A05A; }
+.logo { font-family:'Barlow Condensed',sans-serif; font-size:32pt; font-weight:900; letter-spacing:5px; color:#fff; text-transform:uppercase; }
+.sub  { font-size:8pt; letter-spacing:4px; text-transform:uppercase; color:#C4A05A; margin-top:6px; }
+.date-block { text-align:right; }
+.conf { font-size:7pt; letter-spacing:3px; text-transform:uppercase; color:#555; margin-bottom:4px; }
+.date { font-family:'Barlow Condensed',sans-serif; font-size:13pt; font-weight:700; letter-spacing:2px; color:#fff; }
+.content { padding:40px 72px 72px; }
+.project { margin-bottom:32px; padding-bottom:32px; border-bottom:1px solid #eee; page-break-inside:avoid; break-inside:avoid; }
+.project:last-child { border-bottom:none; }
+.project-name { font-family:'Barlow Condensed',sans-serif; font-size:17pt; font-weight:900; letter-spacing:2px; text-transform:uppercase; color:#111; border-left:4px solid #C4A05A; padding-left:12px; margin-bottom:10px; }
+.project-body { font-size:11pt; line-height:1.7; color:#222; margin-bottom:14px; padding-left:16px; }
+.next-label { font-family:'Barlow Condensed',sans-serif; font-size:9pt; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:#999; margin-bottom:6px; padding-left:16px; }
+.bullet { display:flex; gap:10px; font-size:11pt; line-height:1.6; color:#333; margin-bottom:4px; padding-left:16px; }
+.dash { color:#C4A05A; font-weight:700; flex-shrink:0; }
+.footer { position:fixed; bottom:0; left:0; right:0; border-top:1px solid #ddd; padding:8px 72px; display:flex; justify-content:space-between; background:#fff; font-size:7pt; letter-spacing:2px; text-transform:uppercase; }
+.footer-l { color:#bbb; }
+.footer-r { color:#C4A05A; font-weight:600; }
+@media print {
+  @page { margin:0.85in; size:letter; }
+  .header,.footer { padding-left:0; padding-right:0; }
+  .content { padding-left:0; padding-right:0; }
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <div><div class="logo">Beast Broadheads</div><div class="sub">Bowmar Archery &nbsp;·&nbsp; Executive Project Update</div></div>
+  <div class="date-block"><div class="conf">Confidential</div><div class="date">${today}</div></div>
+</div>
+<div class="content">${bodyHTML}</div>
+<div class="footer"><span class="footer-l">Confidential — Internal Use Only</span><span class="footer-r">Beast Broadheads / Bowmar Archery</span></div>
+<script>setTimeout(() => window.print(), 500);<\/script>
+</body></html>`;
 }
 
 function emailPartnerReport() {

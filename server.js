@@ -519,27 +519,27 @@ ${projectList}
 The user has voice-dictated the following rapid-fire update:
 "${text}"
 
-Write a clean, professional partner update report. Format it exactly like this — nothing else, no extra headers, no separators, no dashes:
-
-PROJECT NAME
-• bullet point about this project
-• another bullet point
-
-PROJECT NAME
-• bullet point
-
-NEXT STEPS
-• action item
-• action item
+Return ONLY valid JSON — no explanation, no markdown:
+{
+  "projects": [
+    {
+      "name": "Project Name Here",
+      "body": "1-3 sentence status update written clearly and professionally.",
+      "nextSteps": [
+        "Specific action item",
+        "Another action item"
+      ]
+    }
+  ]
+}
 
 Rules:
-- Start directly with the first project name — no title, no date, no company header
-- Only include projects actually mentioned
-- Bullets start with • only — no dashes, no "—", no "--", no separators between sections
-- No lines with just "--" or "—" or "---"
-- Keep bullets punchy and factual
-- Professional tone, not corporate-speak
-- Return plain text only, no markdown`;
+- Only include projects actually mentioned in the update
+- Match project names to the active projects list above
+- Keep body punchy and factual, past or present tense
+- nextSteps are specific and actionable
+- No more than 3 next steps per project
+- Professional tone, not corporate-speak`;
 
   try {
     const msg = await Anthropic.messages.create({
@@ -547,7 +547,13 @@ Rules:
       max_tokens: 1500,
       messages: [{ role: 'user', content: prompt }],
     });
-    res.json({ report: msg.content[0].text.trim() });
+    const raw = msg.content[0].text.trim().replace(/^```json\n?/,'').replace(/\n?```$/,'').trim();
+    const parsed = JSON.parse(raw);
+    // Also build plain text version for display/copy/email
+    const plainText = parsed.projects.map(p =>
+      `${p.name.toUpperCase()}\n${p.body}${p.nextSteps?.length ? '\n\nNEXT STEPS\n' + p.nextSteps.map(s => `• ${s}`).join('\n') : ''}`
+    ).join('\n\n---\n\n');
+    res.json({ report: plainText, structured: parsed });
   } catch(e) {
     console.error('Partner report error:', e);
     res.status(500).json({ error: e.message });
