@@ -519,24 +519,27 @@ ${projectList}
 The user has voice-dictated the following rapid-fire update:
 "${text}"
 
-Write a clean, professional partner update report. Format it exactly like this:
+Write a clean, professional partner update report. Format it exactly like this — nothing else, no extra headers, no separators, no dashes:
 
-[For each project mentioned, create a section:]
 PROJECT NAME
-[1-3 bullet points of what was said about this project, written clearly and professionally]
+• bullet point about this project
+• another bullet point
 
-[If any action items or next steps were mentioned:]
+PROJECT NAME
+• bullet point
+
 NEXT STEPS
-• [action item]
-• [action item]
+• action item
+• action item
 
 Rules:
-- Only include projects that were actually mentioned in the update
-- Keep bullets punchy and factual — no fluff
-- Use the project names from the active projects list when matching
-- Professional tone but not corporate-speak
-- If dates were mentioned, include them
-- Return plain text only, no markdown formatting like ** or ##`;
+- Start directly with the first project name — no title, no date, no company header
+- Only include projects actually mentioned
+- Bullets start with • only — no dashes, no "—", no "--", no separators between sections
+- No lines with just "--" or "—" or "---"
+- Keep bullets punchy and factual
+- Professional tone, not corporate-speak
+- Return plain text only, no markdown`;
 
   try {
     const msg = await Anthropic.messages.create({

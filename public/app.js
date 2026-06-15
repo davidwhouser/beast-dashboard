@@ -564,33 +564,41 @@ function downloadReportPDF() {
   // Build structured HTML — group bullets under their project header
   const lines = text.split('\n');
   const SUB_HEADERS = ['NEXT STEPS', 'ACTION ITEMS', 'NOTES'];
+  // Lines to skip entirely
+  const JUNK = /^(BEAST BROADHEADS|BOWMAR ARCHERY|PROJECT UPDATE|CONFIDENTIAL|—\s*--|---+|\s*--\s*$)/i;
   let html = '';
   let inSection = false;
   let inSubSection = false;
+  let sectionCount = 0;
 
   for (const line of lines) {
-    if (/^BEAST BROADHEADS.{0,30}UPDATE/i.test(line.trim())) continue;
     const trimmed = line.trim();
     if (!trimmed) continue;
+    if (JUNK.test(trimmed)) continue;
+    // Skip bare date lines at the top
+    if (/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s/i.test(trimmed) && sectionCount === 0) continue;
 
-    const isAllCaps = trimmed === trimmed.toUpperCase() && trimmed.length > 3 && !/^[•\-·]/.test(trimmed);
+    const isAllCaps = trimmed === trimmed.toUpperCase() && trimmed.length > 3 && !/^[•\-·—]/.test(trimmed) && !/^\d/.test(trimmed);
     const isSubHeader = SUB_HEADERS.includes(trimmed);
     const isMeta = /^(Status:|Owner:|Goal:)/.test(trimmed);
-    const isBullet = /^[•\-·]/.test(trimmed);
+    const isBullet = /^[•\-·—]\s+\S/.test(trimmed);
+    const isJunkSep = /^[—\-]+$/.test(trimmed) || trimmed === '--';
 
-    if (isMeta) continue;
+    if (isMeta || isJunkSep) continue;
 
     if (isAllCaps && !isSubHeader) {
-      if (inSection) html += `</div></div>`;
+      if (inSection)    html += `</div></div>`;
       if (inSubSection) { html += `</div>`; inSubSection = false; }
-      html += `<div class="section-block"><div class="section-header"><div class="section-accent"></div><div class="section-name">${trimmed}</div></div><div class="section-body">`;
+      const breakClass = sectionCount > 0 ? ' section-break' : '';
+      html += `<div class="section-block${breakClass}"><div class="section-header"><div class="section-accent"></div><div class="section-name">${trimmed}</div></div><div class="section-body">`;
       inSection = true;
+      sectionCount++;
     } else if (isSubHeader) {
-      if (inSection) { html += `</div></div>`; inSection = false; }
+      if (inSection)    { html += `</div></div>`; inSection = false; }
       html += `<div class="sub-section-block"><div class="sub-header">${trimmed}</div>`;
       inSubSection = true;
     } else if (isBullet) {
-      const content = trimmed.replace(/^[•\-·]\s*/, '');
+      const content = trimmed.replace(/^[•\-·—]\s*/, '');
       html += `<div class="bullet"><span class="bullet-dot">—</span><span>${content}</span></div>`;
     } else {
       html += `<div class="body-line">${trimmed}</div>`;
@@ -656,6 +664,7 @@ function downloadReportPDF() {
     }
     .body-wrap { padding: 48px 1in 80px; }
     .section-block { margin-bottom: 40px; page-break-inside: avoid; break-inside: avoid; }
+    .section-break { page-break-before: always; break-before: page; }
     .sub-section-block { page-break-inside: avoid; break-inside: avoid; }
     .section-header {
       display: flex;
