@@ -442,6 +442,62 @@ Rules:
   }
 });
 
+// ─── MORNING BRIEF ───────────────────────────────────────────────────────────
+
+app.post('/api/morning-brief', async (req, res) => {
+  if (!Anthropic) return res.status(503).json({ error: 'ANTHROPIC_API_KEY not set' });
+
+  const today = new Date().toISOString().split('T')[0];
+  const projects = db.prepare(`SELECT * FROM projects WHERE status != 'done' ORDER BY status`).all();
+  const updates  = db.prepare(`SELECT project_id, MAX(created_at) as last_update FROM updates GROUP BY project_id`).all();
+  const actions  = db.prepare(`SELECT COUNT(*) as c FROM action_items WHERE done = 0`).get();
+  const highActions = db.prepare(`SELECT COUNT(*) as c FROM action_items WHERE done = 0 AND priority = 'high'`).get();
+
+  const lastUpdateMap = {};
+  for (const u of updates) lastUpdateMap[u.project_id] = u.last_update;
+
+  const projectLines = projects.map(p => {
+    const lastUp  = lastUpdateMap[p.id];
+    const daysSince = lastUp ? Math.floor((new Date() - new Date(lastUp)) / 86400000) : 999;
+    const daysToGoal = p.goal_date ? Math.ceil((new Date(p.goal_date + 'T00:00:00') - new Date()) / 86400000) : null;
+    const daysToPkg  = p.packaging_date ? Math.ceil((new Date(p.packaging_date + 'T00:00:00') - new Date()) / 86400000) : null;
+    return `- ${p.name} [${p.status}] last-update:${daysSince}d-ago${daysToGoal !== null ? ` goal:${daysToGoal}d` : ''}${daysToPkg !== null ? ` packaging:${daysToPkg}d` : ''}`;
+  }).join('\n');
+
+  const prompt = `You are the chief of staff for Beast Broadheads / Bowmar Archery. Today is ${today}.
+
+Active projects:
+${projectLines}
+
+Open action items: ${actions.c} total, ${highActions.c} high priority.
+
+Write a punchy morning brief. Return ONLY valid JSON:
+{
+  "alerts": ["<specific urgent thing>"],
+  "priorities": ["<specific thing to do today>", "<second>", "<third>"],
+  "stat": "<one-line summary e.g. '9 active projects · 2 packaging deadlines this week'>"
+}
+
+Rules:
+- Max 3 alerts. Only real urgency: packaging < 7 days, goal overdue, project stale > 10 days with upcoming deadline
+- Exactly 3 priorities — specific and actionable, use real project names
+- If nothing urgent, alerts = []
+- Keep everything short and direct`;
+
+  try {
+    const msg = await Anthropic.messages.create({
+      model: 'claude-haiku-4-5',
+      max_tokens: 512,
+      messages: [{ role: 'user', content: prompt }],
+    });
+    const raw = msg.content[0].text.trim().replace(/^```json\n?/,'').replace(/\n?```$/,'').trim();
+    res.json(JSON.parse(raw));
+  } catch(e) {
+    console.error('Morning brief error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ─── AI BRAINSTORM PARSE ─────────────────────────────────────────────────────
 
 app.post('/api/projects/:id/brainstorm-parse', async (req, res) => {

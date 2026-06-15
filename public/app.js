@@ -35,8 +35,10 @@ async function init() {
   updateDateDisplay();
   setInterval(updateDateDisplay, 60000);
   await loadAll();
-  // Load Daily Mission on startup since it's the home screen
   await loadDailyFocus();
+  await loadActionItems();
+  initMorningBrief();
+  checkMondayKickoff();
   setInterval(loadAll, 60000);
 }
 
@@ -867,6 +869,7 @@ async function deleteMissionTask(focusId, taskId) {
 /* ─── RENDER ALL ─────────────────────────────────────────────────────────────── */
 function renderAll() {
   updateNavBadges();
+  updatePkgCountdown();
   renderStats();
   renderActions();
   renderHotTable();
@@ -881,6 +884,214 @@ function renderAll() {
   renderActivityLog();
   renderTeam();
   renderEmailList();
+}
+
+/* ─── FEATURE 1: PACKAGING COUNTDOWN ────────────────────────────────────────── */
+function updatePkgCountdown() {
+  const el = document.getElementById('pkg-countdown');
+  if (!el) return;
+  const upcoming = state.projects
+    .filter(p => p.packaging_date && p.status !== 'done')
+    .map(p => ({ name: p.name, days: Math.ceil((new Date(p.packaging_date + 'T00:00:00') - new Date()) / 86400000) }))
+    .filter(p => p.days >= 0)
+    .sort((a, b) => a.days - b.days);
+  if (!upcoming.length) { el.style.display = 'none'; return; }
+  const next = upcoming[0];
+  const cls  = next.days <= 3 ? 'pkg-critical' : next.days <= 7 ? 'pkg-urgent' : '';
+  el.style.display = '';
+  el.className = `pkg-countdown ${cls}`;
+  el.innerHTML = `<span class="pkg-countdown-icon">📦</span><span class="pkg-countdown-name">${esc(next.name)}</span><span class="pkg-countdown-days">${next.days}d</span>`;
+}
+
+/* ─── FEATURE 2: STALE PROJECT DETECTION ────────────────────────────────────── */
+function buildStaleMap() {
+  const map = {};
+  for (const u of state.updates) {
+    const id = Number(u.project_id);
+    if (!map[id] || u.created_at > map[id]) map[id] = u.created_at;
+  }
+  return map;
+}
+
+function isStale(projectId, staleMap) {
+  const last = staleMap[Number(projectId)];
+  if (!last) return true; // never updated
+  return Math.floor((new Date() - new Date(last)) / 86400000) >= 7;
+}
+
+/* ─── FEATURE 3: GLOBAL FLOATING MIC ────────────────────────────────────────── */
+let globalMicRec  = null;
+let globalMicOn   = false;
+
+function toggleGlobalMic() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) { showToast('Voice not supported — use Chrome or Edge', true); return; }
+  if (globalMicOn) { globalMicRec?.stop(); return; }
+
+  globalMicRec = new SpeechRec();
+  globalMicRec.continuous = true;
+  globalMicRec.interimResults = true;
+  globalMicRec.lang = 'en-US';
+
+  const fab = document.getElementById('global-mic-fab');
+  let finalText = '';
+
+  globalMicRec.onstart = () => {
+    globalMicOn = true;
+    if (fab) { fab.classList.add('mic-active'); fab.textContent = '🔴'; }
+    showToast('Listening… speak your action item');
+  };
+  globalMicRec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
+      else interim = e.results[i][0].transcript;
+    }
+  };
+  globalMicRec.onend = async () => {
+    globalMicOn = false;
+    if (fab) { fab.classList.remove('mic-active'); fab.textContent = '🎤'; }
+    const text = finalText.trim();
+    if (!text) return;
+    try {
+      await fetch('/api/action-items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, priority: 'normal' }),
+      });
+      showToast(`📌 Captured: "${text.substring(0,50)}${text.length>50?'…':''}"`);
+      await loadActionItems();
+    } catch(e) { showToast('Failed to save', true); }
+  };
+  globalMicRec.onerror = (e) => {
+    globalMicOn = false;
+    if (fab) { fab.classList.remove('mic-active'); fab.textContent = '🎤'; }
+    if (e.error !== 'aborted') showToast('Mic error: ' + e.error, true);
+  };
+  globalMicRec.start();
+}
+
+/* ─── FEATURE 4: MONDAY KICKOFF ─────────────────────────────────────────────── */
+function checkMondayKickoff() {
+  const el = document.getElementById('monday-kickoff');
+  if (!el) return;
+  const isMonday = new Date().getDay() === 1;
+  if (!isMonday) return;
+  const key = `kickoff-dismissed-${new Date().toISOString().split('T')[0]}`;
+  if (localStorage.getItem(key)) return;
+
+  const p = state.projects;
+  const today = new Date();
+
+  const shippedLastWeek = p.filter(x => {
+    if (!x.completed_date) return false;
+    return Math.floor((today - new Date(x.completed_date)) / 86400000) <= 7;
+  });
+  const overdue = p.filter(x => {
+    if (!x.goal_date || x.status === 'done') return false;
+    return new Date(x.goal_date + 'T00:00:00') < today;
+  });
+  const pkgThisWeek = p.filter(x => {
+    if (!x.packaging_date || x.status === 'done') return false;
+    const d = Math.ceil((new Date(x.packaging_date + 'T00:00:00') - today) / 86400000);
+    return d >= 0 && d <= 14;
+  }).sort((a,b) => new Date(a.packaging_date) - new Date(b.packaging_date));
+
+  const body = document.getElementById('monday-kickoff-body');
+  body.innerHTML = `
+    <div class="kickoff-grid">
+      ${shippedLastWeek.length ? `
+      <div class="kickoff-section kickoff-wins">
+        <div class="kickoff-section-label">✅ Shipped last week</div>
+        ${shippedLastWeek.map(x => `<div class="kickoff-item">${esc(x.name)}</div>`).join('')}
+      </div>` : ''}
+      ${overdue.length ? `
+      <div class="kickoff-section kickoff-overdue">
+        <div class="kickoff-section-label">⚠️ Overdue</div>
+        ${overdue.map(x => `<div class="kickoff-item">${esc(x.name)}</div>`).join('')}
+      </div>` : ''}
+      ${pkgThisWeek.length ? `
+      <div class="kickoff-section kickoff-pkg">
+        <div class="kickoff-section-label">📦 Packaging next 14 days</div>
+        ${pkgThisWeek.map(x => {
+          const d = Math.ceil((new Date(x.packaging_date + 'T00:00:00') - today) / 86400000);
+          return `<div class="kickoff-item">${esc(x.name)} <span class="kickoff-days ${d<=7?'urgent':''}">${d}d</span></div>`;
+        }).join('')}
+      </div>` : ''}
+      ${!shippedLastWeek.length && !overdue.length && !pkgThisWeek.length ? `<div style="color:var(--text3);font-size:13px">Clean slate — set your week.</div>` : ''}
+    </div>`;
+  el.style.display = '';
+}
+
+function dismissKickoff() {
+  const key = `kickoff-dismissed-${new Date().toISOString().split('T')[0]}`;
+  localStorage.setItem(key, '1');
+  const el = document.getElementById('monday-kickoff');
+  if (el) el.style.display = 'none';
+}
+
+/* ─── FEATURE 5: MORNING BRIEF ──────────────────────────────────────────────── */
+async function generateMorningBrief(force = false) {
+  const briefEl  = document.getElementById('morning-brief');
+  const bodyEl   = document.getElementById('morning-brief-body');
+  const btnEl    = document.getElementById('btn-morning-brief');
+  const todayKey = `morning-brief-${new Date().toISOString().split('T')[0]}`;
+
+  // Use cached version unless forced refresh
+  if (!force) {
+    const cached = localStorage.getItem(todayKey);
+    if (cached) { renderMorningBrief(JSON.parse(cached)); return; }
+  }
+
+  if (briefEl) briefEl.style.display = '';
+  if (btnEl)   btnEl.style.display   = 'none';
+  if (bodyEl)  bodyEl.innerHTML = `<div class="brief-loading">Generating brief<span class="brief-dots">...</span></div>`;
+
+  try {
+    const res  = await fetch('/api/morning-brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    localStorage.setItem(todayKey, JSON.stringify(data));
+    renderMorningBrief(data);
+  } catch(e) {
+    if (bodyEl) bodyEl.innerHTML = `<div style="color:var(--text3);font-size:12px">Brief unavailable — ${e.message}</div>`;
+  }
+}
+
+function renderMorningBrief(data) {
+  const briefEl = document.getElementById('morning-brief');
+  const bodyEl  = document.getElementById('morning-brief-body');
+  const btnEl   = document.getElementById('btn-morning-brief');
+  if (!briefEl || !bodyEl) return;
+  briefEl.style.display = '';
+  if (btnEl) btnEl.style.display = 'none';
+
+  bodyEl.innerHTML = `
+    ${data.alerts?.length ? `
+    <div class="brief-alerts">
+      ${data.alerts.map(a => `<div class="brief-alert">⚡ ${esc(a)}</div>`).join('')}
+    </div>` : ''}
+    <div class="brief-priorities">
+      <div class="brief-section-label">Top 3 today</div>
+      ${(data.priorities || []).map((p, i) => `
+        <div class="brief-priority">
+          <span class="brief-num">${i+1}</span>
+          <span>${esc(p)}</span>
+        </div>`).join('')}
+    </div>
+    ${data.stat ? `<div class="brief-stat">${esc(data.stat)}</div>` : ''}
+  `;
+}
+
+function initMorningBrief() {
+  const todayKey = `morning-brief-${new Date().toISOString().split('T')[0]}`;
+  const cached   = localStorage.getItem(todayKey);
+  const btnEl    = document.getElementById('btn-morning-brief');
+  if (cached) {
+    renderMorningBrief(JSON.parse(cached));
+  } else if (btnEl) {
+    btnEl.style.display = '';
+  }
 }
 
 /* ─── DATE DISPLAY ───────────────────────────────────────────────────────────── */
@@ -1287,14 +1498,16 @@ function renderKanban() {
         ${cards.map(p => {
           const safeName  = esc(p.name).replace(/'/g,"&#39;");
           const taskPct   = taskPercent(p.tasks);
+          const staleMap  = buildStaleMap();
+          const stale     = isStale(p.id, staleMap);
           const latestLog = state.updates.find(u =>
             (u.project_id != null && Number(u.project_id) === Number(p.id)) ||
             (u.project_name && u.project_name.trim().toLowerCase() === p.name.trim().toLowerCase())
           );
           const logSnip   = latestLog?.note ? latestLog.note.substring(0, 72) + (latestLog.note.length > 72 ? '…' : '') : null;
           return `
-          <div class="kanban-card" onclick="openEditProjectModal(${p.id})">
-            <div class="kanban-card-name">${esc(p.name)}</div>
+          <div class="kanban-card ${stale ? 'kanban-card-stale' : ''}" onclick="openEditProjectModal(${p.id})">
+            <div class="kanban-card-name">${esc(p.name)}${stale ? '<span class="stale-badge" title="No update in 7+ days">stale</span>' : ''}</div>
             ${logSnip
               ? `<div class="kanban-card-meta kanban-latest-log">${esc(logSnip)}</div>`
               : `<div class="kanban-card-meta kanban-no-log">No progress logged yet</div>`}

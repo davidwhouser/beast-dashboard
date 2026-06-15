@@ -21,6 +21,7 @@
   <div class="header-right">
     <div class="live-indicator"><div class="live-dot"></div>Live</div>
     <div class="date-display" id="dateDisplay"></div>
+    <div class="pkg-countdown" id="pkg-countdown" style="display:none" onclick="showView('packaging',document.querySelector('[data-view=packaging]'))"></div>
     <button class="btn-debrief" onclick="openDebrief()">⚡ Quick Debrief</button>
     <button class="btn-new-project" onclick="openNewProjectModal()">+ New Project</button>
   </div>
@@ -144,7 +145,26 @@
     </div>
 
     <!-- ===== DAILY MISSION ===== -->
-    <div id="view-mission" class="view">
+    <div id="view-mission" class="view active">
+      <!-- Monday Kickoff Banner -->
+      <div class="monday-kickoff" id="monday-kickoff" style="display:none">
+        <div class="monday-kickoff-header">
+          <div class="monday-kickoff-title">📅 Week Kickoff</div>
+          <button class="monday-dismiss" onclick="dismissKickoff()">Dismiss ×</button>
+        </div>
+        <div id="monday-kickoff-body"></div>
+      </div>
+
+      <!-- Morning Brief -->
+      <div class="morning-brief" id="morning-brief" style="display:none">
+        <div class="morning-brief-header">
+          <div class="morning-brief-eyebrow">☀️ Morning Brief</div>
+          <button class="morning-brief-refresh" onclick="generateMorningBrief(true)" title="Regenerate">↻</button>
+        </div>
+        <div id="morning-brief-body"></div>
+      </div>
+      <button class="btn-morning-brief" id="btn-morning-brief" onclick="generateMorningBrief(false)" style="display:none">☀️ Generate Morning Brief</button>
+
       <div class="mission-header">
         <div>
           <div class="page-title">Daily Mission</div>
@@ -658,6 +678,9 @@
 
   </div>
 </div>
+
+<!-- GLOBAL MIC — always visible, captures to Action Items -->
+<button class="global-mic-fab" id="global-mic-fab" onclick="toggleGlobalMic()" title="Quick capture to Action Items">🎤</button>
 
 <!-- TOAST -->
 <div class="toast" id="toast" style="display:none"></div>

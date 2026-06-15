@@ -1210,6 +1210,265 @@ body {
 }
 .debrief-log-all-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+/* ─── FEATURE 1: PACKAGING COUNTDOWN ────────────────────────────────────────── */
+.pkg-countdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(193,154,107,0.1);
+  border: 1px solid rgba(193,154,107,0.25);
+  border-radius: 3px;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.pkg-countdown:hover { background: rgba(193,154,107,0.18); border-color: var(--tan2); }
+.pkg-countdown-icon { font-size: 12px; }
+.pkg-countdown-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--tan2);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pkg-countdown-days {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--tan);
+  background: rgba(193,154,107,0.15);
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+.pkg-countdown.pkg-urgent .pkg-countdown-days { color: var(--orange); background: rgba(255,147,51,0.12); }
+.pkg-countdown.pkg-urgent { border-color: rgba(255,147,51,0.3); background: rgba(255,147,51,0.07); }
+.pkg-countdown.pkg-critical .pkg-countdown-days { color: var(--red); background: rgba(232,68,68,0.12); }
+.pkg-countdown.pkg-critical { border-color: rgba(232,68,68,0.35); background: rgba(232,68,68,0.07); animation: pulse 2s infinite; }
+
+/* ─── FEATURE 2: STALE DETECTION ────────────────────────────────────────────── */
+.kanban-card-stale { border-left: 3px solid rgba(120,120,120,0.3) !important; }
+.stale-badge {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 7px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text3);
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  border-radius: 2px;
+  padding: 1px 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+  opacity: 0.7;
+}
+
+/* ─── FEATURE 3: GLOBAL FLOATING MIC ────────────────────────────────────────── */
+.global-mic-fab {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  font-size: 20px;
+  cursor: pointer;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  transition: all 0.2s;
+}
+.global-mic-fab:hover {
+  background: var(--surface3);
+  border-color: var(--tan2);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.5), 0 0 20px rgba(193,154,107,0.15);
+  transform: scale(1.05);
+}
+.global-mic-fab.mic-active {
+  background: rgba(232,68,68,0.15);
+  border-color: var(--red);
+  animation: mic-pulse 1s infinite;
+  color: var(--red);
+}
+@keyframes mic-pulse {
+  0%, 100% { box-shadow: 0 4px 20px rgba(232,68,68,0.3); }
+  50% { box-shadow: 0 4px 32px rgba(232,68,68,0.6); }
+}
+
+/* ─── FEATURE 4: MONDAY KICKOFF ──────────────────────────────────────────────── */
+.monday-kickoff {
+  background: linear-gradient(135deg, rgba(193,154,107,0.08), rgba(193,154,107,0.03));
+  border: 1px solid rgba(193,154,107,0.25);
+  border-left: 4px solid var(--tan);
+  border-radius: 4px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+}
+.monday-kickoff-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.monday-kickoff-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--tan);
+}
+.monday-dismiss {
+  background: none;
+  border: none;
+  color: var(--text3);
+  font-size: 11px;
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.5px;
+  padding: 0;
+  transition: color 0.15s;
+}
+.monday-dismiss:hover { color: var(--text2); }
+.kickoff-grid {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.kickoff-section { min-width: 160px; }
+.kickoff-section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 8px;
+}
+.kickoff-wins .kickoff-section-label { color: var(--green); }
+.kickoff-overdue .kickoff-section-label { color: var(--red); }
+.kickoff-pkg .kickoff-section-label { color: var(--tan2); }
+.kickoff-item {
+  font-size: 12px;
+  color: var(--text2);
+  padding: 3px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kickoff-days {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text3);
+}
+.kickoff-days.urgent { color: var(--orange); font-weight: 700; }
+
+/* ─── FEATURE 5: MORNING BRIEF ───────────────────────────────────────────────── */
+.morning-brief {
+  background: linear-gradient(135deg, rgba(245,200,66,0.06), rgba(193,154,107,0.04));
+  border: 1px solid rgba(245,200,66,0.2);
+  border-left: 4px solid #f5c842;
+  border-radius: 4px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+.morning-brief-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.morning-brief-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #f5c842;
+}
+.morning-brief-refresh {
+  background: none;
+  border: none;
+  color: var(--text3);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0;
+  transition: color 0.15s;
+}
+.morning-brief-refresh:hover { color: var(--text2); }
+.brief-alerts { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+.brief-alert {
+  font-size: 12px;
+  color: var(--orange);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.3px;
+}
+.brief-section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 8px;
+}
+.brief-priorities { margin-bottom: 10px; }
+.brief-priority {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--text1);
+}
+.brief-num {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px;
+  color: #f5c842;
+  line-height: 1;
+  flex-shrink: 0;
+  width: 14px;
+}
+.brief-stat {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: 0.5px;
+  border-top: 1px solid var(--border1);
+  padding-top: 10px;
+  margin-top: 4px;
+}
+.brief-loading { color: var(--text3); font-size: 12px; font-style: italic; }
+.brief-dots { animation: blink 1.2s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+.btn-morning-brief {
+  background: rgba(245,200,66,0.06);
+  border: 1px dashed rgba(245,200,66,0.25);
+  color: rgba(245,200,66,0.6);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 8px 16px;
+  border-radius: 3px;
+  cursor: pointer;
+  width: 100%;
+  margin-bottom: 20px;
+  transition: all 0.2s;
+}
+.btn-morning-brief:hover {
+  background: rgba(245,200,66,0.1);
+  border-color: rgba(245,200,66,0.4);
+  color: #f5c842;
+}
+
 /* ─── TIMELINE ───────────────────────────────────────────────────────────────── */
 .timeline-header {
   display: flex;
