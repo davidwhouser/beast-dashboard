@@ -334,9 +334,6 @@ async function getWhatNow(skipCurrent = false) {
     }
     if (card)    card.style.display  = '';
     if (trigger) { trigger.style.display = 'none'; }
-
-    // Store current suggestion for skip
-    whatNowSkipped._current = data.action;
   } catch(e) {
     showToast(e.message, true);
     if (trigger) { trigger.disabled = false; trigger.innerHTML = '<span class="what-now-bolt">⚡</span> What do I do right now?'; }

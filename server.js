@@ -591,9 +591,13 @@ app.post('/api/what-now', async (req, res) => {
     `- [${a.priority === 'high' ? 'HIGH' : 'normal'}] ${a.text}${a.project_name ? ` (re: ${a.project_name})` : ''}`
   ).join('\n');
 
+  const skipBlock = skip.length
+    ? `⛔ ALREADY SHOWN — DO NOT SUGGEST ANY OF THESE:\n${skip.map((s, i) => `  ${i + 1}. "${s}"`).join('\n')}\nYou MUST return a completely different action. Returning any of the above is wrong.\n\n`
+    : '';
+
   const prompt = `You are the chief of staff for Beast Broadheads / Bowmar Archery. The CEO needs to know the single most important thing to do RIGHT NOW.
 
-Today's mission projects:
+${skipBlock}Today's mission projects:
 ${missionLines}
 
 Active projects (by urgency):
@@ -601,8 +605,6 @@ ${projectLines}
 
 Open action items:
 ${actionLines || 'None'}
-
-Previously skipped this session: ${skip.length ? skip.join(', ') : 'none'}
 
 Return ONLY valid JSON — ONE specific, immediately actionable task:
 {
@@ -615,7 +617,6 @@ Return ONLY valid JSON — ONE specific, immediately actionable task:
 Rules:
 - Be SPECIFIC. Name people, name the exact next step, name the deliverable
 - Prioritize: overdue packaging > critical projects > today's missions > high-priority action items > stale projects with deadlines
-- Do not suggest something from the skip list
 - If everything looks fine, suggest the most impactful next move on the top mission`;
 
   try {
