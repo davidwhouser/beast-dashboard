@@ -37,6 +37,7 @@ async function init() {
   await loadAll();
   await loadDailyFocus();
   await loadActionItems();
+  await loadScratchTasks();
   initMorningBrief();
   checkMondayKickoff();
   setInterval(loadAll, 60000);
@@ -361,6 +362,49 @@ function resetWhatNow() {
   const card    = document.getElementById('what-now-card');
   if (trigger) { trigger.style.display = ''; trigger.disabled = false; trigger.innerHTML = '<span class="what-now-bolt">⚡</span> What do I do right now?'; }
   if (card)    card.style.display = 'none';
+}
+
+/* ─── SCRATCH TASKS ─────────────────────────────────────────────────────────── */
+async function loadScratchTasks() {
+  const list = document.getElementById('scratch-list');
+  if (!list) return;
+  const tasks = await fetch('/api/scratch-tasks').then(r => r.json());
+  list.innerHTML = tasks.map(t => `
+    <li class="scratch-item${t.done ? ' scratch-done' : ''}" data-id="${t.id}">
+      <button class="scratch-check${t.done ? ' checked' : ''}" onclick="toggleScratchTask(${t.id},${t.done ? 0 : 1})" title="${t.done ? 'Uncheck' : 'Check off'}">
+        ${t.done ? '✓' : ''}
+      </button>
+      <span class="scratch-text">${escHtml(t.text)}</span>
+      <button class="scratch-delete" onclick="deleteScratchTask(${t.id})" title="Delete">×</button>
+    </li>
+  `).join('') || '<li class="scratch-empty">No tasks yet — type one above</li>';
+}
+
+async function addScratchTask() {
+  const input = document.getElementById('scratch-input');
+  const text  = input?.value.trim();
+  if (!text) return;
+  input.value = '';
+  await fetch('/api/scratch-tasks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  loadScratchTasks();
+}
+
+async function toggleScratchTask(id, done) {
+  await fetch(`/api/scratch-tasks/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ done }),
+  });
+  loadScratchTasks();
+}
+
+async function deleteScratchTask(id) {
+  await fetch(`/api/scratch-tasks/${id}`, { method: 'DELETE' });
+  loadScratchTasks();
 }
 
 /* ─── PARTNER REPORT ────────────────────────────────────────────────────────── */

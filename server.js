@@ -879,6 +879,30 @@ cron.schedule('*/15 * * * *', async () => {
 
 // Weekly report is now in-dashboard — no email send needed
 
+// ─── SCRATCH TASKS ────────────────────────────────────────────────────────────
+
+app.get('/api/scratch-tasks', (req, res) => {
+  res.json(db.prepare('SELECT * FROM scratch_tasks ORDER BY done ASC, created_at ASC').all());
+});
+
+app.post('/api/scratch-tasks', (req, res) => {
+  const { text } = req.body;
+  if (!text?.trim()) return res.status(400).json({ error: 'text required' });
+  const result = db.prepare('INSERT INTO scratch_tasks (text) VALUES (?)').run(text.trim());
+  res.json(db.prepare('SELECT * FROM scratch_tasks WHERE id = ?').get(result.lastInsertRowid));
+});
+
+app.put('/api/scratch-tasks/:id', (req, res) => {
+  const { done } = req.body;
+  db.prepare('UPDATE scratch_tasks SET done = ? WHERE id = ?').run(done ? 1 : 0, req.params.id);
+  res.json({ ok: true });
+});
+
+app.delete('/api/scratch-tasks/:id', (req, res) => {
+  db.prepare('DELETE FROM scratch_tasks WHERE id = ?').run(req.params.id);
+  res.json({ ok: true });
+});
+
 // ─── START ────────────────────────────────────────────────────────────────────
 
 app.listen(PORT, () => {

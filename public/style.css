@@ -3608,6 +3608,115 @@ body {
   .insights-grid { grid-template-columns: repeat(2, 1fr); }
   .update-form-row { grid-template-columns: 1fr 1fr; }
 }
+/* ─── SCRATCH TASKS ──────────────────────────────────────────────────────────── */
+.scratch-section {
+  margin-top: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 20px 14px;
+}
+.scratch-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.scratch-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 16px;
+  letter-spacing: 1.5px;
+  color: var(--text);
+}
+.scratch-sub {
+  font-size: 11px;
+  color: var(--text3);
+  letter-spacing: 0.5px;
+}
+.scratch-add-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.scratch-input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 7px 12px;
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.scratch-input:focus { border-color: var(--flo); }
+.scratch-input::placeholder { color: var(--text3); }
+.scratch-add-btn {
+  background: var(--flo);
+  border: none;
+  border-radius: 5px;
+  color: #000;
+  font-size: 20px;
+  font-weight: 700;
+  width: 34px;
+  cursor: pointer;
+  line-height: 1;
+  transition: opacity 0.15s;
+}
+.scratch-add-btn:hover { opacity: 0.85; }
+.scratch-list { list-style: none; }
+.scratch-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.scratch-item:last-child { border-bottom: none; }
+.scratch-check {
+  width: 20px; height: 20px;
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+  color: var(--flo);
+  font-size: 12px;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: border-color 0.12s, background 0.12s;
+}
+.scratch-check:hover { border-color: var(--flo); }
+.scratch-check.checked { border-color: var(--flo); background: var(--flo-glow); }
+.scratch-text {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.4;
+}
+.scratch-done .scratch-text {
+  text-decoration: line-through;
+  color: var(--text3);
+}
+.scratch-delete {
+  background: none;
+  border: none;
+  color: var(--text3);
+  font-size: 16px;
+  cursor: pointer;
+  opacity: 0;
+  padding: 0 4px;
+  line-height: 1;
+  transition: color 0.12s;
+}
+.scratch-item:hover .scratch-delete { opacity: 1; }
+.scratch-delete:hover { color: var(--red); }
+.scratch-empty {
+  font-size: 12px;
+  color: var(--text3);
+  padding: 6px 2px;
+  font-style: italic;
+}
+
 @media (max-width: 768px) {
   .main { grid-template-columns: 1fr; }
   .sidebar { display: none; }

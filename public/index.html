@@ -203,6 +203,19 @@
       </div>
       <div id="mission-cards"></div>
       <div class="mission-picker-section" id="mission-picker-section"></div>
+      <!-- Scratch tasks — digital post-it note -->
+      <div class="scratch-section">
+        <div class="scratch-header">
+          <span class="scratch-title">Misc Tasks</span>
+          <span class="scratch-sub">running list · replaces the post-it</span>
+        </div>
+        <div class="scratch-add-bar">
+          <input id="scratch-input" class="scratch-input" type="text" placeholder="Add a task…" onkeydown="if(event.key==='Enter')addScratchTask()">
+          <button class="scratch-add-btn" onclick="addScratchTask()">+</button>
+        </div>
+        <ul id="scratch-list" class="scratch-list"></ul>
+      </div>
+
       <!-- Unfinished steps at the bottom — reference, not the focus -->
       <div id="mission-unfinished-section" style="margin-top:32px"></div>
       <div id="mission-unfinished-preview-btn" style="margin-top:12px;display:none">

@@ -165,6 +165,16 @@ db.exec(`
 `);
 try { db.exec("ALTER TABLE daily_focus ADD COLUMN mission_tasks TEXT DEFAULT '[]'"); } catch(e) {}
 
+// Scratch tasks — replaces the post-it note on the desk
+db.exec(`
+  CREATE TABLE IF NOT EXISTS scratch_tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    text TEXT NOT NULL,
+    done INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
 seedIfEmpty();
 
 // Fix any old daily_focus rows where all tasks are done but completed = 0
