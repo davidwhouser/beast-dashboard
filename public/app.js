@@ -374,7 +374,7 @@ async function loadScratchTasks() {
       <button class="scratch-check${t.done ? ' checked' : ''}" onclick="toggleScratchTask(${t.id},${t.done ? 0 : 1})" title="${t.done ? 'Uncheck' : 'Check off'}">
         ${t.done ? '✓' : ''}
       </button>
-      <span class="scratch-text">${escHtml(t.text)}</span>
+      <span class="scratch-text">${esc(t.text)}</span>
       <button class="scratch-delete" onclick="deleteScratchTask(${t.id})" title="Delete">×</button>
     </li>
   `).join('') || '<li class="scratch-empty">No tasks yet — type one above</li>';
