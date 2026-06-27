@@ -90,15 +90,15 @@ body {
   z-index: 100;
   backdrop-filter: blur(20px);
 }
-/* Subtle tan accent line under header */
+/* Gold strike under header — full width */
 .header::after {
   content: '';
   position: absolute;
   bottom: -1px;
   left: 0;
-  width: 120px;
-  height: 1px;
-  background: linear-gradient(90deg, var(--tan) 0%, transparent 100%);
+  width: 100%;
+  height: 3px;
+  background: var(--tan);
 }
 
 .logo-area {
@@ -202,15 +202,14 @@ body {
 }
 
 .nav-section-label {
-  font-size: 8px;
-  letter-spacing: 2.5px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 13px;
+  letter-spacing: 3px;
   text-transform: uppercase;
   color: var(--text3);
   padding: 0 20px;
   margin-bottom: 4px;
   margin-top: 22px;
-  font-family: 'JetBrains Mono', monospace;
-  opacity: 0.6;
 }
 .nav-section-label:first-child { margin-top: 8px; }
 
@@ -522,7 +521,8 @@ body {
   transition: all 0.15s;
   cursor: pointer;
 }
-.project-row:hover { background: var(--surface2); }
+.project-row:nth-child(even) { background: var(--surface2); }
+.project-row:hover { background: var(--surface3) !important; }
 .project-row td {
   padding: 13px 14px;
   font-size: 13px;
@@ -739,11 +739,10 @@ body {
   justify-content: space-between;
 }
 .kanban-title {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 2.5px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 16px;
+  letter-spacing: 3px;
   text-transform: uppercase;
-  font-family: 'JetBrains Mono', monospace;
 }
 .kanban-col.col-critical .kanban-title { color: var(--red); }
 .kanban-col.col-urgent .kanban-title   { color: var(--orange); }
@@ -2148,13 +2147,13 @@ body {
 .quick-chip:hover { color: var(--tan); border-color: var(--tan-border); background: var(--tan-glow); }
 
 /* ─── ACTIVITY LOG ───────────────────────────────────────────────────────────── */
-.activity-log { display: flex; flex-direction: column; gap: 8px; }
+.activity-log { display: flex; flex-direction: column; gap: 0; }
 .activity-entry {
   display: flex;
   gap: 12px;
-  padding: 12px 14px;
-  background: var(--surface2);
-  border: 1px solid var(--border);
+  padding: 13px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   border-left: 2px solid var(--tan-border);
   border-radius: 2px;
   animation: slideIn 0.2s ease;
@@ -2178,6 +2177,8 @@ body {
   transition: opacity 0.15s;
   flex-shrink: 0;
 }
+.activity-entry:nth-child(even) { background: var(--surface2); }
+.activity-entry:hover { background: var(--surface3) !important; }
 .activity-entry:hover .log-entry-actions,
 .notes-popup-entry:hover .log-entry-actions { opacity: 1; }
 .entry-edit, .entry-delete {
@@ -3116,19 +3117,20 @@ body {
   align-items: stretch;
   background: var(--surface);
   border: 1px solid var(--border2);
+  border-top: 3px solid var(--border2);
   border-radius: 2px;
   margin-bottom: 10px;
   overflow: hidden;
   transition: all 0.2s;
   cursor: default;
 }
-.mission-card:hover { border-color: var(--tan-border); box-shadow: 0 2px 16px rgba(0,0,0,0.3); }
+.mission-card:hover { border-color: var(--tan); box-shadow: 2px 2px 0 rgba(0,0,0,0.08); }
 
-/* Left accent strip matches status */
-.mission-status-critical { border-left: 4px solid var(--red); }
-.mission-status-urgent   { border-left: 4px solid var(--orange); }
-.mission-status-upcoming { border-left: 3px solid var(--yellow); }
-.mission-status-on-deck  { border-left: 3px solid var(--tan2); }
+/* Left + top accent strips match status */
+.mission-status-critical { border-left: 5px solid var(--red);    border-top-color: var(--red); }
+.mission-status-urgent   { border-left: 5px solid var(--orange);  border-top-color: var(--orange); }
+.mission-status-upcoming { border-left: 5px solid var(--yellow);  border-top-color: var(--yellow); }
+.mission-status-on-deck  { border-left: 5px solid var(--tan2);   border-top-color: var(--tan2); }
 .mission-done { opacity: 0.55; }
 .mission-done:hover { opacity: 0.75; }
 
@@ -3171,10 +3173,9 @@ body {
   flex-wrap: wrap;
 }
 .mission-name {
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 26px;
+  letter-spacing: 2px;
   color: var(--text);
   cursor: pointer;
   transition: color 0.15s;
