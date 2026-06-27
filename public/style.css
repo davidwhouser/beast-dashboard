@@ -1,11 +1,11 @@
 :root {
-  /* ── Light military / field manual ── */
-  --bg: #F2EFE9;
-  --surface: #FAFAF6;
-  --surface2: #EDEAD8;
-  --surface3: #E4E0D0;
-  --border: #D4CFBE;
-  --border2: #C4BEA8;
+  /* ── Light neutral / field manual ── */
+  --bg: #F3F3F0;
+  --surface: #FAFAFA;
+  --surface2: #EDEDEA;
+  --surface3: #E5E5E2;
+  --border: #D8D8D4;
+  --border2: #C8C8C4;
 
   /* ── Text ── */
   --text: #141410;
@@ -194,7 +194,7 @@ body {
 .sidebar {
   border-right: 1px solid var(--border);
   padding: 24px 0;
-  background: #E8E3D6;
+  background: #FFFFFF;
   position: sticky;
   top: 73px;
   height: calc(100vh - 73px);
