@@ -39,25 +39,7 @@
   --purple-glow: rgba(96,56,184,0.12);
 }
 
-/* ── Sidebar: keep dark olive so nav stays focused ── */
-.sidebar {
-  --bg: #1A2016;
-  --surface: #222B1C;
-  --surface2: #273220;
-  --surface3: #2E3A27;
-  --border: #2E3A27;
-  --border2: #3A4830;
-  --text: #D0E0C6;
-  --text2: #8AAA7C;
-  --text3: #506645;
-  --flo: #AAFF1F;
-  --flo2: #C4FF48;
-  --flo-glow: rgba(170,255,31,0.14);
-  --tan: #C8A96E;
-  --tan2: #B8944E;
-}
-
-/* ── Header: same dark olive as sidebar ── */
+/* ── Header: warm dark — anchors the top ── */
 .header {
   --bg: #1A2016;
   --surface: #222B1C;
@@ -210,9 +192,9 @@ body {
 
 /* ─── SIDEBAR ────────────────────────────────────────────────────────────────── */
 .sidebar {
-  border-right: 1px solid #2E3A27;
+  border-right: 1px solid var(--border);
   padding: 24px 0;
-  background: #1A2016;
+  background: #E8E3D6;
   position: sticky;
   top: 73px;
   height: calc(100vh - 73px);
