@@ -168,8 +168,8 @@ body {
 }
 
 .btn-new-project {
-  background: var(--flo);
-  color: #fff;
+  background: var(--tan);
+  color: #1A1A10;
   border: none;
   border-radius: 2px;
   font-family: 'DM Sans', sans-serif;
@@ -181,7 +181,7 @@ body {
   letter-spacing: 1px;
   text-transform: uppercase;
 }
-.btn-new-project:hover { background: var(--flo2); transform: translateY(-1px); box-shadow: 0 4px 20px var(--flo-glow); }
+.btn-new-project:hover { background: var(--tan2); transform: translateY(-1px); box-shadow: 2px 2px 0 rgba(0,0,0,0.2); }
 
 /* ─── LAYOUT ─────────────────────────────────────────────────────────────────── */
 .main {
@@ -3635,23 +3635,33 @@ body {
 }
 /* ─── MISSION LOG BUTTON ─────────────────────────────────────────────────────── */
 .mission-log-btn {
-  background: var(--orange);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  background: var(--flo);
   border: none;
   border-radius: 2px;
   color: #fff;
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 18px;
-  letter-spacing: 2px;
-  padding: 10px 22px;
+  padding: 8px 20px;
   cursor: pointer;
   transition: all 0.15s;
   white-space: nowrap;
   box-shadow: 2px 2px 0 rgba(0,0,0,0.15);
 }
 .mission-log-btn:hover {
-  background: #A83E08;
+  background: var(--flo2);
   transform: translateY(-1px);
   box-shadow: 3px 3px 0 rgba(0,0,0,0.2);
+}
+.log-btn-mic {
+  font-size: 26px;
+  line-height: 1;
+}
+.log-btn-label {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 12px;
+  letter-spacing: 2px;
 }
 
 /* ─── END OF DAY DEBRIEF BANNER ─────────────────────────────────────────────── */
