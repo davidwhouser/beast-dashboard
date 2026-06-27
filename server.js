@@ -420,9 +420,10 @@ Return ONLY valid JSON, no explanation, no markdown:
 
 Rules:
 - Write log entries in past tense, professional tone
-- If something clearly belongs to a project, match it even if the name is shortened (e.g. "vault" = Beast Vault, "150 grain" = 150 Grain project)
-- Only include entries with actual meaningful content
-- Extract action items even if they're mid-sentence`;
+- Match aggressively — if the user says "quiver", "vault", "knife", "sharpener", "nock", "sight", "fixed blade", "practice tip", "150", "rollx", match to the closest project. Nicknames and partials are expected.
+- Only include entries with actual meaningful content (skip filler like "worked on stuff")
+- Extract action items even if they're mid-sentence
+- If you're unsure of a match, use confidence "low" — never skip a mention just because the name isn't exact`;
 
   try {
     const message = await Anthropic.messages.create({

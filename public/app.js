@@ -40,6 +40,8 @@ async function init() {
   await loadScratchTasks();
   initMorningBrief();
   checkMondayKickoff();
+  checkEodDebrief();
+  setInterval(checkEodDebrief, 300000); // recheck every 5 min
   setInterval(loadAll, 60000);
 }
 
@@ -1591,6 +1593,29 @@ function toggleGlobalMic() {
   globalMicRec.start();
 }
 
+/* ─── END OF DAY DEBRIEF ────────────────────────────────────────────────────── */
+function checkEodDebrief() {
+  const banner = document.getElementById('eod-debrief-banner');
+  if (!banner) return;
+  const hour = new Date().getHours();
+  if (hour < 16 || hour >= 20) { banner.style.display = 'none'; return; }
+  const key = `eod-done-${new Date().toISOString().split('T')[0]}`;
+  if (localStorage.getItem(key)) { banner.style.display = 'none'; return; }
+  banner.style.display = '';
+}
+
+function startEodDebrief() {
+  dismissEodDebrief();
+  openDebriefModal();
+}
+
+function dismissEodDebrief() {
+  const key = `eod-done-${new Date().toISOString().split('T')[0]}`;
+  localStorage.setItem(key, '1');
+  const banner = document.getElementById('eod-debrief-banner');
+  if (banner) banner.style.display = 'none';
+}
+
 /* ─── FEATURE 4: MONDAY KICKOFF ─────────────────────────────────────────────── */
 function checkMondayKickoff() {
   const el = document.getElementById('monday-kickoff');
@@ -2344,7 +2369,6 @@ async function logUpdate() {
 
 /* ─── SHARED LOG ENTRY RENDERER ──────────────────────────────────────────────── */
 function renderLogEntry(u, context = 'activity') {
-  const sourceLabel = u.source && u.source !== 'manual' ? u.source : null;
   const isPopup = context === 'popup';
   return `
   <div class="log-entry-wrap ${isPopup ? 'notes-popup-entry' : 'activity-entry'}" id="log-entry-${u.id}">
@@ -2356,10 +2380,8 @@ function renderLogEntry(u, context = 'activity') {
         ${u.owner ? `${esc(u.owner)} · ` : ''}
         ${u.status ? `<span class="badge ${u.status}" style="font-size:8px;padding:1px 6px">${u.status}</span> · ` : ''}
         ${u.tasks ? `${esc(u.tasks)} tasks · ` : ''}
-        ${sourceLabel ? `${sourceLabel} · ` : ''}
         ${formatDateTime(u.created_at)}
       </div>
-      ${u.email_subject ? `<div class="entry-meta" style="margin-top:2px">Subject: ${esc(u.email_subject)}</div>` : ''}
     </div>
     <div class="log-entry-actions">
       <button class="entry-edit" onclick="startEditLog(${u.id}, '${esc(u.note || '').replace(/'/g,"&#39;").replace(/\n/g,'&#10;')}')" title="Edit">✏</button>

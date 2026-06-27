@@ -202,6 +202,19 @@
         <div class="mission-score" id="mission-score"></div>
       </div>
       <div id="mission-cards"></div>
+
+      <!-- End-of-Day Debrief prompt — visible 4pm–8pm if not done today -->
+      <div id="eod-debrief-banner" class="eod-banner" style="display:none">
+        <div class="eod-banner-left">
+          <div class="eod-banner-title">End of Day Check-In</div>
+          <div class="eod-banner-sub">Talk through everything that happened — Claude will log it to each project</div>
+        </div>
+        <div class="eod-banner-actions">
+          <button class="eod-start-btn" onclick="startEodDebrief()">Start Wrap-Up →</button>
+          <button class="eod-dismiss-btn" onclick="dismissEodDebrief()" title="Dismiss for today">✕</button>
+        </div>
+      </div>
+
       <!-- Scratch tasks — digital post-it note -->
       <div class="scratch-section">
         <div class="scratch-header">
