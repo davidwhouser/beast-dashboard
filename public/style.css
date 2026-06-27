@@ -8,9 +8,9 @@
   --border2: #C4BEA8;
 
   /* ── Text ── */
-  --text: #1C1C14;
-  --text2: #4A4838;
-  --text3: #8A8670;
+  --text: #141410;
+  --text2: #363422;
+  --text3: #6A6650;
 
   /* ── Primary brand: army / forest green ── */
   --flo: #3D6B18;
@@ -78,6 +78,7 @@
 
 body {
   font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -363,7 +364,7 @@ body {
   margin-bottom: 4px;
 }
 .page-sub {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--tan);
   margin-bottom: 24px;
   font-family: 'JetBrains Mono', monospace;
@@ -1515,10 +1516,10 @@ body {
 
 .what-now-trigger {
   width: 100%;
-  background: linear-gradient(135deg, rgba(255,107,0,0.12), rgba(255,107,0,0.06));
-  border: 1px solid rgba(255,107,0,0.35);
+  background: var(--orange);
+  border: none;
   border-radius: 6px;
-  color: var(--flo);
+  color: #fff;
   font-family: 'Barlow Condensed', sans-serif;
   font-size: 20px;
   font-weight: 900;
@@ -1531,11 +1532,11 @@ body {
   align-items: center;
   justify-content: center;
   gap: 12px;
+  box-shadow: 0 2px 8px rgba(200,80,16,0.25);
 }
 .what-now-trigger:hover {
-  background: linear-gradient(135deg, rgba(255,107,0,0.2), rgba(255,107,0,0.1));
-  border-color: var(--flo);
-  box-shadow: 0 0 32px rgba(255,107,0,0.2);
+  background: var(--orange2);
+  box-shadow: 0 4px 16px rgba(200,80,16,0.35);
   transform: translateY(-1px);
 }
 .what-now-trigger:disabled {
@@ -1553,9 +1554,9 @@ body {
 }
 
 .what-now-card {
-  background: var(--surface);
-  border: 1px solid rgba(255,107,0,0.3);
-  border-left: 5px solid var(--flo);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--orange);
   border-radius: 6px;
   padding: 24px 28px;
   box-shadow: 0 4px 32px rgba(255,107,0,0.1);
@@ -1571,8 +1572,8 @@ body {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 3px;
-  color: var(--flo);
-  opacity: 0.8;
+  color: var(--orange);
+  font-weight: 700;
 }
 .what-now-urgency {
   font-family: 'JetBrains Mono', monospace;
@@ -1595,9 +1596,9 @@ body {
   margin-bottom: 10px;
 }
 .what-now-why {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text2);
-  line-height: 1.5;
+  line-height: 1.55;
   font-style: italic;
   margin-bottom: 12px;
 }
@@ -1808,12 +1809,13 @@ body {
 
 /* ─── FEATURE 5: MORNING BRIEF ───────────────────────────────────────────────── */
 .morning-brief {
-  background: linear-gradient(135deg, rgba(245,200,66,0.06), rgba(193,154,107,0.04));
-  border: 1px solid rgba(245,200,66,0.2);
-  border-left: 4px solid #f5c842;
-  border-radius: 4px;
-  padding: 16px 20px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--tan);
+  border-radius: 6px;
+  padding: 18px 22px;
   margin-bottom: 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
 }
 .morning-brief-header {
   display: flex;
@@ -1826,7 +1828,8 @@ body {
   font-size: 9px;
   letter-spacing: 3px;
   text-transform: uppercase;
-  color: #f5c842;
+  color: var(--tan2);
+  font-weight: 700;
 }
 .morning-brief-refresh {
   background: none;
@@ -1838,12 +1841,12 @@ body {
   transition: color 0.15s;
 }
 .morning-brief-refresh:hover { color: var(--text2); }
-.brief-alerts { margin-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+.brief-alerts { margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; }
 .brief-alert {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--orange);
-  font-family: 'JetBrains Mono', monospace;
-  letter-spacing: 0.3px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
 }
 .brief-section-label {
   font-family: 'JetBrains Mono', monospace;
@@ -1858,49 +1861,51 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 4px 0;
-  font-size: 13px;
-  color: var(--text1);
+  padding: 5px 0;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.45;
 }
 .brief-num {
   font-family: 'Bebas Neue', sans-serif;
   font-size: 18px;
-  color: #f5c842;
+  color: var(--tan);
   line-height: 1;
   flex-shrink: 0;
   width: 14px;
 }
 .brief-stat {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text3);
   letter-spacing: 0.5px;
-  border-top: 1px solid var(--border1);
+  border-top: 1px solid var(--border);
   padding-top: 10px;
-  margin-top: 4px;
+  margin-top: 6px;
 }
-.brief-loading { color: var(--text3); font-size: 12px; font-style: italic; }
+.brief-loading { color: var(--text3); font-size: 13px; font-style: italic; }
 .brief-dots { animation: blink 1.2s infinite; }
 @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
 .btn-morning-brief {
-  background: rgba(245,200,66,0.06);
-  border: 1px dashed rgba(245,200,66,0.25);
-  color: rgba(245,200,66,0.6);
+  background: var(--surface);
+  border: 1.5px dashed var(--tan-border);
+  color: var(--tan2);
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
   letter-spacing: 2px;
   text-transform: uppercase;
-  padding: 8px 16px;
-  border-radius: 3px;
+  padding: 10px 16px;
+  border-radius: 4px;
   cursor: pointer;
   width: 100%;
   margin-bottom: 20px;
   transition: all 0.2s;
+  font-weight: 600;
 }
 .btn-morning-brief:hover {
-  background: rgba(245,200,66,0.1);
-  border-color: rgba(245,200,66,0.4);
-  color: #f5c842;
+  background: var(--tan-glow);
+  border-color: var(--tan);
+  color: var(--tan);
 }
 
 /* ─── TIMELINE ───────────────────────────────────────────────────────────────── */
@@ -2178,9 +2183,9 @@ body {
 }
 .entry-badge { flex-shrink: 0; margin-top: 2px; }
 .entry-body { flex: 1; min-width: 0; }
-.entry-project { font-weight: 600; font-size: 13px; color: var(--text); }
-.entry-note { font-size: 12px; color: var(--text3); margin-top: 3px; line-height: 1.5; }
-.entry-meta { font-size: 10px; color: var(--tan2); margin-top: 5px; font-family: 'JetBrains Mono', monospace; opacity: 0.7; }
+.entry-project { font-weight: 700; font-size: 14px; color: var(--text); }
+.entry-note { font-size: 13px; color: var(--text3); margin-top: 3px; line-height: 1.5; }
+.entry-meta { font-size: 11px; color: var(--tan2); margin-top: 5px; font-family: 'JetBrains Mono', monospace; opacity: 0.8; }
 .log-entry-actions {
   display: flex;
   flex-direction: column;
@@ -2207,7 +2212,7 @@ body {
 .entry-delete { color: var(--text3); }
 .entry-delete:hover { color: var(--red); background: var(--red-glow); }
 
-.log-entry-text { font-size: 13px; color: var(--text); line-height: 1.5; margin-bottom: 4px; }
+.log-entry-text { font-size: 14px; color: var(--text); line-height: 1.55; margin-bottom: 4px; }
 .log-edit-textarea {
   width: 100%;
   background: var(--surface3);
