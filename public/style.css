@@ -1,42 +1,77 @@
 :root {
-  /* ── Dark military / tactical backgrounds ── */
-  --bg: #0A0B0A;
-  --surface: #111411;
-  --surface2: #181E18;
-  --surface3: #1F271F;
-  --border: #283228;
-  --border2: #324232;
+  /* ── Light military / field manual ── */
+  --bg: #F2EFE9;
+  --surface: #FAFAF6;
+  --surface2: #EDEAD8;
+  --surface3: #E4E0D0;
+  --border: #D4CFBE;
+  --border2: #C4BEA8;
 
   /* ── Text ── */
-  --text: #E4F0DC;
-  --text2: #8AA880;
-  --text3: #506848;
+  --text: #1C1C14;
+  --text2: #4A4838;
+  --text3: #8A8670;
 
-  /* ── Primary brand: fluorescent green ── */
+  /* ── Primary brand: army / forest green ── */
+  --flo: #3D6B18;
+  --flo2: #4E8420;
+  --flo-glow: rgba(61,107,24,0.12);
+
+  /* ── Secondary: gold / brass (unchanged) ── */
+  --tan: #C4A05A;
+  --tan2: #B48840;
+  --tan-glow: rgba(196,160,90,0.15);
+  --tan-border: rgba(196,160,90,0.30);
+
+  /* ── Semantic status colors (deepened for light bg) ── */
+  --orange: #C85010;
+  --orange2: #D86018;
+  --orange-glow: rgba(200,80,16,0.12);
+  --red: #C42020;
+  --red-glow: rgba(196,32,32,0.10);
+  --yellow: #A87800;
+  --yellow-glow: rgba(168,120,0,0.12);
+  --green: #1A8040;
+  --green-glow: rgba(26,128,64,0.12);
+  --blue: #1A60A0;
+  --blue-glow: rgba(26,96,160,0.12);
+  --purple: #6038B8;
+  --purple-glow: rgba(96,56,184,0.12);
+}
+
+/* ── Sidebar: keep dark olive so nav stays focused ── */
+.sidebar {
+  --bg: #1A2016;
+  --surface: #222B1C;
+  --surface2: #273220;
+  --surface3: #2E3A27;
+  --border: #2E3A27;
+  --border2: #3A4830;
+  --text: #D0E0C6;
+  --text2: #8AAA7C;
+  --text3: #506645;
   --flo: #AAFF1F;
   --flo2: #C4FF48;
   --flo-glow: rgba(170,255,31,0.14);
-
-  /* ── Secondary: desert tan / khaki ── */
   --tan: #C8A96E;
   --tan2: #B8944E;
-  --tan-glow: rgba(200,169,110,0.12);
-  --tan-border: rgba(200,169,110,0.25);
+}
 
-  /* ── Semantic status colors ── */
-  --orange: #FF7020;
-  --orange2: #FF8840;
-  --orange-glow: rgba(255,112,32,0.13);
-  --red: #FF4040;
-  --red-glow: rgba(255,64,64,0.13);
-  --yellow: #FFD040;
-  --yellow-glow: rgba(255,208,64,0.12);
-  --green: #40D880;
-  --green-glow: rgba(64,216,128,0.12);
-  --blue: #40A8FF;
-  --blue-glow: rgba(64,168,255,0.12);
-  --purple: #B060FF;
-  --purple-glow: rgba(176,96,255,0.12);
+/* ── Header: same dark olive as sidebar ── */
+.header {
+  --bg: #1A2016;
+  --surface: #222B1C;
+  --surface2: #273220;
+  --border: #2E3A27;
+  --text: #D0E0C6;
+  --text2: #8AAA7C;
+  --text3: #506645;
+  --flo: #AAFF1F;
+  --flo-glow: rgba(170,255,31,0.14);
+  --tan: #C8A96E;
+  --tan2: #B8944E;
+  background: #1A2016;
+  border-bottom-color: #2E3A27;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -55,7 +90,8 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
   pointer-events: none;
   z-index: 999;
-  opacity: 0.45;
+  opacity: 0.25;
+  mix-blend-mode: multiply;
 }
 
 /* ─── HEADER ─────────────────────────────────────────────────────────────────── */
@@ -150,7 +186,7 @@ body {
 
 .btn-new-project {
   background: var(--flo);
-  color: #0A0B0A;
+  color: #fff;
   border: none;
   border-radius: 4px;
   font-family: 'DM Sans', sans-serif;
@@ -173,9 +209,9 @@ body {
 
 /* ─── SIDEBAR ────────────────────────────────────────────────────────────────── */
 .sidebar {
-  border-right: 1px solid var(--border);
+  border-right: 1px solid #2E3A27;
   padding: 24px 0;
-  background: var(--surface);
+  background: #1A2016;
   position: sticky;
   top: 73px;
   height: calc(100vh - 73px);
@@ -689,7 +725,7 @@ body {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 2px;
-  color: #0A0B0A;
+  color: #fff;
   padding: 12px 7px;
   display: flex;
   align-items: center;
@@ -1985,7 +2021,7 @@ body {
   font-family: 'JetBrains Mono', monospace;
 }
 .pill:hover { color: var(--tan); border-color: var(--tan-border); }
-.pill.active { background: var(--flo); color: #0A0B0A; border-color: var(--flo); }
+.pill.active { background: var(--flo); color: #fff; border-color: var(--flo); }
 
 /* ─── UPDATE PANEL ───────────────────────────────────────────────────────────── */
 .update-panel {
@@ -2063,7 +2099,7 @@ body {
 /* ─── BUTTONS ────────────────────────────────────────────────────────────────── */
 .btn-primary {
   background: var(--flo);
-  color: #0A0B0A;
+  color: #fff;
   border: none;
   border-radius: 4px;
   font-family: 'DM Sans', sans-serif;
@@ -2229,7 +2265,7 @@ body {
   justify-content: center;
   font-weight: 700;
   font-size: 13px;
-  color: #0A0B0A;
+  color: #fff;
   flex-shrink: 0;
 }
 .team-name {
@@ -3608,6 +3644,26 @@ body {
   .insights-grid { grid-template-columns: repeat(2, 1fr); }
   .update-form-row { grid-template-columns: 1fr 1fr; }
 }
+/* ─── MISSION LOG BUTTON ─────────────────────────────────────────────────────── */
+.mission-log-btn {
+  background: none;
+  border: 1.5px solid var(--tan-border);
+  border-radius: 6px;
+  color: var(--tan);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.mission-log-btn:hover {
+  background: var(--tan-glow);
+  border-color: var(--tan);
+  color: var(--tan2);
+}
+
 /* ─── END OF DAY DEBRIEF BANNER ─────────────────────────────────────────────── */
 .eod-banner {
   display: flex;
