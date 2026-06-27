@@ -3635,22 +3635,23 @@ body {
 }
 /* ─── MISSION LOG BUTTON ─────────────────────────────────────────────────────── */
 .mission-log-btn {
-  background: none;
-  border: 1.5px solid var(--tan-border);
+  background: var(--orange);
+  border: none;
   border-radius: 2px;
-  color: var(--tan);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 7px 14px;
+  color: #fff;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px;
+  letter-spacing: 2px;
+  padding: 10px 22px;
   cursor: pointer;
-  letter-spacing: 0.5px;
   transition: all 0.15s;
   white-space: nowrap;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.15);
 }
 .mission-log-btn:hover {
-  background: var(--tan-glow);
-  border-color: var(--tan);
-  color: var(--tan2);
+  background: #A83E08;
+  transform: translateY(-1px);
+  box-shadow: 3px 3px 0 rgba(0,0,0,0.2);
 }
 
 /* ─── END OF DAY DEBRIEF BANNER ─────────────────────────────────────────────── */
