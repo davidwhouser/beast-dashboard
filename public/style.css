@@ -1499,7 +1499,7 @@ body {
 
 .what-now-trigger {
   width: 100%;
-  background: #1A2010;
+  background: rgba(196,160,90,0.08);
   border: 2px solid var(--tan);
   border-radius: 4px;
   color: var(--tan);
@@ -1517,9 +1517,9 @@ body {
   box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
 }
 .what-now-trigger:hover {
-  background: #232C14;
+  background: rgba(196,160,90,0.15);
   border-color: var(--tan2);
-  box-shadow: 3px 3px 0 rgba(0,0,0,0.25);
+  box-shadow: 3px 3px 0 rgba(0,0,0,0.12);
   transform: translateY(-1px);
 }
 .what-now-trigger:disabled {
@@ -1694,7 +1694,8 @@ body {
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  background: #1A2010;
+  background: rgba(0,0,0,0.65);
+  backdrop-filter: blur(6px);
   border: 3px solid var(--tan);
   color: var(--tan);
   font-size: 28px;
@@ -1703,13 +1704,13 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 0 rgba(0,0,0,0.3), 0 0 0 6px rgba(196,160,90,0.15);
+  box-shadow: 0 4px 0 rgba(0,0,0,0.25), 0 0 0 6px rgba(196,160,90,0.15);
   transition: all 0.2s;
 }
 .global-mic-fab:hover {
-  background: #232C14;
+  background: rgba(0,0,0,0.75);
   border-color: var(--tan2);
-  box-shadow: 0 4px 0 rgba(0,0,0,0.3), 0 0 0 10px rgba(196,160,90,0.2);
+  box-shadow: 0 4px 0 rgba(0,0,0,0.25), 0 0 0 10px rgba(196,160,90,0.2);
   transform: scale(1.08);
 }
 .global-mic-fab.mic-active {
