@@ -1546,7 +1546,7 @@ let globalMicRec  = null;
 let globalMicOn   = false;
 
 function toggleGlobalMic() {
-  openDebriefModal();
+  openDebrief();
 }
 
 /* ─── END OF DAY DEBRIEF ────────────────────────────────────────────────────── */
@@ -1562,7 +1562,7 @@ function checkEodDebrief() {
 
 function startEodDebrief() {
   dismissEodDebrief();
-  openDebriefModal();
+  openDebrief();
 }
 
 function dismissEodDebrief() {
