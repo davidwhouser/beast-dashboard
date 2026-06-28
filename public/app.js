@@ -1731,11 +1731,10 @@ function renderMorningBrief(data) {
 function initMorningBrief() {
   const todayKey = `morning-brief-${new Date().toISOString().split('T')[0]}`;
   const cached   = localStorage.getItem(todayKey);
-  const btnEl    = document.getElementById('btn-morning-brief');
   if (cached) {
     renderMorningBrief(JSON.parse(cached));
-  } else if (btnEl) {
-    btnEl.style.display = '';
+  } else {
+    generateMorningBrief(); // auto-generate on first open each day
   }
 }
 

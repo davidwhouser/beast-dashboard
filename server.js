@@ -882,7 +882,27 @@ cron.schedule('*/15 * * * *', async () => {
 
 // ─── SCRATCH TASKS ────────────────────────────────────────────────────────────
 
+function nextBusinessDay(dateStr) {
+  const d = new Date(dateStr.split(' ')[0] + 'T12:00:00Z');
+  const day = d.getUTCDay();
+  const add = day === 5 ? 3 : day === 6 ? 2 : day === 0 ? 1 : 1;
+  d.setUTCDate(d.getUTCDate() + add);
+  return d.toISOString().split('T')[0];
+}
+
+function clearStaleScrachTasks() {
+  const today = new Date().toISOString().split('T')[0];
+  const tasks = db.prepare('SELECT id, created_at FROM scratch_tasks').all();
+  for (const t of tasks) {
+    if (nextBusinessDay(t.created_at) <= today) {
+      db.prepare('DELETE FROM scratch_tasks WHERE id = ?').run(t.id);
+    }
+  }
+}
+clearStaleScrachTasks();
+
 app.get('/api/scratch-tasks', (req, res) => {
+  clearStaleScrachTasks();
   res.json(db.prepare('SELECT * FROM scratch_tasks ORDER BY done ASC, created_at ASC').all());
 });
 
