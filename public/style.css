@@ -1691,26 +1691,26 @@ body {
   position: fixed;
   bottom: 28px;
   right: 28px;
-  width: 52px;
-  height: 52px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
-  background: var(--surface2);
-  border: 1px solid var(--border2);
-  color: var(--text2);
-  font-size: 20px;
+  background: #1A2010;
+  border: 3px solid var(--tan);
+  color: var(--tan);
+  font-size: 28px;
   cursor: pointer;
   z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  box-shadow: 0 4px 0 rgba(0,0,0,0.3), 0 0 0 6px rgba(196,160,90,0.15);
   transition: all 0.2s;
 }
 .global-mic-fab:hover {
-  background: var(--surface3);
+  background: #232C14;
   border-color: var(--tan2);
-  box-shadow: 0 6px 24px rgba(0,0,0,0.5), 0 0 20px rgba(193,154,107,0.15);
-  transform: scale(1.05);
+  box-shadow: 0 4px 0 rgba(0,0,0,0.3), 0 0 0 10px rgba(196,160,90,0.2);
+  transform: scale(1.08);
 }
 .global-mic-fab.mic-active {
   background: rgba(232,68,68,0.15);
