@@ -1546,51 +1546,7 @@ let globalMicRec  = null;
 let globalMicOn   = false;
 
 function toggleGlobalMic() {
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) { showToast('Voice not supported — use Chrome or Edge', true); return; }
-  if (globalMicOn) { globalMicRec?.stop(); return; }
-
-  globalMicRec = new SpeechRec();
-  globalMicRec.continuous = true;
-  globalMicRec.interimResults = true;
-  globalMicRec.lang = 'en-US';
-
-  const fab = document.getElementById('global-mic-fab');
-  let finalText = '';
-
-  globalMicRec.onstart = () => {
-    globalMicOn = true;
-    if (fab) { fab.classList.add('mic-active'); fab.textContent = '🔴'; }
-    showToast('Listening… speak your action item');
-  };
-  globalMicRec.onresult = (e) => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
-      else interim = e.results[i][0].transcript;
-    }
-  };
-  globalMicRec.onend = async () => {
-    globalMicOn = false;
-    if (fab) { fab.classList.remove('mic-active'); fab.textContent = '🎤'; }
-    const text = finalText.trim();
-    if (!text) return;
-    try {
-      await fetch('/api/action-items', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, priority: 'normal' }),
-      });
-      showToast(`📌 Captured: "${text.substring(0,50)}${text.length>50?'…':''}"`);
-      await loadActionItems();
-    } catch(e) { showToast('Failed to save', true); }
-  };
-  globalMicRec.onerror = (e) => {
-    globalMicOn = false;
-    if (fab) { fab.classList.remove('mic-active'); fab.textContent = '🎤'; }
-    if (e.error !== 'aborted') showToast('Mic error: ' + e.error, true);
-  };
-  globalMicRec.start();
+  openDebriefModal();
 }
 
 /* ─── END OF DAY DEBRIEF ────────────────────────────────────────────────────── */
