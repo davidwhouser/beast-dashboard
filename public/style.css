@@ -24,9 +24,9 @@
   --tan-border: rgba(196,160,90,0.30);
 
   /* ── Semantic status colors (deepened for light bg) ── */
-  --orange: #C85010;
-  --orange2: #D86018;
-  --orange-glow: rgba(200,80,16,0.12);
+  --orange: #8C3A10;
+  --orange2: #A04818;
+  --orange-glow: rgba(140,58,16,0.12);
   --red: #C42020;
   --red-glow: rgba(196,32,32,0.10);
   --yellow: #A87800;
@@ -1499,14 +1499,13 @@ body {
 
 .what-now-trigger {
   width: 100%;
-  background: var(--orange);
-  border: none;
+  background: #1A2010;
+  border: 2px solid var(--tan);
   border-radius: 4px;
-  color: #fff;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 20px;
-  font-weight: 900;
-  letter-spacing: 3px;
+  color: var(--tan);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  letter-spacing: 5px;
   text-transform: uppercase;
   padding: 18px 24px;
   cursor: pointer;
@@ -1515,11 +1514,12 @@ body {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  box-shadow: 0 2px 8px rgba(200,80,16,0.25);
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
 }
 .what-now-trigger:hover {
-  background: var(--orange2);
-  box-shadow: 0 4px 16px rgba(200,80,16,0.35);
+  background: #232C14;
+  border-color: var(--tan2);
+  box-shadow: 3px 3px 0 rgba(0,0,0,0.25);
   transform: translateY(-1px);
 }
 .what-now-trigger:disabled {
@@ -1539,7 +1539,7 @@ body {
 .what-now-card {
   background: #fff;
   border: 1px solid var(--border);
-  border-left: 5px solid var(--orange);
+  border-left: 5px solid var(--tan);
   border-radius: 4px;
   padding: 24px 28px;
   box-shadow: none;
@@ -1555,7 +1555,7 @@ body {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9px;
   letter-spacing: 3px;
-  color: var(--orange);
+  color: var(--tan);
   font-weight: 700;
 }
 .what-now-urgency {
