@@ -61,6 +61,7 @@
 body {
   font-family: 'DM Sans', sans-serif;
   font-size: 15px;
+  line-height: 1.6;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -418,9 +419,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--border2);
   position: relative;
 }
 .section-header::after {
@@ -3152,6 +3153,10 @@ body {
   color: var(--text3);
   line-height: 1;
 }
+.mission-status-critical .mission-num { color: var(--red); }
+.mission-status-urgent   .mission-num { color: var(--orange); }
+.mission-status-upcoming .mission-num { color: var(--yellow); }
+.mission-status-on-deck  .mission-num { color: var(--tan2); }
 .mission-task-count {
   font-family: 'JetBrains Mono', monospace;
   font-size: 10px;
@@ -3184,10 +3189,10 @@ body {
 .mission-name-done { text-decoration: line-through; color: var(--text3); }
 .mission-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 .mission-progress-bar {
-  height: 3px;
+  height: 6px;
   background: var(--surface3);
   border-radius: 2px;
-  margin: 8px 0;
+  margin: 10px 0;
   overflow: hidden;
 }
 .mission-progress-fill {
