@@ -892,7 +892,7 @@ function nextBusinessDay(dateStr) {
 
 function clearStaleScrachTasks() {
   const today = new Date().toISOString().split('T')[0];
-  const tasks = db.prepare('SELECT id, created_at FROM scratch_tasks').all();
+  const tasks = db.prepare('SELECT id, created_at FROM scratch_tasks WHERE done = 1').all();
   for (const t of tasks) {
     if (nextBusinessDay(t.created_at) <= today) {
       db.prepare('DELETE FROM scratch_tasks WHERE id = ?').run(t.id);
