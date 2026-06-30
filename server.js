@@ -146,11 +146,13 @@ app.get('/api/stats', (req, res) => {
 app.get('/api/updates', (req, res) => {
   const limit = parseInt(req.query.limit) || 50;
   const project_id = req.query.project_id;
+  const emailSources = ['📧 Gmail', '📧 Outlook', 'gmail', 'outlook'];
+  const excludeClause = `source NOT IN (${emailSources.map(() => '?').join(',')})`;
   if (project_id) {
-    const updates = db.prepare('SELECT * FROM updates WHERE project_id = ? ORDER BY created_at DESC LIMIT ?').all(project_id, limit);
+    const updates = db.prepare(`SELECT * FROM updates WHERE project_id = ? AND ${excludeClause} ORDER BY created_at DESC LIMIT ?`).all(project_id, ...emailSources, limit);
     return res.json(updates);
   }
-  const updates = db.prepare('SELECT * FROM updates ORDER BY created_at DESC LIMIT ?').all(limit);
+  const updates = db.prepare(`SELECT * FROM updates WHERE ${excludeClause} ORDER BY created_at DESC LIMIT ?`).all(...emailSources, limit);
   res.json(updates);
 });
 
