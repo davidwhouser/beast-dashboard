@@ -366,6 +366,126 @@ function resetWhatNow() {
   if (card)    card.style.display = 'none';
 }
 
+/* ─── NOTES ─────────────────────────────────────────────────────────────────── */
+
+let allNotes = [];
+let activeNoteId = null;
+let notesFilter = 'all';
+let noteSaveTimer = null;
+
+async function loadNotes() {
+  const res = await fetch('/api/notes');
+  allNotes = await res.json();
+  await populateNoteProjectSelect();
+  renderNotesList();
+}
+
+async function populateNoteProjectSelect() {
+  const sel = document.getElementById('note-project-select');
+  const projects = await fetch('/api/projects').then(r => r.json());
+  sel.innerHTML = '<option value="">— General (no project) —</option>' +
+    projects.map(p => `<option value="${p.id}" data-name="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+}
+
+function renderNotesList() {
+  const container = document.getElementById('notes-list');
+  let filtered = allNotes;
+  if (notesFilter === 'general') filtered = allNotes.filter(n => !n.project_id);
+  if (notesFilter === 'project') filtered = allNotes.filter(n => n.project_id);
+
+  if (!filtered.length) {
+    container.innerHTML = '<div class="notes-list-empty">No notes yet.</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(n => {
+    const date = n.updated_at ? n.updated_at.slice(0, 10) : '';
+    return `<div class="note-list-item${activeNoteId === n.id ? ' active' : ''}" onclick="openNote(${n.id})">
+      <div class="note-list-title">${esc(n.title)}</div>
+      ${n.project_name ? `<div class="note-list-project">📁 ${esc(n.project_name)}</div>` : ''}
+      <div class="note-list-meta"><span>${date}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function filterNotes(filter, btn) {
+  notesFilter = filter;
+  document.querySelectorAll('.notes-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderNotesList();
+}
+
+function openNote(id) {
+  const note = allNotes.find(n => n.id === id);
+  if (!note) return;
+  activeNoteId = id;
+  renderNotesList();
+
+  document.getElementById('notes-editor-empty').style.display = 'none';
+  document.getElementById('notes-editor-active').style.display = 'flex';
+
+  document.getElementById('note-title-input').value = note.title || '';
+  document.getElementById('note-body-input').value = note.body || '';
+  const sel = document.getElementById('note-project-select');
+  sel.value = note.project_id || '';
+  document.getElementById('note-save-status').textContent = '';
+}
+
+async function newNote() {
+  const res = await fetch('/api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Untitled' }) });
+  const note = await res.json();
+  allNotes.unshift(note);
+  renderNotesList();
+  openNote(note.id);
+  document.getElementById('note-title-input').focus();
+  document.getElementById('note-title-input').select();
+}
+
+function noteChanged() {
+  document.getElementById('note-save-status').textContent = 'Unsaved changes';
+  clearTimeout(noteSaveTimer);
+  noteSaveTimer = setTimeout(() => saveCurrentNote(true), 2000);
+}
+
+async function saveCurrentNote(auto = false) {
+  if (!activeNoteId) return;
+  clearTimeout(noteSaveTimer);
+  const title = document.getElementById('note-title-input').value.trim() || 'Untitled';
+  const body = document.getElementById('note-body-input').value;
+  const sel = document.getElementById('note-project-select');
+  const project_id = sel.value || null;
+  const project_name = project_id ? sel.options[sel.selectedIndex].dataset.name : null;
+
+  const btn = document.getElementById('note-save-btn');
+  btn.disabled = true;
+  const updated = await fetch(`/api/notes/${activeNoteId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, body, project_id, project_name })
+  }).then(r => r.json());
+
+  const idx = allNotes.findIndex(n => n.id === activeNoteId);
+  if (idx !== -1) allNotes[idx] = updated;
+  renderNotesList();
+  document.getElementById('note-save-status').textContent = auto ? 'Saved' : 'Saved ✓';
+  btn.disabled = false;
+  setTimeout(() => {
+    if (document.getElementById('note-save-status').textContent.startsWith('Saved'))
+      document.getElementById('note-save-status').textContent = '';
+  }, 2000);
+}
+
+async function deleteCurrentNote() {
+  if (!activeNoteId) return;
+  if (!confirm('Delete this note?')) return;
+  await fetch(`/api/notes/${activeNoteId}`, { method: 'DELETE' });
+  allNotes = allNotes.filter(n => n.id !== activeNoteId);
+  activeNoteId = null;
+  renderNotesList();
+  document.getElementById('notes-editor-empty').style.display = '';
+  document.getElementById('notes-editor-active').style.display = 'none';
+}
+
 /* ─── EXECUTIVE ADVISOR ─────────────────────────────────────────────────────── */
 let advisorHistory = [];
 

@@ -175,6 +175,19 @@ db.exec(`
   );
 `);
 
+// Notes — general or project-tied, not brainstorms or progress
+db.exec(`
+  CREATE TABLE IF NOT EXISTS notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL DEFAULT 'Untitled',
+    body TEXT DEFAULT '',
+    project_id INTEGER,
+    project_name TEXT,
+    created_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
 seedIfEmpty();
 
 // Fix any old daily_focus rows where all tasks are done but completed = 0

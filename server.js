@@ -908,6 +908,36 @@ cron.schedule('*/15 * * * *', async () => {
 
 // Weekly report is now in-dashboard — no email send needed
 
+// ─── NOTES ───────────────────────────────────────────────────────────────────
+
+app.get('/api/notes', (req, res) => {
+  const { project_id } = req.query;
+  if (project_id) {
+    return res.json(db.prepare('SELECT * FROM notes WHERE project_id = ? ORDER BY updated_at DESC').all(project_id));
+  }
+  res.json(db.prepare('SELECT * FROM notes ORDER BY updated_at DESC').all());
+});
+
+app.post('/api/notes', (req, res) => {
+  const { title, body, project_id, project_name } = req.body;
+  const result = db.prepare(`INSERT INTO notes (title, body, project_id, project_name) VALUES (?, ?, ?, ?)`).run(title || 'Untitled', body || '', project_id || null, project_name || null);
+  res.json(db.prepare('SELECT * FROM notes WHERE id = ?').get(result.lastInsertRowid));
+});
+
+app.put('/api/notes/:id', (req, res) => {
+  const { title, body, project_id, project_name } = req.body;
+  const existing = db.prepare('SELECT * FROM notes WHERE id = ?').get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Not found' });
+  db.prepare(`UPDATE notes SET title = ?, body = ?, project_id = ?, project_name = ?, updated_at = datetime('now') WHERE id = ?`)
+    .run(title ?? existing.title, body ?? existing.body, project_id ?? existing.project_id, project_name ?? existing.project_name, req.params.id);
+  res.json(db.prepare('SELECT * FROM notes WHERE id = ?').get(req.params.id));
+});
+
+app.delete('/api/notes/:id', (req, res) => {
+  db.prepare('DELETE FROM notes WHERE id = ?').run(req.params.id);
+  res.json({ ok: true });
+});
+
 // ─── SCRATCH TASKS ────────────────────────────────────────────────────────────
 
 function nextBusinessDay(dateStr) {

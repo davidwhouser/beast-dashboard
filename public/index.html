@@ -68,6 +68,10 @@
       <span>🧠</span> Executive Advisor
     </div>
 
+    <div class="nav-item" data-view="notes" onclick="showView('notes',this);loadNotes()">
+      <span>📝</span> Notes
+    </div>
+
     <!-- ── REPORTS ── -->
     <div class="nav-section-label">Reports</div>
     <div class="nav-item" data-view="dates" onclick="showView('dates',this)">
@@ -317,6 +321,53 @@
       </table>
     </div>
 
+
+    <!-- ===== NOTES ===== -->
+    <div id="view-notes" class="view">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Notes</div>
+          <div class="page-sub">Anything that isn't a task, log, or brainstorm</div>
+        </div>
+        <button class="btn-new-project" onclick="newNote()">+ New Note</button>
+      </div>
+
+      <div class="notes-layout">
+        <!-- Left: list -->
+        <div class="notes-list-panel">
+          <div class="notes-filter-bar">
+            <button class="notes-filter-btn active" data-filter="all" onclick="filterNotes('all',this)">All</button>
+            <button class="notes-filter-btn" data-filter="general" onclick="filterNotes('general',this)">General</button>
+            <button class="notes-filter-btn" data-filter="project" onclick="filterNotes('project',this)">By Project</button>
+          </div>
+          <div id="notes-list"></div>
+        </div>
+
+        <!-- Right: editor -->
+        <div class="notes-editor-panel" id="notes-editor-panel">
+          <div class="notes-editor-empty" id="notes-editor-empty">
+            <div class="notes-editor-empty-title">Select a note</div>
+            <div class="notes-editor-empty-sub">or create a new one</div>
+          </div>
+          <div id="notes-editor-active" style="display:none">
+            <div class="notes-editor-top">
+              <input id="note-title-input" class="note-title-input" placeholder="Note title…" oninput="noteChanged()">
+              <div class="notes-editor-meta">
+                <select id="note-project-select" class="note-project-select" onchange="noteChanged()">
+                  <option value="">— General (no project) —</option>
+                </select>
+                <button class="note-delete-btn" onclick="deleteCurrentNote()">Delete</button>
+              </div>
+            </div>
+            <textarea id="note-body-input" class="note-body-input" placeholder="Write anything here…" oninput="noteChanged()"></textarea>
+            <div class="note-save-row">
+              <span class="note-save-status" id="note-save-status"></span>
+              <button class="note-save-btn" onclick="saveCurrentNote()" id="note-save-btn">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- ===== COMPLETED ===== -->
     <div id="view-completed" class="view">
