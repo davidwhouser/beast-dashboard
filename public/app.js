@@ -1041,8 +1041,10 @@ function renderDebriefPreview(data) {
   if (data.action_items?.length) {
     extras += `<div class="debrief-extras-section">
       <div class="debrief-extras-label">📌 Action Items extracted</div>
-      ${data.action_items.map(a => `<div class="debrief-extra-item">· ${esc(a.text)}${a.project_name ? ` <span style="color:var(--text3)">→ ${esc(a.project_name)}</span>` : ''}</div>`).join('')}
-      <div style="font-size:10px;color:var(--text3);margin-top:6px;font-family:'JetBrains Mono',monospace">These will be added to Action Items automatically.</div>
+      ${data.action_items.map((a, i) => `<div class="debrief-extra-item" id="debrief-ai-${i}" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span>· ${esc(a.text)}${a.project_name ? ` <span style="color:var(--text3)">→ ${esc(a.project_name)}</span>` : ''}</span>
+        <button onclick="removeDebriefActionItem(${i})" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:2px 4px;flex-shrink:0" title="Don't add this">✕</button>
+      </div>`).join('')}
     </div>`;
   }
   if (data.unmatched?.length) {
@@ -1058,6 +1060,12 @@ function removeDebriefEntry(i) {
   if (debriefParsed?.entries) debriefParsed.entries[i] = null;
   const card = document.getElementById(`debrief-card-${i}`);
   if (card) card.style.display = 'none';
+}
+
+function removeDebriefActionItem(i) {
+  if (debriefParsed?.action_items) debriefParsed.action_items[i] = null;
+  const el = document.getElementById(`debrief-ai-${i}`);
+  if (el) el.style.display = 'none';
 }
 
 async function logAllDebrief() {
@@ -1089,8 +1097,8 @@ async function logAllDebrief() {
       })
     ));
 
-    // Log extracted action items
-    const actionItems = debriefParsed.action_items || [];
+    // Log extracted action items (skip any dismissed with X)
+    const actionItems = (debriefParsed.action_items || []).filter(Boolean);
     await Promise.all(actionItems.map(item =>
       fetch('/api/action-items', {
         method: 'POST',
