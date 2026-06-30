@@ -294,9 +294,10 @@ async function toggleVoiceDictation() {
     if (btn) { btn.classList.remove('mic-active'); btn.textContent = '⏳'; btn.disabled = true; }
 
     try {
-      const blob = new Blob(chunks, { type: 'audio/webm' });
+      const blob = new Blob(chunks, { type: voiceRecognition.mimeType });
+      const ext  = voiceRecognition.mimeType.includes('mp4') ? 'mp4' : 'webm';
       const form = new FormData();
-      form.append('audio', blob, 'action.webm');
+      form.append('audio', blob, `action.${ext}`);
       const res  = await fetch('/api/transcribe', { method: 'POST', body: form });
       const data = await res.json();
       if (data.text) {
@@ -741,9 +742,10 @@ async function togglePRMic() {
     if (btn) { btn.classList.remove('mic-active'); btn.textContent = '⏳'; btn.disabled = true; }
 
     try {
-      const blob = new Blob(chunks, { type: 'audio/webm' });
+      const blob = new Blob(chunks, { type: prMicRec.mimeType });
+      const ext  = prMicRec.mimeType.includes('mp4') ? 'mp4' : 'webm';
       const form = new FormData();
-      form.append('audio', blob, 'report.webm');
+      form.append('audio', blob, `report.${ext}`);
       const res  = await fetch('/api/transcribe', { method: 'POST', body: form });
       const data = await res.json();
       if (data.text) {
@@ -3230,9 +3232,10 @@ async function toggleBrainstormMic() {
     if (btn) { btn.classList.remove('mic-active'); btn.textContent = '⏳'; btn.disabled = true; }
 
     try {
-      const blob = new Blob(chunks, { type: 'audio/webm' });
+      const blob = new Blob(chunks, { type: brainstormMicRec.mimeType });
+      const ext  = brainstormMicRec.mimeType.includes('mp4') ? 'mp4' : 'webm';
       const form = new FormData();
-      form.append('audio', blob, 'brainstorm.webm');
+      form.append('audio', blob, `brainstorm.${ext}`);
       const res  = await fetch('/api/transcribe', { method: 'POST', body: form });
       const data = await res.json();
       if (data.text) {
