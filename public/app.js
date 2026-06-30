@@ -668,12 +668,19 @@ async function saveModalNote(auto = false) {
   const aIdx = allNotes.findIndex(n => n.id === activeModalNoteId);
   if (aIdx !== -1) allNotes[aIdx] = updated;
 
-  document.getElementById('modal-note-save-status').textContent = 'Saved ✓';
   if (btn) btn.disabled = false;
-  setTimeout(() => {
-    const el = document.getElementById('modal-note-save-status');
-    if (el && el.textContent === 'Saved ✓') el.textContent = '';
-  }, 2000);
+
+  if (!auto) {
+    // Manual save: close editor and return to list
+    activeModalNoteId = null;
+    renderModalProjectNotes();
+  } else {
+    document.getElementById('modal-note-save-status').textContent = 'Saved';
+    setTimeout(() => {
+      const el = document.getElementById('modal-note-save-status');
+      if (el && el.textContent === 'Saved') el.textContent = '';
+    }, 2000);
+  }
 }
 
 function closeModalNoteEditor() {
