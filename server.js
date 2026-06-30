@@ -950,6 +950,77 @@ app.delete('/api/scratch-tasks/:id', (req, res) => {
   res.json({ ok: true });
 });
 
+// ─── EXECUTIVE ADVISOR CHAT ───────────────────────────────────────────────────
+
+app.post('/api/chat', async (req, res) => {
+  if (!Anthropic) return res.status(503).json({ error: 'ANTHROPIC_API_KEY not set' });
+  const { messages = [] } = req.body;
+
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+  const projects   = db.prepare(`SELECT * FROM projects WHERE status != 'completed' ORDER BY CASE status WHEN 'critical' THEN 1 WHEN 'urgent' THEN 2 WHEN 'upcoming' THEN 3 ELSE 4 END`).all();
+  const completed  = db.prepare(`SELECT * FROM projects WHERE status = 'completed' ORDER BY completed_date DESC LIMIT 5`).all();
+  const updates    = db.prepare(`SELECT u.*, p.name as proj FROM updates u LEFT JOIN projects p ON u.project_id = p.id ORDER BY u.created_at DESC LIMIT 30`).all();
+  const actions    = db.prepare(`SELECT * FROM action_items WHERE done = 0 ORDER BY created_at DESC LIMIT 20`).all();
+  const focus      = db.prepare(`SELECT df.*, p.name, p.status FROM daily_focus df JOIN projects p ON df.project_id = p.id WHERE df.focus_date = date('now') AND df.completed = 0`).all();
+
+  const projectSummary = projects.map(p =>
+    `• ${p.name} [${p.status.toUpperCase()}] — Tasks: ${p.tasks}${p.goal_date ? ` | Goal: ${p.goal_date}` : ''}${p.packaging_date ? ` | Packaging: ${p.packaging_date}` : ''}${p.notes ? ` | Notes: ${p.notes}` : ''}`
+  ).join('\n');
+
+  const recentLogs = updates.map(u =>
+    `[${u.created_at?.split('T')[0] || u.created_at?.split(' ')[0]}] ${u.proj || u.project_name}: ${u.note}`
+  ).join('\n');
+
+  const actionSummary = actions.map(a => `• ${a.text}${a.project_name ? ` (${a.project_name})` : ''}`).join('\n');
+
+  const missionSummary = focus.length
+    ? focus.map(f => `• ${f.name}${f.today_goal ? ` — "${f.today_goal}"` : ''}`).join('\n')
+    : 'No mission set for today.';
+
+  const system = `You are the Chief Operating Officer of Beast Broadheads, a division of Bowmar Archery. You have complete visibility into every active project, deadline, and progress update across the operation.
+
+Your communication style is that of a seasoned executive:
+- Direct. No fluff, no filler, no pleasantries.
+- You call problems what they are. Behind is behind. At risk is at risk.
+- You give concrete direction, not options menus.
+- You think in business outcomes: ship dates, market windows, revenue impact.
+- You know every project by name and nickname.
+- When asked what to prioritize, you give a clear ranked answer with reasoning.
+- When something is on track, say so and move on.
+- Keep responses tight unless the question demands depth.
+
+Today is ${today}.
+
+ACTIVE PROJECTS:
+${projectSummary}
+
+TODAY'S MISSION:
+${missionSummary}
+
+RECENT PROGRESS LOGS (last 30):
+${recentLogs || 'None logged yet.'}
+
+OPEN ACTION ITEMS:
+${actionSummary || 'None.'}
+
+RECENTLY COMPLETED:
+${completed.map(p => `• ${p.name} (completed ${p.completed_date || 'recently'})`).join('\n') || 'None.'}`;
+
+  try {
+    const response = await Anthropic.messages.create({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1024,
+      system,
+      messages,
+    });
+    res.json({ reply: response.content[0].text });
+  } catch(e) {
+    console.error('Chat error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ─── START ────────────────────────────────────────────────────────────────────
 
 app.listen(PORT, () => {

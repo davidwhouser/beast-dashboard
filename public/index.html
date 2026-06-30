@@ -62,6 +62,12 @@
       <span class="nav-badge" id="badge-completed">0</span>
     </div>
 
+    <!-- ── ADVISOR ── -->
+    <div class="nav-section-label">Advisor</div>
+    <div class="nav-item nav-advisor" onclick="openAdvisor()">
+      <span>🧠</span> Executive Advisor
+    </div>
+
     <!-- ── REPORTS ── -->
     <div class="nav-section-label">Reports</div>
     <div class="nav-item" data-view="dates" onclick="showView('dates',this)">
@@ -802,6 +808,35 @@
 
 <!-- TOAST -->
 <div class="toast" id="toast" style="display:none"></div>
+
+<!-- ── EXECUTIVE ADVISOR PANEL ── -->
+<div id="advisor-overlay" class="advisor-overlay" onclick="closeAdvisor(event)">
+  <div class="advisor-panel">
+    <div class="advisor-header">
+      <div>
+        <div class="advisor-title">EXECUTIVE ADVISOR</div>
+        <div class="advisor-sub">Beast Broadheads / Bowmar Archery</div>
+      </div>
+      <button class="advisor-close" onclick="closeAdvisor()">✕</button>
+    </div>
+    <div class="advisor-messages" id="advisor-messages">
+      <div class="advisor-welcome">
+        <div class="advisor-welcome-title">What do you need?</div>
+        <div class="advisor-welcome-sub">Ask me anything about your projects, priorities, deadlines, or progress.</div>
+        <div class="advisor-chips">
+          <button class="advisor-chip" onclick="sendAdvisorChip(this)">What's behind schedule?</button>
+          <button class="advisor-chip" onclick="sendAdvisorChip(this)">What should I focus on today?</button>
+          <button class="advisor-chip" onclick="sendAdvisorChip(this)">Give me a full status rundown</button>
+          <button class="advisor-chip" onclick="sendAdvisorChip(this)">What's at risk right now?</button>
+        </div>
+      </div>
+    </div>
+    <div class="advisor-input-row">
+      <textarea id="advisor-input" class="advisor-input" placeholder="Ask anything about your projects…" rows="1" onkeydown="advisorKeydown(event)"></textarea>
+      <button class="advisor-send" onclick="sendAdvisorMessage()" id="advisor-send-btn">→</button>
+    </div>
+  </div>
+</div>
 
 <script src="app.js"></script>
 </body>

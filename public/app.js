@@ -366,6 +366,77 @@ function resetWhatNow() {
   if (card)    card.style.display = 'none';
 }
 
+/* ─── EXECUTIVE ADVISOR ─────────────────────────────────────────────────────── */
+let advisorHistory = [];
+
+function openAdvisor() {
+  document.getElementById('advisor-overlay').classList.add('open');
+  document.getElementById('advisor-input').focus();
+}
+
+function closeAdvisor(e) {
+  if (e && e.target !== document.getElementById('advisor-overlay')) return;
+  document.getElementById('advisor-overlay').classList.remove('open');
+}
+
+function advisorKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAdvisorMessage(); }
+}
+
+function sendAdvisorChip(btn) {
+  document.getElementById('advisor-input').value = btn.textContent;
+  sendAdvisorMessage();
+}
+
+async function sendAdvisorMessage() {
+  const input = document.getElementById('advisor-input');
+  const text  = input.value.trim();
+  if (!text) return;
+
+  const sendBtn = document.getElementById('advisor-send-btn');
+  input.value = '';
+  sendBtn.disabled = true;
+
+  const msgs = document.getElementById('advisor-messages');
+
+  // Hide welcome on first message
+  const welcome = msgs.querySelector('.advisor-welcome');
+  if (welcome) welcome.style.display = 'none';
+
+  // Render user message
+  msgs.innerHTML += `<div class="advisor-msg"><div class="advisor-msg-user">${esc(text)}</div></div>`;
+
+  // Thinking indicator
+  const thinkId = 'advisor-think-' + Date.now();
+  msgs.innerHTML += `<div class="advisor-thinking" id="${thinkId}">Thinking…</div>`;
+  msgs.scrollTop = msgs.scrollHeight;
+
+  advisorHistory.push({ role: 'user', content: text });
+
+  try {
+    const res  = await fetchWithTimeout('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: advisorHistory }),
+    }, 30000);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    const reply = data.reply;
+    advisorHistory.push({ role: 'assistant', content: reply });
+
+    document.getElementById(thinkId)?.remove();
+    msgs.innerHTML += `<div class="advisor-msg"><div class="advisor-msg-reply">${esc(reply)}</div></div>`;
+  } catch(e) {
+    document.getElementById(thinkId)?.remove();
+    msgs.innerHTML += `<div class="advisor-msg"><div class="advisor-msg-reply" style="color:var(--red)">Failed to reach advisor. Try again.</div></div>`;
+  } finally {
+    sendBtn.disabled = false;
+    msgs.scrollTop = msgs.scrollHeight;
+    input.focus();
+  }
+}
+
 /* ─── SCRATCH TASKS ─────────────────────────────────────────────────────────── */
 async function loadScratchTasks() {
   const list = document.getElementById('scratch-list');
