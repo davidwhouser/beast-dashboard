@@ -982,6 +982,58 @@ app.delete('/api/scratch-tasks/:id', (req, res) => {
   res.json({ ok: true });
 });
 
+// ─── ADVISOR DOCUMENTS ───────────────────────────────────────────────────────
+
+const pdfParse = (() => { try { return require('pdf-parse'); } catch { return null; } })();
+const mammoth  = (() => { try { return require('mammoth');  } catch { return null; } })();
+
+const docUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 20 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'text/markdown'];
+    cb(null, allowed.includes(file.mimetype) || file.originalname.match(/\.(pdf|docx|txt|md)$/i));
+  }
+});
+
+app.post('/api/advisor-documents', docUpload.single('file'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+  const { project_id, project_name } = req.body;
+  let text = '';
+
+  try {
+    const mime = req.file.mimetype;
+    if (mime === 'application/pdf' || req.file.originalname.match(/\.pdf$/i)) {
+      if (!pdfParse) return res.status(500).json({ error: 'pdf-parse not installed' });
+      const data = await pdfParse(req.file.buffer);
+      text = data.text;
+    } else if (mime.includes('wordprocessingml') || req.file.originalname.match(/\.docx$/i)) {
+      if (!mammoth) return res.status(500).json({ error: 'mammoth not installed' });
+      const result = await mammoth.extractRawText({ buffer: req.file.buffer });
+      text = result.value;
+    } else {
+      text = req.file.buffer.toString('utf8');
+    }
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to extract text: ' + err.message });
+  }
+
+  // Cap at 50k chars to keep context sane
+  text = text.slice(0, 50000).trim();
+  const result = db.prepare(`INSERT INTO advisor_documents (filename, content_text, file_size, project_id, project_name) VALUES (?, ?, ?, ?, ?)`)
+    .run(req.file.originalname, text, req.file.size, project_id || null, project_name || null);
+  res.json(db.prepare('SELECT id, filename, file_size, project_id, project_name, created_at FROM advisor_documents WHERE id = ?').get(result.lastInsertRowid));
+});
+
+app.get('/api/advisor-documents', (req, res) => {
+  res.json(db.prepare('SELECT id, filename, file_size, project_id, project_name, created_at FROM advisor_documents ORDER BY created_at DESC').all());
+});
+
+app.delete('/api/advisor-documents/:id', (req, res) => {
+  db.prepare('DELETE FROM advisor_documents WHERE id = ?').run(req.params.id);
+  res.json({ ok: true });
+});
+
 // ─── EXECUTIVE ADVISOR CHAT ───────────────────────────────────────────────────
 
 const ADVISOR_TOOLS = [
@@ -1112,7 +1164,15 @@ OPEN ACTION ITEMS:
 ${actions.map(a => `• ${a.text}${a.project_name ? ` (${a.project_name})` : ''}`).join('\n') || 'None.'}
 
 RECENTLY COMPLETED:
-${completed.map(p => `• ${p.name} (${p.completed_date || 'recently'})`).join('\n') || 'None.'}`;
+${completed.map(p => `• ${p.name} (${p.completed_date || 'recently'})`).join('\n') || 'None.'}
+
+${(() => {
+  const docs = db.prepare('SELECT filename, content_text, project_name FROM advisor_documents ORDER BY created_at DESC').all();
+  if (!docs.length) return '';
+  return 'UPLOADED REFERENCE DOCUMENTS:\n' + docs.map(d =>
+    `--- ${d.filename}${d.project_name ? ` (${d.project_name})` : ''} ---\n${d.content_text.slice(0, 8000)}`
+  ).join('\n\n');
+})()}`;
 }
 
 app.post('/api/chat', async (req, res) => {

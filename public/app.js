@@ -499,8 +499,75 @@ async function deleteCurrentNote() {
 /* ─── EXECUTIVE ADVISOR ─────────────────────────────────────────────────────── */
 let advisorHistory = [];
 
+// ─── ADVISOR DOCUMENTS ───────────────────────────────────────────────────────
+
+let advisorDocs = [];
+
+async function loadAdvisorDocs() {
+  const res = await fetch('/api/advisor-documents');
+  advisorDocs = await res.json();
+  renderAdvisorDocs();
+}
+
+function renderAdvisorDocs() {
+  const list = document.getElementById('advisor-docs-list');
+  if (!list) return;
+  if (!advisorDocs.length) {
+    list.innerHTML = '<div class="advisor-docs-empty">No documents yet. Upload a PDF, DOCX, or TXT.</div>';
+    return;
+  }
+  list.innerHTML = advisorDocs.map(d => {
+    const kb = d.file_size ? (d.file_size / 1024).toFixed(0) + ' KB' : '';
+    return `<div class="advisor-doc-item">
+      <span class="advisor-doc-name" title="${esc(d.filename)}">📄 ${esc(d.filename)}</span>
+      ${kb ? `<span class="advisor-doc-size">${kb}</span>` : ''}
+      <button class="advisor-doc-del" onclick="deleteAdvisorDoc(${d.id})" title="Remove">✕</button>
+    </div>`;
+  }).join('');
+  const btn = document.getElementById('advisor-docs-btn');
+  if (btn) btn.classList.toggle('active', advisorDocs.length > 0);
+}
+
+function toggleAdvisorDocs() {
+  const tray = document.getElementById('advisor-docs-tray');
+  const btn  = document.getElementById('advisor-docs-btn');
+  const open = tray.style.display === 'none' || !tray.style.display;
+  tray.style.display = open ? '' : 'none';
+  if (btn) btn.classList.toggle('active', open);
+}
+
+async function uploadAdvisorDoc(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const btn = document.querySelector('.advisor-upload-btn');
+  if (btn) btn.textContent = 'Uploading…';
+
+  try {
+    const form = new FormData();
+    form.append('file', file);
+    const res  = await fetch('/api/advisor-documents', { method: 'POST', body: form });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Upload failed', true); return; }
+    advisorDocs.unshift(data);
+    renderAdvisorDocs();
+    showToast(`${file.name} loaded — advisor can now reference it`);
+  } catch {
+    showToast('Upload failed', true);
+  } finally {
+    if (btn) btn.textContent = '+ Upload';
+    input.value = '';
+  }
+}
+
+async function deleteAdvisorDoc(id) {
+  await fetch(`/api/advisor-documents/${id}`, { method: 'DELETE' });
+  advisorDocs = advisorDocs.filter(d => d.id !== id);
+  renderAdvisorDocs();
+}
+
 function openAdvisor() {
   document.getElementById('advisor-overlay').classList.add('open');
+  loadAdvisorDocs();
   document.getElementById('advisor-input').focus();
 }
 

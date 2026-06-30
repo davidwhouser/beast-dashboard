@@ -188,6 +188,19 @@ db.exec(`
   );
 `);
 
+// Documents uploaded to Executive Advisor
+db.exec(`
+  CREATE TABLE IF NOT EXISTS advisor_documents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    filename TEXT NOT NULL,
+    content_text TEXT NOT NULL DEFAULT '',
+    file_size INTEGER DEFAULT 0,
+    project_id INTEGER,
+    project_name TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
 seedIfEmpty();
 
 // Fix any old daily_focus rows where all tasks are done but completed = 0

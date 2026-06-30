@@ -68,6 +68,8 @@
       <span>🧠</span> Executive Advisor
     </div>
 
+    <!-- ── NOTES ── -->
+    <div class="nav-section-label">Notes</div>
     <div class="nav-item" data-view="notes" onclick="showView('notes',this);loadNotes()">
       <span>📝</span> Notes
     </div>
@@ -886,7 +888,20 @@
         </div>
       </div>
     </div>
+    <!-- Documents tray -->
+    <div class="advisor-docs-tray" id="advisor-docs-tray" style="display:none">
+      <div class="advisor-docs-header">
+        <span class="advisor-docs-title">Reference Documents</span>
+        <label class="advisor-upload-btn">
+          + Upload
+          <input type="file" id="advisor-file-input" accept=".pdf,.docx,.txt,.md" style="display:none" onchange="uploadAdvisorDoc(this)">
+        </label>
+      </div>
+      <div id="advisor-docs-list" class="advisor-docs-list"></div>
+    </div>
+
     <div class="advisor-input-row">
+      <button class="advisor-docs-toggle" onclick="toggleAdvisorDocs()" title="Reference documents" id="advisor-docs-btn">📎</button>
       <textarea id="advisor-input" class="advisor-input" placeholder="Ask anything about your projects…" rows="1" onkeydown="advisorKeydown(event)"></textarea>
       <button class="advisor-send" onclick="sendAdvisorMessage()" id="advisor-send-btn">→</button>
     </div>
