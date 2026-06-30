@@ -499,7 +499,7 @@ async function saveCurrentNote(auto = false) {
   const project_name = project_id ? sel.options[sel.selectedIndex].dataset.name : null;
 
   const btn = document.getElementById('note-save-btn');
-  btn.disabled = true;
+  if (btn) btn.disabled = true;
   const updated = await fetch(`/api/notes/${activeNoteId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -508,13 +508,23 @@ async function saveCurrentNote(auto = false) {
 
   const idx = allNotes.findIndex(n => n.id === activeNoteId);
   if (idx !== -1) allNotes[idx] = updated;
+
+  if (!auto) {
+    // Manual save: close editor and return to list so note is visible
+    activeNoteId = null;
+    document.getElementById('notes-editor-empty').style.display = '';
+    document.getElementById('notes-editor-active').style.display = 'none';
+  } else {
+    if (document.getElementById('note-save-status'))
+      document.getElementById('note-save-status').textContent = 'Saved';
+    setTimeout(() => {
+      const el = document.getElementById('note-save-status');
+      if (el && el.textContent === 'Saved') el.textContent = '';
+    }, 2000);
+  }
+
   renderNotesList();
-  document.getElementById('note-save-status').textContent = auto ? 'Saved' : 'Saved ✓';
-  btn.disabled = false;
-  setTimeout(() => {
-    if (document.getElementById('note-save-status').textContent.startsWith('Saved'))
-      document.getElementById('note-save-status').textContent = '';
-  }, 2000);
+  if (btn) btn.disabled = false;
 }
 
 let noteMicRec = null;
