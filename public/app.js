@@ -409,14 +409,42 @@ function renderNotesList() {
     return;
   }
 
-  container.innerHTML = filtered.map(n => {
+  const noteItem = n => {
     const date = n.updated_at ? n.updated_at.slice(0, 10) : '';
     return `<div class="note-list-item${activeNoteId === n.id ? ' active' : ''}" onclick="openNote(${n.id})">
       <div class="note-list-title">${esc(n.title)}</div>
-      ${n.project_name ? `<div class="note-list-project">📁 ${esc(n.project_name)}</div>` : ''}
       <div class="note-list-meta"><span>${date}</span></div>
     </div>`;
-  }).join('');
+  };
+
+  if (notesFilter === 'general') {
+    container.innerHTML = filtered.map(noteItem).join('');
+    return;
+  }
+
+  // Group by project for All and By Project views
+  const groups = {};
+  const general = [];
+  filtered.forEach(n => {
+    if (n.project_id) {
+      const key = n.project_name || `Project ${n.project_id}`;
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(n);
+    } else {
+      general.push(n);
+    }
+  });
+
+  let html = '';
+  Object.keys(groups).sort().forEach(proj => {
+    html += `<div class="notes-group-header">📁 ${esc(proj)}</div>`;
+    html += groups[proj].map(noteItem).join('');
+  });
+  if (general.length && notesFilter !== 'project') {
+    html += `<div class="notes-group-header">— General</div>`;
+    html += general.map(noteItem).join('');
+  }
+  container.innerHTML = html;
 }
 
 function filterNotes(filter, btn) {
@@ -495,6 +523,117 @@ async function deleteCurrentNote() {
   renderNotesList();
   document.getElementById('notes-editor-empty').style.display = '';
   document.getElementById('notes-editor-active').style.display = 'none';
+}
+
+// ─── MODAL PROJECT NOTES ────────────────────────────────────────────────────
+
+let modalProjectNotes = [];
+let activeModalNoteId = null;
+let modalNoteSaveTimer = null;
+
+async function loadModalProjectNotes() {
+  const projectId = state.modalProjectId;
+  if (!projectId) return;
+  const res = await fetch(`/api/notes?project_id=${projectId}`);
+  modalProjectNotes = await res.json();
+  renderModalProjectNotes();
+}
+
+function renderModalProjectNotes() {
+  const list   = document.getElementById('modal-project-notes-list');
+  const editor = document.getElementById('modal-note-editor');
+  if (!list) return;
+
+  if (activeModalNoteId) {
+    list.style.display = 'none';
+    if (editor) editor.style.display = 'flex';
+    return;
+  }
+
+  list.style.display = '';
+  if (editor) editor.style.display = 'none';
+
+  if (!modalProjectNotes.length) {
+    list.innerHTML = '<div class="modal-notes-empty">No notes yet for this project. Add one above.</div>';
+    return;
+  }
+
+  list.innerHTML = modalProjectNotes.map(n => {
+    const date    = n.updated_at ? n.updated_at.slice(0, 10) : '';
+    const preview = (n.body || '').slice(0, 80).replace(/\n/g, ' ');
+    return `<div class="modal-project-note-item" onclick="openModalNote(${n.id})">
+      <div class="modal-project-note-title">${esc(n.title)}</div>
+      ${preview ? `<div class="modal-project-note-preview">${esc(preview)}</div>` : ''}
+      <div class="modal-project-note-date">${date}</div>
+    </div>`;
+  }).join('');
+}
+
+function openModalNote(id) {
+  const note = modalProjectNotes.find(n => n.id === id);
+  if (!note) return;
+  activeModalNoteId = id;
+  document.getElementById('modal-note-title').value = note.title || '';
+  document.getElementById('modal-note-body').value  = note.body  || '';
+  document.getElementById('modal-note-save-status').textContent = '';
+  renderModalProjectNotes();
+}
+
+async function newModalProjectNote() {
+  const projectId   = state.modalProjectId;
+  const projectName = state.modalProjectName || '';
+  const res  = await fetch('/api/notes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: 'Untitled', project_id: projectId, project_name: projectName })
+  });
+  const note = await res.json();
+  modalProjectNotes.unshift(note);
+  // Also add to global list so Notes view updates
+  allNotes.unshift(note);
+  openModalNote(note.id);
+  setTimeout(() => {
+    const t = document.getElementById('modal-note-title');
+    if (t) { t.focus(); t.select(); }
+  }, 50);
+}
+
+function modalNoteChanged() {
+  document.getElementById('modal-note-save-status').textContent = 'Unsaved';
+  clearTimeout(modalNoteSaveTimer);
+  modalNoteSaveTimer = setTimeout(() => saveModalNote(true), 2000);
+}
+
+async function saveModalNote(auto = false) {
+  if (!activeModalNoteId) return;
+  clearTimeout(modalNoteSaveTimer);
+  const title = document.getElementById('modal-note-title').value.trim() || 'Untitled';
+  const body  = document.getElementById('modal-note-body').value;
+  const btn   = document.getElementById('modal-note-save-btn');
+  if (btn) btn.disabled = true;
+
+  const updated = await fetch(`/api/notes/${activeModalNoteId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, body })
+  }).then(r => r.json());
+
+  const mIdx = modalProjectNotes.findIndex(n => n.id === activeModalNoteId);
+  if (mIdx !== -1) modalProjectNotes[mIdx] = updated;
+  const aIdx = allNotes.findIndex(n => n.id === activeModalNoteId);
+  if (aIdx !== -1) allNotes[aIdx] = updated;
+
+  document.getElementById('modal-note-save-status').textContent = 'Saved ✓';
+  if (btn) btn.disabled = false;
+  setTimeout(() => {
+    const el = document.getElementById('modal-note-save-status');
+    if (el && el.textContent === 'Saved ✓') el.textContent = '';
+  }, 2000);
+}
+
+function closeModalNoteEditor() {
+  activeModalNoteId = null;
+  renderModalProjectNotes();
 }
 
 /* ─── EXECUTIVE ADVISOR ─────────────────────────────────────────────────────── */
@@ -2952,6 +3091,7 @@ function openEditProjectModal(id) {
   const p = state.projects.find(x => x.id === id);
   if (!p) return;
   state.modalProjectId = id;
+  state.modalProjectName = p.name;
   document.getElementById('proj-new-form').style.display = 'none';
   document.getElementById('proj-sheet').style.display = '';
   document.getElementById('modal-project-id').value = p.id;

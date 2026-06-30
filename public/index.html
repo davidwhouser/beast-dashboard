@@ -652,6 +652,7 @@
       <div class="proj-tabs">
         <button class="proj-tab active" data-tab="tasks" onclick="switchProjTab('tasks',this)">✅ Tasks</button>
         <button class="proj-tab" data-tab="log"   onclick="switchProjTab('log',this)">📋 Progress Log</button>
+        <button class="proj-tab" data-tab="notes-tab" onclick="switchProjTab('notes-tab',this);loadModalProjectNotes()">📝 Notes</button>
         <button class="proj-tab" data-tab="ideas" onclick="switchProjTab('ideas',this)">💡 Brainstorm</button>
       </div>
 
@@ -686,6 +687,24 @@
           <button class="btn-primary" onclick="addModalNote()">Log</button>
         </div>
         <div id="modal-notes-history" style="margin-top:4px"></div>
+      </div>
+
+      <!-- Notes panel -->
+      <div class="proj-tab-panel" id="proj-panel-notes-tab">
+        <div class="modal-notes-toolbar">
+          <button class="btn-idea" onclick="newModalProjectNote()">+ New Note</button>
+        </div>
+        <div id="modal-project-notes-list"></div>
+        <!-- Inline editor (hidden until a note is selected/created) -->
+        <div id="modal-note-editor" style="display:none" class="modal-note-editor">
+          <input id="modal-note-title" class="modal-note-title-input" placeholder="Note title…" oninput="modalNoteChanged()">
+          <textarea id="modal-note-body" class="modal-note-body-input" placeholder="Write anything…" oninput="modalNoteChanged()"></textarea>
+          <div class="modal-note-actions">
+            <span id="modal-note-save-status" class="note-save-status"></span>
+            <button class="btn-secondary" onclick="closeModalNoteEditor()">← Back</button>
+            <button class="note-save-btn" onclick="saveModalNote()" id="modal-note-save-btn">Save</button>
+          </div>
+        </div>
       </div>
 
       <!-- Brainstorm panel -->
