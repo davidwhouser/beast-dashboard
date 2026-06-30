@@ -353,7 +353,6 @@
           </div>
           <div id="notes-editor-active" style="display:none">
             <div class="notes-editor-top">
-              <input id="note-title-input" class="note-title-input" placeholder="Note title…" oninput="noteChanged()">
               <div class="notes-editor-meta">
                 <select id="note-project-select" class="note-project-select" onchange="noteChanged()">
                   <option value="">— General (no project) —</option>
@@ -364,6 +363,7 @@
             <textarea id="note-body-input" class="note-body-input" placeholder="Write anything here…" oninput="noteChanged()"></textarea>
             <div class="note-save-row">
               <span class="note-save-status" id="note-save-status"></span>
+              <button class="note-mic-btn" id="note-mic-btn" onclick="toggleNoteMic()" title="Voice dictate">🎤</button>
               <button class="note-save-btn" onclick="saveCurrentNote()" id="note-save-btn">Save</button>
             </div>
           </div>
@@ -697,10 +697,10 @@
         <div id="modal-project-notes-list"></div>
         <!-- Inline editor (hidden until a note is selected/created) -->
         <div id="modal-note-editor" style="display:none" class="modal-note-editor">
-          <input id="modal-note-title" class="modal-note-title-input" placeholder="Note title…" oninput="modalNoteChanged()">
           <textarea id="modal-note-body" class="modal-note-body-input" placeholder="Write anything…" oninput="modalNoteChanged()"></textarea>
           <div class="modal-note-actions">
             <span id="modal-note-save-status" class="note-save-status"></span>
+            <button class="note-mic-btn" id="modal-note-mic-btn" onclick="toggleModalNoteMic()" title="Voice dictate">🎤</button>
             <button class="btn-secondary" onclick="closeModalNoteEditor()">← Back</button>
             <button class="note-save-btn" onclick="saveModalNote()" id="modal-note-save-btn">Save</button>
           </div>

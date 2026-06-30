@@ -454,6 +454,11 @@ function filterNotes(filter, btn) {
   renderNotesList();
 }
 
+function titleFromBody(body) {
+  const first = (body || '').trim().split('\n')[0].trim();
+  return first.slice(0, 60) || 'Untitled';
+}
+
 function openNote(id) {
   const note = allNotes.find(n => n.id === id);
   if (!note) return;
@@ -463,11 +468,11 @@ function openNote(id) {
   document.getElementById('notes-editor-empty').style.display = 'none';
   document.getElementById('notes-editor-active').style.display = 'flex';
 
-  document.getElementById('note-title-input').value = note.title || '';
   document.getElementById('note-body-input').value = note.body || '';
   const sel = document.getElementById('note-project-select');
   sel.value = note.project_id || '';
   document.getElementById('note-save-status').textContent = '';
+  document.getElementById('note-body-input').focus();
 }
 
 async function newNote() {
@@ -476,8 +481,6 @@ async function newNote() {
   allNotes.unshift(note);
   renderNotesList();
   openNote(note.id);
-  document.getElementById('note-title-input').focus();
-  document.getElementById('note-title-input').select();
 }
 
 function noteChanged() {
@@ -489,8 +492,8 @@ function noteChanged() {
 async function saveCurrentNote(auto = false) {
   if (!activeNoteId) return;
   clearTimeout(noteSaveTimer);
-  const title = document.getElementById('note-title-input').value.trim() || 'Untitled';
   const body = document.getElementById('note-body-input').value;
+  const title = titleFromBody(body);
   const sel = document.getElementById('note-project-select');
   const project_id = sel.value || null;
   const project_name = project_id ? sel.options[sel.selectedIndex].dataset.name : null;
@@ -512,6 +515,43 @@ async function saveCurrentNote(auto = false) {
     if (document.getElementById('note-save-status').textContent.startsWith('Saved'))
       document.getElementById('note-save-status').textContent = '';
   }, 2000);
+}
+
+let noteMicRec = null;
+let noteMicActive = false;
+
+async function toggleNoteMic() {
+  const btn  = document.getElementById('note-mic-btn');
+  const area = document.getElementById('note-body-input');
+  if (noteMicActive) { noteMicRec?.stop(); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { showToast('Mic access denied', true); return; }
+  const chunks = [];
+  noteMicRec = new MediaRecorder(stream);
+  noteMicActive = true;
+  if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
+  noteMicRec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  noteMicRec.onstop = async () => {
+    noteMicActive = false;
+    stream.getTracks().forEach(t => t.stop());
+    if (btn) { btn.textContent = '⏳'; btn.disabled = true; }
+    try {
+      const blob = new Blob(chunks, { type: noteMicRec.mimeType });
+      const ext  = noteMicRec.mimeType.includes('mp4') ? 'mp4' : 'webm';
+      const form = new FormData();
+      form.append('audio', blob, `note.${ext}`);
+      const res  = await fetch('/api/transcribe', { method: 'POST', body: form });
+      const data = await res.json();
+      if (data.text) {
+        const existing = area.value.trim();
+        area.value = existing ? existing + '\n' + data.text : data.text;
+        noteChanged();
+      } else { showToast('No speech detected', true); }
+    } catch { showToast('Transcription failed', true); }
+    finally { if (btn) { btn.textContent = '🎤'; btn.disabled = false; btn.classList.remove('mic-active'); } }
+  };
+  noteMicRec.start();
 }
 
 async function deleteCurrentNote() {
@@ -573,10 +613,10 @@ function openModalNote(id) {
   const note = modalProjectNotes.find(n => n.id === id);
   if (!note) return;
   activeModalNoteId = id;
-  document.getElementById('modal-note-title').value = note.title || '';
-  document.getElementById('modal-note-body').value  = note.body  || '';
+  document.getElementById('modal-note-body').value = note.body || '';
   document.getElementById('modal-note-save-status').textContent = '';
   renderModalProjectNotes();
+  setTimeout(() => document.getElementById('modal-note-body')?.focus(), 50);
 }
 
 async function newModalProjectNote() {
@@ -589,13 +629,8 @@ async function newModalProjectNote() {
   });
   const note = await res.json();
   modalProjectNotes.unshift(note);
-  // Also add to global list so Notes view updates
   allNotes.unshift(note);
   openModalNote(note.id);
-  setTimeout(() => {
-    const t = document.getElementById('modal-note-title');
-    if (t) { t.focus(); t.select(); }
-  }, 50);
 }
 
 function modalNoteChanged() {
@@ -607,8 +642,8 @@ function modalNoteChanged() {
 async function saveModalNote(auto = false) {
   if (!activeModalNoteId) return;
   clearTimeout(modalNoteSaveTimer);
-  const title = document.getElementById('modal-note-title').value.trim() || 'Untitled';
   const body  = document.getElementById('modal-note-body').value;
+  const title = titleFromBody(body);
   const btn   = document.getElementById('modal-note-save-btn');
   if (btn) btn.disabled = true;
 
@@ -634,6 +669,43 @@ async function saveModalNote(auto = false) {
 function closeModalNoteEditor() {
   activeModalNoteId = null;
   renderModalProjectNotes();
+}
+
+let modalNoteMicRec = null;
+let modalNoteMicActive = false;
+
+async function toggleModalNoteMic() {
+  const btn  = document.getElementById('modal-note-mic-btn');
+  const area = document.getElementById('modal-note-body');
+  if (modalNoteMicActive) { modalNoteMicRec?.stop(); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { showToast('Mic access denied', true); return; }
+  const chunks = [];
+  modalNoteMicRec = new MediaRecorder(stream);
+  modalNoteMicActive = true;
+  if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
+  modalNoteMicRec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  modalNoteMicRec.onstop = async () => {
+    modalNoteMicActive = false;
+    stream.getTracks().forEach(t => t.stop());
+    if (btn) { btn.textContent = '⏳'; btn.disabled = true; }
+    try {
+      const blob = new Blob(chunks, { type: modalNoteMicRec.mimeType });
+      const ext  = modalNoteMicRec.mimeType.includes('mp4') ? 'mp4' : 'webm';
+      const form = new FormData();
+      form.append('audio', blob, `note.${ext}`);
+      const res  = await fetch('/api/transcribe', { method: 'POST', body: form });
+      const data = await res.json();
+      if (data.text) {
+        const existing = area.value.trim();
+        area.value = existing ? existing + '\n' + data.text : data.text;
+        modalNoteChanged();
+      } else { showToast('No speech detected', true); }
+    } catch { showToast('Transcription failed', true); }
+    finally { if (btn) { btn.textContent = '🎤'; btn.disabled = false; btn.classList.remove('mic-active'); } }
+  };
+  modalNoteMicRec.start();
 }
 
 /* ─── EXECUTIVE ADVISOR ─────────────────────────────────────────────────────── */
