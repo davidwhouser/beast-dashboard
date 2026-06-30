@@ -2496,6 +2496,14 @@ body {
 }
 .proj-delete-btn:hover { color: var(--red); border-color: rgba(232,68,68,0.3); background: rgba(232,68,68,0.06); }
 
+.proj-danger-zone {
+  border-top: 1px solid var(--border);
+  padding: 14px 28px;
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
 /* ── Meta strip ── */
 .proj-meta-strip {
   display: flex;
