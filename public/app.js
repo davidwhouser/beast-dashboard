@@ -1079,6 +1079,12 @@ function removeDebriefActionItem(i) {
   if (el) el.style.display = 'none';
 }
 
+function fetchWithTimeout(url, opts, ms = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return fetch(url, { ...opts, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 async function logAllDebrief() {
   if (!debriefParsed) return;
   const btn = document.querySelector('.debrief-log-all-btn');
@@ -1087,16 +1093,14 @@ async function logAllDebrief() {
 
   const entries = (debriefParsed.entries || []).filter((e, i) => {
     if (!e) return false;
-    // Grab potentially-edited text from textarea
     const ta = document.getElementById(`debrief-entry-text-${i}`);
     if (ta) e.log_entry = ta.value.trim();
     return e.log_entry;
   });
 
   try {
-    // Log all progress entries
     await Promise.all(entries.map(entry =>
-      fetch('/api/updates', {
+      fetchWithTimeout('/api/updates', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1108,10 +1112,9 @@ async function logAllDebrief() {
       })
     ));
 
-    // Log extracted action items (skip any dismissed with X)
     const actionItems = (debriefParsed.action_items || []).filter(Boolean);
     await Promise.all(actionItems.map(item =>
-      fetch('/api/action-items', {
+      fetchWithTimeout('/api/action-items', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1129,7 +1132,8 @@ async function logAllDebrief() {
     await loadActionItems();
     renderAll();
   } catch(e) {
-    showToast('Failed to log some entries', true);
+    showToast(e.name === 'AbortError' ? 'Logging timed out — try again' : 'Failed to log some entries', true);
+  } finally {
     btn.disabled = false;
     btn.textContent = 'Log All →';
   }
