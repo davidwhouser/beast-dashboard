@@ -3575,6 +3575,8 @@ async function loadModalIdeas(projectId) {
   try {
     const res = await fetch(`/api/projects/${projectId}/ideas`);
     const ideas = await res.json();
+    // Discard if user switched projects before response came back
+    if (state.modalProjectId !== projectId) return;
     renderModalIdeas(projectId, ideas);
   } catch(e) { console.error('loadModalIdeas:', e); }
 }
