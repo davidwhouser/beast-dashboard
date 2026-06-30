@@ -948,44 +948,55 @@ function debriefBack() {
   document.getElementById('debrief-preview-stage').style.display = 'none';
 }
 
-function toggleDebriefMic() {
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) { showToast('Voice not supported — use Chrome or Edge', true); return; }
-
-  if (debriefMicActive) { debriefMicRec?.stop(); return; }
-
-  debriefMicRec = new SpeechRec();
-  debriefMicRec.continuous = true;
-  debriefMicRec.interimResults = true;
-  debriefMicRec.lang = 'en-US';
-
+async function toggleDebriefMic() {
   const btn  = document.getElementById('debrief-mic-btn');
   const area = document.getElementById('debrief-text');
-  let finalText = area.value;
 
-  debriefMicRec.onstart = () => {
+  if (debriefMicActive) {
+    debriefMicRec?.stream?.getTracks().forEach(t => t.stop());
+    debriefMicRec?.stop();
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [];
+    const recorder = new MediaRecorder(stream);
+    debriefMicRec = recorder;
     debriefMicActive = true;
-    if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
-  };
-  debriefMicRec.onresult = (e) => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
-      else interim = e.results[i][0].transcript;
-    }
-    area.value = finalText + interim;
-  };
-  debriefMicRec.onend = () => {
+    if (btn) { btn.classList.add('mic-active'); btn.textContent = '⏹ Stop'; }
+    showToast('Recording… tap Stop when done');
+
+    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    recorder.onstop = async () => {
+      debriefMicActive = false;
+      stream.getTracks().forEach(t => t.stop());
+      if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤 Record'; }
+      if (!chunks.length) return;
+
+      btn.textContent = 'Transcribing…';
+      btn.disabled = true;
+      try {
+        const blob = new Blob(chunks, { type: recorder.mimeType });
+        const form = new FormData();
+        form.append('audio', blob, 'audio.webm');
+        const res  = await fetch('/api/transcribe', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        area.value = (area.value ? area.value + ' ' : '') + data.text.trim();
+        showToast('✓ Transcribed — review and parse');
+      } catch(e) {
+        showToast('Transcription failed: ' + e.message, true);
+      } finally {
+        btn.textContent = '🎤 Record';
+        btn.disabled = false;
+      }
+    };
+    recorder.start();
+  } catch(e) {
     debriefMicActive = false;
-    area.value = finalText.trim();
-    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
-  };
-  debriefMicRec.onerror = (e) => {
-    debriefMicActive = false;
-    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
-    if (e.error !== 'aborted') showToast('Mic error: ' + e.error, true);
-  };
-  debriefMicRec.start();
+    showToast('Mic access denied or unavailable', true);
+  }
 }
 
 async function parseDebrief() {

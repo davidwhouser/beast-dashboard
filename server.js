@@ -8,6 +8,10 @@ const Anthropic = process.env.ANTHROPIC_API_KEY
   ? new (require('@anthropic-ai/sdk'))()
   : null;
 
+const Groq = process.env.GROQ_API_KEY
+  ? new (require('groq-sdk'))({ apiKey: process.env.GROQ_API_KEY })
+  : null;
+
 // Email transporter — configured via Railway env vars
 const mailer = (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS)
   ? nodemailer.createTransport({
@@ -23,6 +27,28 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+
+const multer = require('multer');
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
+
+// ─── WHISPER TRANSCRIPTION ────────────────────────────────────────────────────
+app.post('/api/transcribe', upload.single('audio'), async (req, res) => {
+  if (!Groq) return res.status(503).json({ error: 'GROQ_API_KEY not set' });
+  if (!req.file) return res.status(400).json({ error: 'No audio file' });
+  try {
+    const { toFile } = require('groq-sdk');
+    const file = await toFile(req.file.buffer, 'audio.webm', { type: req.file.mimetype });
+    const result = await Groq.audio.transcriptions.create({
+      file,
+      model: 'whisper-large-v3-turbo',
+      language: 'en',
+    });
+    res.json({ text: result.text });
+  } catch(e) {
+    console.error('Transcription error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
 
 // ─── PROJECTS ────────────────────────────────────────────────────────────────
 
