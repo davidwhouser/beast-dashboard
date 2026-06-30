@@ -426,7 +426,17 @@ async function sendAdvisorMessage() {
     advisorHistory.push({ role: 'assistant', content: reply });
 
     document.getElementById(thinkId)?.remove();
-    msgs.innerHTML += `<div class="advisor-msg"><div class="advisor-msg-reply">${esc(reply)}</div></div>`;
+
+    // Show any changes made
+    let changesHtml = '';
+    if (data.changes?.length) {
+      changesHtml = `<div class="advisor-changes">${data.changes.map(c => `✓ ${esc(c)}`).join('<br>')}</div>`;
+      // Refresh dashboard data silently
+      await loadProjects();
+      renderAll();
+    }
+
+    msgs.innerHTML += `<div class="advisor-msg">${changesHtml}<div class="advisor-msg-reply">${esc(reply)}</div></div>`;
   } catch(e) {
     document.getElementById(thinkId)?.remove();
     msgs.innerHTML += `<div class="advisor-msg"><div class="advisor-msg-reply" style="color:var(--red)">Failed to reach advisor. Try again.</div></div>`;

@@ -4033,3 +4033,15 @@ body {
 }
 .advisor-send:hover { background: var(--tan2); }
 .advisor-send:disabled { opacity: 0.4; cursor: not-allowed; }
+.advisor-changes {
+  background: rgba(74,94,24,0.1);
+  border: 1px solid rgba(74,94,24,0.25);
+  border-left: 3px solid var(--flo);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--flo2);
+  margin-bottom: 6px;
+  line-height: 1.8;
+}

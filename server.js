@@ -952,69 +952,174 @@ app.delete('/api/scratch-tasks/:id', (req, res) => {
 
 // ─── EXECUTIVE ADVISOR CHAT ───────────────────────────────────────────────────
 
-app.post('/api/chat', async (req, res) => {
-  if (!Anthropic) return res.status(503).json({ error: 'ANTHROPIC_API_KEY not set' });
-  const { messages = [] } = req.body;
+const ADVISOR_TOOLS = [
+  {
+    name: 'update_project_date',
+    description: 'Update the goal date or packaging date for a project. Use fuzzy name matching.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        project_name: { type: 'string', description: 'Project name or nickname' },
+        date_type:    { type: 'string', enum: ['goal_date', 'packaging_date'] },
+        date:         { type: 'string', description: 'YYYY-MM-DD format, or empty string to clear' },
+      },
+      required: ['project_name', 'date_type', 'date'],
+    },
+  },
+  {
+    name: 'update_project_status',
+    description: 'Change the status of a project.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        project_name: { type: 'string' },
+        status: { type: 'string', enum: ['critical', 'urgent', 'upcoming', 'on-deck', 'blocked', 'ready', 'completed'] },
+      },
+      required: ['project_name', 'status'],
+    },
+  },
+  {
+    name: 'update_project_notes',
+    description: 'Update the notes field for a project.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        project_name: { type: 'string' },
+        notes:        { type: 'string' },
+      },
+      required: ['project_name', 'notes'],
+    },
+  },
+  {
+    name: 'add_action_item',
+    description: 'Add a new action item.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        text:         { type: 'string' },
+        project_name: { type: 'string', description: 'Optional project association' },
+      },
+      required: ['text'],
+    },
+  },
+];
 
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+function findProjectFuzzy(name) {
+  return db.prepare("SELECT * FROM projects WHERE LOWER(name) = LOWER(?) LIMIT 1").get(name)
+    || db.prepare("SELECT * FROM projects WHERE LOWER(name) LIKE LOWER(?) LIMIT 1").get(`%${name}%`);
+}
 
-  const projects   = db.prepare(`SELECT * FROM projects WHERE status != 'completed' ORDER BY CASE status WHEN 'critical' THEN 1 WHEN 'urgent' THEN 2 WHEN 'upcoming' THEN 3 ELSE 4 END`).all();
-  const completed  = db.prepare(`SELECT * FROM projects WHERE status = 'completed' ORDER BY completed_date DESC LIMIT 5`).all();
-  const updates    = db.prepare(`SELECT u.*, p.name as proj FROM updates u LEFT JOIN projects p ON u.project_id = p.id ORDER BY u.created_at DESC LIMIT 30`).all();
-  const actions    = db.prepare(`SELECT * FROM action_items WHERE done = 0 ORDER BY created_at DESC LIMIT 20`).all();
-  const focus      = db.prepare(`SELECT df.*, p.name, p.status FROM daily_focus df JOIN projects p ON df.project_id = p.id WHERE df.focus_date = date('now') AND df.completed = 0`).all();
+function executeAdvisorTool(toolName, input) {
+  try {
+    if (toolName === 'update_project_date') {
+      const p = findProjectFuzzy(input.project_name);
+      if (!p) return { error: `Project "${input.project_name}" not found` };
+      const col = input.date_type === 'packaging_date' ? 'packaging_date' : 'goal_date';
+      db.prepare(`UPDATE projects SET ${col} = ?, updated_at = datetime('now') WHERE id = ?`).run(input.date || null, p.id);
+      return { success: true, message: `${p.name} — ${col === 'goal_date' ? 'goal date' : 'packaging date'} set to ${input.date || 'cleared'}` };
+    }
+    if (toolName === 'update_project_status') {
+      const p = findProjectFuzzy(input.project_name);
+      if (!p) return { error: `Project "${input.project_name}" not found` };
+      const extras = input.status === 'completed' ? `, completed_date = date('now')` : '';
+      db.prepare(`UPDATE projects SET status = ?, updated_at = datetime('now')${extras} WHERE id = ?`).run(input.status, p.id);
+      return { success: true, message: `${p.name} — status updated to ${input.status}` };
+    }
+    if (toolName === 'update_project_notes') {
+      const p = findProjectFuzzy(input.project_name);
+      if (!p) return { error: `Project "${input.project_name}" not found` };
+      db.prepare(`UPDATE projects SET notes = ?, updated_at = datetime('now') WHERE id = ?`).run(input.notes, p.id);
+      return { success: true, message: `${p.name} — notes updated` };
+    }
+    if (toolName === 'add_action_item') {
+      let pid = null, pname = null;
+      if (input.project_name) {
+        const p = findProjectFuzzy(input.project_name);
+        if (p) { pid = p.id; pname = p.name; }
+      }
+      db.prepare(`INSERT INTO action_items (text, project_id, project_name, priority) VALUES (?, ?, ?, 'normal')`).run(input.text, pid, pname);
+      return { success: true, message: `Action item added: "${input.text}"` };
+    }
+    return { error: 'Unknown tool' };
+  } catch(e) {
+    return { error: e.message };
+  }
+}
 
-  const projectSummary = projects.map(p =>
-    `• ${p.name} [${p.status.toUpperCase()}] — Tasks: ${p.tasks}${p.goal_date ? ` | Goal: ${p.goal_date}` : ''}${p.packaging_date ? ` | Packaging: ${p.packaging_date}` : ''}${p.notes ? ` | Notes: ${p.notes}` : ''}`
-  ).join('\n');
+function buildAdvisorContext() {
+  const today    = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const projects = db.prepare(`SELECT * FROM projects WHERE status != 'completed' ORDER BY CASE status WHEN 'critical' THEN 1 WHEN 'urgent' THEN 2 WHEN 'upcoming' THEN 3 ELSE 4 END`).all();
+  const completed= db.prepare(`SELECT * FROM projects WHERE status = 'completed' ORDER BY completed_date DESC LIMIT 5`).all();
+  const updates  = db.prepare(`SELECT u.*, p.name as proj FROM updates u LEFT JOIN projects p ON u.project_id = p.id ORDER BY u.created_at DESC LIMIT 30`).all();
+  const actions  = db.prepare(`SELECT * FROM action_items WHERE done = 0 ORDER BY created_at DESC LIMIT 20`).all();
+  const focus    = db.prepare(`SELECT df.*, p.name, p.status FROM daily_focus df JOIN projects p ON df.project_id = p.id WHERE df.focus_date = date('now') AND df.completed = 0`).all();
 
-  const recentLogs = updates.map(u =>
-    `[${u.created_at?.split('T')[0] || u.created_at?.split(' ')[0]}] ${u.proj || u.project_name}: ${u.note}`
-  ).join('\n');
-
-  const actionSummary = actions.map(a => `• ${a.text}${a.project_name ? ` (${a.project_name})` : ''}`).join('\n');
-
-  const missionSummary = focus.length
-    ? focus.map(f => `• ${f.name}${f.today_goal ? ` — "${f.today_goal}"` : ''}`).join('\n')
-    : 'No mission set for today.';
-
-  const system = `You are the Chief Operating Officer of Beast Broadheads, a division of Bowmar Archery. You have complete visibility into every active project, deadline, and progress update across the operation.
+  return `You are the Chief Operating Officer of Beast Broadheads, a division of Bowmar Archery. You have complete visibility into every active project, deadline, and progress update across the operation. You can also make changes when asked.
 
 Your communication style is that of a seasoned executive:
 - Direct. No fluff, no filler, no pleasantries.
 - You call problems what they are. Behind is behind. At risk is at risk.
 - You give concrete direction, not options menus.
 - You think in business outcomes: ship dates, market windows, revenue impact.
-- You know every project by name and nickname.
-- When asked what to prioritize, you give a clear ranked answer with reasoning.
-- When something is on track, say so and move on.
+- When asked to make a change (update a date, status, note, add action item), just do it — don't ask for confirmation unless something is ambiguous.
+- After making changes, briefly confirm what you did.
 - Keep responses tight unless the question demands depth.
 
 Today is ${today}.
 
 ACTIVE PROJECTS:
-${projectSummary}
+${projects.map(p => `• ${p.name} [${p.status.toUpperCase()}]${p.goal_date ? ` | Goal: ${p.goal_date}` : ''}${p.packaging_date ? ` | Pkg: ${p.packaging_date}` : ''}${p.notes ? ` | ${p.notes}` : ''}`).join('\n') || 'None.'}
 
 TODAY'S MISSION:
-${missionSummary}
+${focus.length ? focus.map(f => `• ${f.name}${f.today_goal ? ` — "${f.today_goal}"` : ''}`).join('\n') : 'No mission set.'}
 
-RECENT PROGRESS LOGS (last 30):
-${recentLogs || 'None logged yet.'}
+RECENT PROGRESS LOGS:
+${updates.map(u => `[${(u.created_at||'').split('T')[0]||''}] ${u.proj||u.project_name}: ${u.note}`).join('\n') || 'None.'}
 
 OPEN ACTION ITEMS:
-${actionSummary || 'None.'}
+${actions.map(a => `• ${a.text}${a.project_name ? ` (${a.project_name})` : ''}`).join('\n') || 'None.'}
 
 RECENTLY COMPLETED:
-${completed.map(p => `• ${p.name} (completed ${p.completed_date || 'recently'})`).join('\n') || 'None.'}`;
+${completed.map(p => `• ${p.name} (${p.completed_date || 'recently'})`).join('\n') || 'None.'}`;
+}
+
+app.post('/api/chat', async (req, res) => {
+  if (!Anthropic) return res.status(503).json({ error: 'ANTHROPIC_API_KEY not set' });
+
+  let messages = [...(req.body.messages || [])];
+  const changes = [];
 
   try {
-    const response = await Anthropic.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 1024,
-      system,
-      messages,
-    });
-    res.json({ reply: response.content[0].text });
+    for (let i = 0; i < 5; i++) {
+      const response = await Anthropic.messages.create({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1024,
+        system: buildAdvisorContext(),
+        tools: ADVISOR_TOOLS,
+        messages,
+      });
+
+      if (response.stop_reason === 'end_turn') {
+        const text = response.content.find(b => b.type === 'text')?.text || '';
+        return res.json({ reply: text, changes });
+      }
+
+      if (response.stop_reason === 'tool_use') {
+        const toolBlocks = response.content.filter(b => b.type === 'tool_use');
+        const toolResults = toolBlocks.map(block => {
+          const result = executeAdvisorTool(block.name, block.input);
+          if (result.success) changes.push(result.message);
+          return { type: 'tool_result', tool_use_id: block.id, content: JSON.stringify(result) };
+        });
+        messages = [...messages, { role: 'assistant', content: response.content }, { role: 'user', content: toolResults }];
+        continue;
+      }
+
+      // Unexpected stop reason
+      const text = response.content.find(b => b.type === 'text')?.text || '';
+      return res.json({ reply: text, changes });
+    }
+    res.json({ reply: 'Reached max iterations.', changes });
   } catch(e) {
     console.error('Chat error:', e);
     res.status(500).json({ error: e.message });
