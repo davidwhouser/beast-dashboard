@@ -263,45 +263,55 @@ async function assignActionItem(id, assigned_to) {
 let voiceRecognition = null;
 let voiceActive = false;
 
-function toggleVoiceDictation() {
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) {
-    showToast('Voice dictation not supported in this browser — use Chrome or Edge', true);
-    return;
-  }
+async function toggleVoiceDictation() {
+  const btn   = document.getElementById('action-mic-btn');
+  const input = document.getElementById('action-add-input');
+
   if (voiceActive) {
     voiceRecognition?.stop();
     return;
   }
-  voiceRecognition = new SpeechRec();
-  voiceRecognition.continuous = false;
-  voiceRecognition.interimResults = true;
-  voiceRecognition.lang = 'en-US';
 
-  const btn   = document.getElementById('action-mic-btn');
-  const input = document.getElementById('action-add-input');
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    showToast('Mic access denied', true);
+    return;
+  }
 
-  voiceRecognition.onstart = () => {
-    voiceActive = true;
-    if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
-    if (input) input.placeholder = 'Listening…';
-  };
-  voiceRecognition.onresult = (e) => {
-    const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
-    if (input) input.value = transcript;
-  };
-  voiceRecognition.onend = () => {
+  const chunks = [];
+  voiceRecognition = new MediaRecorder(stream);
+  voiceActive = true;
+  if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
+  if (input) input.placeholder = 'Recording — tap 🔴 when done…';
+
+  voiceRecognition.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+  voiceRecognition.onstop = async () => {
     voiceActive = false;
-    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
-    if (input) input.placeholder = 'Type an action item… or hit the mic to dictate';
-    // Auto-submit if something was captured
-    if (input?.value?.trim()) input.focus();
+    stream.getTracks().forEach(t => t.stop());
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '⏳'; btn.disabled = true; }
+
+    try {
+      const blob = new Blob(chunks, { type: 'audio/webm' });
+      const form = new FormData();
+      form.append('audio', blob, 'action.webm');
+      const res  = await fetch('/api/transcribe', { method: 'POST', body: form });
+      const data = await res.json();
+      if (data.text) {
+        if (input) { input.value = data.text; input.focus(); }
+      } else {
+        showToast('No speech detected', true);
+      }
+    } catch {
+      showToast('Transcription failed', true);
+    } finally {
+      if (btn) { btn.textContent = '🎤'; btn.disabled = false; }
+      if (input) input.placeholder = 'Type an action item… or hit the mic to dictate';
+    }
   };
-  voiceRecognition.onerror = (e) => {
-    voiceActive = false;
-    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
-    if (e.error !== 'aborted') showToast('Voice error: ' + e.error, true);
-  };
+
   voiceRecognition.start();
 }
 
@@ -634,42 +644,54 @@ function prBack() {
   document.getElementById('pr-report-stage').style.display = 'none';
 }
 
-function togglePRMic() {
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) { showToast('Voice not supported — use Chrome or Edge', true); return; }
-  if (prMicOn) { prMicRec?.stop(); return; }
-
-  prMicRec = new SpeechRec();
-  prMicRec.continuous = true;
-  prMicRec.interimResults = true;
-  prMicRec.lang = 'en-US';
-
+async function togglePRMic() {
   const btn  = document.getElementById('pr-mic-btn');
   const area = document.getElementById('pr-text');
-  let finalText = area.value;
 
-  prMicRec.onstart = () => {
-    prMicOn = true;
-    if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
-  };
-  prMicRec.onresult = (e) => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
-      else interim = e.results[i][0].transcript;
+  if (prMicOn) {
+    prMicRec?.stop();
+    return;
+  }
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    showToast('Mic access denied', true);
+    return;
+  }
+
+  const chunks = [];
+  prMicRec = new MediaRecorder(stream);
+  prMicOn = true;
+  if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
+
+  prMicRec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+  prMicRec.onstop = async () => {
+    prMicOn = false;
+    stream.getTracks().forEach(t => t.stop());
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '⏳'; btn.disabled = true; }
+
+    try {
+      const blob = new Blob(chunks, { type: 'audio/webm' });
+      const form = new FormData();
+      form.append('audio', blob, 'report.webm');
+      const res  = await fetch('/api/transcribe', { method: 'POST', body: form });
+      const data = await res.json();
+      if (data.text) {
+        const existing = area.value.trim();
+        area.value = existing ? existing + ' ' + data.text : data.text;
+      } else {
+        showToast('No speech detected', true);
+      }
+    } catch {
+      showToast('Transcription failed', true);
+    } finally {
+      if (btn) { btn.textContent = '🎤'; btn.disabled = false; }
     }
-    area.value = finalText + interim;
   };
-  prMicRec.onend = () => {
-    prMicOn = false;
-    area.value = finalText.trim();
-    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
-  };
-  prMicRec.onerror = (e) => {
-    prMicOn = false;
-    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
-    if (e.error !== 'aborted') showToast('Mic error: ' + e.error, true);
-  };
+
   prMicRec.start();
 }
 
