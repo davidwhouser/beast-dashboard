@@ -3110,44 +3110,56 @@ let brainstormMicRec = null;
 let brainstormMicActive = false;
 let brainstormParsedIdeas = [];
 
-function toggleBrainstormMic() {
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) { showToast('Voice not supported — use Chrome or Edge', true); return; }
-
-  if (brainstormMicActive) { brainstormMicRec?.stop(); return; }
-
-  brainstormMicRec = new SpeechRec();
-  brainstormMicRec.continuous = true;
-  brainstormMicRec.interimResults = true;
-  brainstormMicRec.lang = 'en-US';
-
+async function toggleBrainstormMic() {
   const btn  = document.getElementById('brainstorm-mic-btn');
   const area = document.getElementById('brainstorm-ai-text');
-  let finalText = area.value;
 
-  brainstormMicRec.onstart = () => {
-    brainstormMicActive = true;
-    if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
-    if (area) area.placeholder = 'Listening — talk through your ideas…';
-  };
-  brainstormMicRec.onresult = (e) => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
-      else interim = e.results[i][0].transcript;
+  if (brainstormMicActive) {
+    brainstormMicRec?.stop();
+    return;
+  }
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    showToast('Mic access denied', true);
+    return;
+  }
+
+  const chunks = [];
+  brainstormMicRec = new MediaRecorder(stream);
+  brainstormMicActive = true;
+  if (btn) { btn.classList.add('mic-active'); btn.textContent = '🔴'; }
+  if (area) area.placeholder = 'Recording — tap 🔴 when done…';
+
+  brainstormMicRec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+  brainstormMicRec.onstop = async () => {
+    brainstormMicActive = false;
+    stream.getTracks().forEach(t => t.stop());
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '⏳'; btn.disabled = true; }
+
+    try {
+      const blob = new Blob(chunks, { type: 'audio/webm' });
+      const form = new FormData();
+      form.append('audio', blob, 'brainstorm.webm');
+      const res  = await fetch('/api/transcribe', { method: 'POST', body: form });
+      const data = await res.json();
+      if (data.text) {
+        const existing = area.value.trim();
+        area.value = existing ? existing + ' ' + data.text : data.text;
+      } else {
+        showToast('No speech detected', true);
+      }
+    } catch {
+      showToast('Transcription failed', true);
+    } finally {
+      if (btn) { btn.textContent = '🎤'; btn.disabled = false; }
+      if (area) area.placeholder = 'Just talk — ramble through everything on your mind about this project. Claude will sort it into clean ideas…';
     }
-    area.value = finalText + interim;
   };
-  brainstormMicRec.onend = () => {
-    brainstormMicActive = false;
-    area.value = finalText.trim();
-    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
-  };
-  brainstormMicRec.onerror = (e) => {
-    brainstormMicActive = false;
-    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
-    if (e.error !== 'aborted') showToast('Mic error: ' + e.error, true);
-  };
+
   brainstormMicRec.start();
 }
 
