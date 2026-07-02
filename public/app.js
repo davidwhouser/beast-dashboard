@@ -177,14 +177,14 @@ function renderActionItems() {
   });
 
   let html = '';
-  Object.keys(groups).sort().forEach(proj => {
-    html += `<div class="action-group-header" onclick="openEditProjectModal(${groups[proj].id})">📁 ${esc(proj)}</div>`;
-    html += groups[proj].items.map(renderItem).join('');
-  });
   if (unassigned.length) {
     if (Object.keys(groups).length) html += `<div class="action-group-header action-group-general">— No Project</div>`;
     html += unassigned.map(renderItem).join('');
   }
+  Object.keys(groups).sort().forEach(proj => {
+    html += `<div class="action-group-header" onclick="openEditProjectModal(${groups[proj].id})">📁 ${esc(proj)}</div>`;
+    html += groups[proj].items.map(renderItem).join('');
+  });
   container.innerHTML = html;
 }
 
