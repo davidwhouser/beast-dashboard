@@ -122,7 +122,7 @@ function renderActionItems() {
   };
   const notifiableTeam = Object.keys(TEAM_EMAILS);
 
-  container.innerHTML = items.map(item => {
+  const renderItem = item => {
     const ago = daysAgo(item.created_at);
     const agoStr = ago === 0 ? 'today' : `${ago}d ago`;
     const assignOpts = `<option value="">Unassigned</option>` +
@@ -162,7 +162,30 @@ function renderActionItems() {
         </div>
       </div>
     </div>`;
-  }).join('');
+  };
+
+  // Group by project
+  const groups = {};
+  const unassigned = [];
+  items.forEach(item => {
+    if (item.project_name) {
+      if (!groups[item.project_name]) groups[item.project_name] = { id: item.project_id, items: [] };
+      groups[item.project_name].items.push(item);
+    } else {
+      unassigned.push(item);
+    }
+  });
+
+  let html = '';
+  Object.keys(groups).sort().forEach(proj => {
+    html += `<div class="action-group-header" onclick="openEditProjectModal(${groups[proj].id})">📁 ${esc(proj)}</div>`;
+    html += groups[proj].items.map(renderItem).join('');
+  });
+  if (unassigned.length) {
+    if (Object.keys(groups).length) html += `<div class="action-group-header action-group-general">— No Project</div>`;
+    html += unassigned.map(renderItem).join('');
+  }
+  container.innerHTML = html;
 }
 
 async function addActionItem() {

@@ -2995,6 +2995,21 @@ body {
   color: var(--text3);
   flex-wrap: wrap;
 }
+.action-group-header {
+  padding: 10px 16px 6px;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--tan);
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+  cursor: pointer;
+}
+.action-group-header:hover { color: var(--flo); }
+.action-group-general { color: var(--text3); cursor: default; }
+.action-group-general:hover { color: var(--text3); }
 .action-project-link {
   color: var(--tan);
   cursor: pointer;
