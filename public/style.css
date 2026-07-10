@@ -562,7 +562,18 @@ body {
 
 .proj-name { font-weight: 600; color: var(--text); }
 .proj-note { font-size: 13px; color: var(--text3); margin-top: 4px; line-height: 1.5; }
-.proj-log-snip { color: var(--text2); font-style: italic; }
+.proj-log-snip {
+  color: var(--text2);
+  font-style: normal;
+  font-size: 12px;
+  background: var(--surface2);
+  border-left: 2px solid var(--tan-border);
+  padding: 3px 8px;
+  border-radius: 0 3px 3px 0;
+  margin-top: 5px;
+  display: block;
+  line-height: 1.5;
+}
 
 /* ─── BADGES ─────────────────────────────────────────────────────────────────── */
 .badge {
