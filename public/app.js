@@ -2441,7 +2441,7 @@ function projectTableRow(p, showDelete = false) {
     (u.project_name && u.project_name.trim().toLowerCase() === p.name.trim().toLowerCase())
   );
   const logSnip = latestLog?.note
-    ? esc(latestLog.note.substring(0, 90)) + (latestLog.note.length > 90 ? '…' : '')
+    ? esc(latestLog.note.substring(0, 160)) + (latestLog.note.length > 160 ? '…' : '')
     : null;
 
   // ── Feature 2: Last-updated indicator ──

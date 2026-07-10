@@ -565,7 +565,7 @@ body {
 .proj-log-snip {
   color: var(--text2);
   font-style: normal;
-  font-size: 12px;
+  font-size: 13px;
   background: var(--surface2);
   border-left: 2px solid var(--tan-border);
   padding: 3px 8px;
