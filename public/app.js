@@ -2238,8 +2238,13 @@ function renderMorningBrief(data) {
     <div class="brief-alerts">
       ${data.alerts.map(a => `<div class="brief-alert">⚡ ${esc(a)}</div>`).join('')}
     </div>` : ''}
+    ${data.one_thing ? `
+    <div class="brief-one-thing">
+      <div class="brief-one-thing-label">DO THIS FIRST</div>
+      <div class="brief-one-thing-text">${esc(data.one_thing)}</div>
+    </div>` : ''}
     <div class="brief-priorities">
-      <div class="brief-section-label">Top 3 today</div>
+      <div class="brief-section-label">Today's priorities</div>
       ${(data.priorities || []).map((p, i) => `
         <div class="brief-priority">
           <span class="brief-num">${i+1}</span>
@@ -3231,6 +3236,7 @@ function openEditProjectModal(id) {
   loadModalTasks(id);
   loadModalNotes(id);
   loadModalIdeas(id);
+  loadModalProjActions(id);
 }
 
 /* ─── PROJECT SHEET HELPERS ──────────────────────────────────────────────────── */
@@ -3321,6 +3327,81 @@ async function autoSaveField(field, value) {
     if (p) p[field] = value;
     renderAll();
   } catch(e) { showToast('Save failed', true); }
+}
+
+/* ─── WEEK CLOSE ─────────────────────────────────────────────────────────────── */
+let weekCloseGenerated = false;
+
+async function generateWeekClose(force = false) {
+  if (weekCloseGenerated && !force) return;
+  const loading = document.getElementById('week-close-loading');
+  const content = document.getElementById('week-close-content');
+  const empty   = document.getElementById('week-close-empty');
+  const refresh = document.getElementById('week-close-refresh-btn');
+  if (loading) loading.style.display = 'flex';
+  if (content) content.style.display = 'none';
+  if (empty)   empty.style.display   = 'none';
+  if (refresh) { refresh.disabled = true; refresh.textContent = '…'; }
+
+  try {
+    const res  = await fetch('/api/week-close', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    document.getElementById('wc-wins').innerHTML   = (data.wins  ||[]).map(w=>`<div class="wc-item">✓ ${esc(w)}</div>`).join('') || '<div class="wc-none">Nothing logged this week.</div>';
+    document.getElementById('wc-stuck').innerHTML  = (data.stuck ||[]).map(s=>`<div class="wc-item wc-item-stuck">⚠ ${esc(s)}</div>`).join('') || '<div class="wc-none">Nothing stuck — good week.</div>';
+    document.getElementById('wc-honest').innerHTML = `<div class="wc-honest-text">${esc(data.honest_take || '—')}</div>`;
+    document.getElementById('wc-action').innerHTML = `<div class="wc-action-text">${esc(data.action_to_close || '—')}</div>`;
+    document.getElementById('wc-next').innerHTML   = (data.next_week||[]).map((n,i)=>`<div class="wc-priority"><span class="wc-num">${i+1}</span>${esc(n)}</div>`).join('');
+
+    if (content) content.style.display = 'grid';
+    weekCloseGenerated = true;
+  } catch(e) {
+    if (empty) { empty.textContent = 'Failed to generate — try again.'; empty.style.display = 'flex'; }
+  } finally {
+    if (loading) loading.style.display = 'none';
+    if (refresh) { refresh.disabled = false; refresh.textContent = '↻ Refresh'; }
+  }
+}
+
+/* ─── MODAL PROJECT ACTION ITEMS ─────────────────────────────────────────────── */
+
+async function loadModalProjActions(projectId) {
+  const res     = await fetch(`/api/action-items?project_id=${projectId}`);
+  const items   = await res.json();
+  const container = document.getElementById('modal-proj-actions');
+  if (!container) return;
+  const open = items.filter(i => !i.done);
+  if (!open.length) { container.innerHTML = ''; return; }
+  container.innerHTML = open.map(item => `
+    <div class="modal-proj-action-row ${item.priority==='high'?'modal-proj-action-high':''}">
+      <button class="action-check ${item.done?'checked':''}" onclick="toggleModalProjAction(${item.id},${!item.done},${projectId})">○</button>
+      <span class="modal-proj-action-text">${esc(item.text)}</span>
+      ${item.priority==='high'?'<span class="modal-proj-action-badge">HIGH</span>':''}
+    </div>`).join('');
+}
+
+async function toggleModalProjAction(id, done, projectId) {
+  await fetch(`/api/action-items/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ done }) });
+  await loadModalProjActions(projectId);
+  await loadActionItems();
+}
+
+async function addModalProjAction() {
+  const input  = document.getElementById('modal-proj-action-input');
+  const text   = input?.value?.trim();
+  const projId = state.modalProjectId;
+  const projName = state.modalProjectName || '';
+  if (!text || !projId) { showToast('Type an action item first', true); return; }
+  await fetch('/api/action-items', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, project_id: projId, project_name: projName })
+  });
+  input.value = '';
+  await loadModalProjActions(projId);
+  await loadActionItems();
+  showToast('📌 Action item added');
 }
 
 /* ─── MODAL TASKS ────────────────────────────────────────────────────────────── */

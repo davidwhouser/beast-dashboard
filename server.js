@@ -330,7 +330,10 @@ app.get('/api/auth/outlook/callback', async (req, res) => {
 // ─── ACTION ITEMS ────────────────────────────────────────────────────────────
 
 app.get('/api/action-items', (req, res) => {
-  const items = db.prepare(`SELECT * FROM action_items ORDER BY done ASC, priority = 'high' DESC, created_at DESC`).all();
+  const { project_id } = req.query;
+  const items = project_id
+    ? db.prepare(`SELECT * FROM action_items WHERE project_id = ? ORDER BY done ASC, priority = 'high' DESC, created_at DESC`).all(project_id)
+    : db.prepare(`SELECT * FROM action_items ORDER BY done ASC, priority = 'high' DESC, created_at DESC`).all();
   res.json(items);
 });
 
@@ -493,25 +496,37 @@ app.post('/api/morning-brief', async (req, res) => {
     return `- ${p.name} [${p.status}] last-update:${daysSince}d-ago${daysToGoal !== null ? ` goal:${daysToGoal}d` : ''}${daysToPkg !== null ? ` packaging:${daysToPkg}d` : ''}`;
   }).join('\n');
 
+  const actionItems = db.prepare(`SELECT text, project_name, priority FROM action_items WHERE done = 0 ORDER BY priority = 'high' DESC, created_at ASC LIMIT 10`).all();
+  const recentUpdates = db.prepare(`SELECT u.note, p.name as proj FROM updates u JOIN projects p ON u.project_id = p.id WHERE u.source != 'email' ORDER BY u.created_at DESC LIMIT 5`).all();
+
+  const actionLines = actionItems.map(a => `- [${a.priority === 'high' ? 'HIGH' : 'normal'}] ${a.text}${a.project_name ? ` (${a.project_name})` : ''}`).join('\n') || 'None';
+  const updateLines = recentUpdates.map(u => `- ${u.proj}: "${u.note.slice(0, 80)}"`).join('\n') || 'None';
+
   const prompt = `You are the chief of staff for Beast Broadheads / Bowmar Archery. Today is ${today}.
 
 Active projects:
 ${projectLines}
 
-Open action items: ${actions.c} total, ${highActions.c} high priority.
+Recent progress logged:
+${updateLines}
+
+Open action items (${actions.c} total, ${highActions.c} high priority):
+${actionLines}
 
 Write a punchy morning brief. Return ONLY valid JSON:
 {
-  "alerts": ["<specific urgent thing>"],
-  "priorities": ["<specific thing to do today>", "<second>", "<third>"],
-  "stat": "<one-line summary e.g. '9 active projects · 2 packaging deadlines this week'>"
+  "alerts": ["<specific urgent thing — packaging deadline, overdue goal, stale project>"],
+  "one_thing": "<THE single most important thing to accomplish today — be specific, name the project and exact action>",
+  "priorities": ["<#1 specific action>", "<#2>", "<#3>"],
+  "stat": "<one punchy line e.g. '9 active · 2 packaging this week · 4 high-priority items'>"
 }
 
 Rules:
-- Max 3 alerts. Only real urgency: packaging < 7 days, goal overdue, project stale > 10 days with upcoming deadline
-- Exactly 3 priorities — specific and actionable, use real project names
+- Max 3 alerts. Only real urgency: packaging < 7 days, goal overdue, stale > 10 days with a deadline
+- one_thing is THE most important — specific, not vague. Name the project, name the exact next step.
+- Exactly 3 priorities — pull from action items and project context, use real names
 - If nothing urgent, alerts = []
-- Keep everything short and direct`;
+- Short and direct — no fluff`;
 
   try {
     const msg = await Anthropic.messages.create({
@@ -624,29 +639,48 @@ app.post('/api/what-now', async (req, res) => {
     ? `⛔ ALREADY SHOWN — DO NOT SUGGEST ANY OF THESE:\n${skip.map((s, i) => `  ${i + 1}. "${s}"`).join('\n')}\nYou MUST return a completely different action. Returning any of the above is wrong.\n\n`
     : '';
 
-  const prompt = `You are the chief of staff for Beast Broadheads / Bowmar Archery. The CEO needs to know the single most important thing to do RIGHT NOW.
+  const recentNotes = db.prepare(`SELECT u.note, p.name as proj FROM updates u JOIN projects p ON u.project_id = p.id WHERE u.source != 'email' ORDER BY u.created_at DESC LIMIT 8`).all();
+  const taskCounts = db.prepare(`SELECT project_id, COUNT(*) as c FROM tasks WHERE done = 0 GROUP BY project_id`).all();
+  const taskMap = {};
+  for (const t of taskCounts) taskMap[t.project_id] = t.c;
 
-${skipBlock}Today's mission projects:
+  const recentLines = recentNotes.map(u => `- ${u.proj}: "${u.note.slice(0, 100)}"`).join('\n') || 'None';
+  const projectLinesEnhanced = projects.map(p => {
+    const daysSince = lastMap[p.id] ? Math.floor((new Date() - new Date(lastMap[p.id])) / 86400000) : 999;
+    const daysToGoal = p.goal_date ? Math.ceil((new Date(p.goal_date + 'T00:00:00') - new Date()) / 86400000) : null;
+    const daysToPkg  = p.packaging_date ? Math.ceil((new Date(p.packaging_date + 'T00:00:00') - new Date()) / 86400000) : null;
+    const tasks = taskMap[p.id] ? ` | open-tasks:${taskMap[p.id]}` : '';
+    const notes = p.notes ? ` | status:"${p.notes.slice(0,60)}"` : '';
+    return `- [${p.status.toUpperCase()}] ${p.name} | last-update:${daysSince}d${daysToGoal !== null ? ` | goal:${daysToGoal}d` : ''}${daysToPkg !== null ? ` | pkg:${daysToPkg}d` : ''}${tasks}${notes}`;
+  }).join('\n');
+
+  const prompt = `You are the chief of staff for Beast Broadheads / Bowmar Archery. The CEO has ADHD and needs ONE crystal-clear next action — no ambiguity.
+
+${skipBlock}TODAY'S MISSIONS:
 ${missionLines}
 
-Active projects (by urgency):
-${projectLines}
+ACTIVE PROJECTS (by urgency):
+${projectLinesEnhanced}
 
-Open action items:
+RECENT PROGRESS NOTES:
+${recentLines}
+
+OPEN ACTION ITEMS:
 ${actionLines || 'None'}
 
-Return ONLY valid JSON — ONE specific, immediately actionable task:
+Return ONLY valid JSON:
 {
-  "action": "<specific action — not vague, e.g. 'Call Tom Gu to confirm blade geometry is locked' not 'work on Beast Vault'>",
-  "why": "<one punchy sentence on why this is the most important thing right now>",
-  "project": "<project name or null if it's a standalone action item>",
+  "action": "<exact next physical action — e.g. 'Text Tom Gu: is the blade geometry locked for Beast Vault?' NOT 'work on Beast Vault'>",
+  "why": "<one sentence — the consequence if this doesn't happen today>",
+  "project": "<exact project name or null>",
   "urgency": "critical" | "high" | "normal"
 }
 
 Rules:
-- Be SPECIFIC. Name people, name the exact next step, name the deliverable
-- Prioritize: overdue packaging > critical projects > today's missions > high-priority action items > stale projects with deadlines
-- If everything looks fine, suggest the most impactful next move on the top mission`;
+- The action must be something that takes < 2 hours and has a clear done state
+- Name the person, the deliverable, or the decision — never a vague verb
+- Priority order: packaging overdue → critical project stalled → high-priority action item → today's mission → stale project with deadline
+- If a project hasn't been updated in 5+ days and has a deadline, that's the problem to address`;
 
   try {
     const msg = await Anthropic.messages.create({
@@ -658,6 +692,75 @@ Rules:
     res.json(JSON.parse(raw));
   } catch(e) {
     console.error('What-now error:', e);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ─── WEEK CLOSE ──────────────────────────────────────────────────────────────
+
+app.post('/api/week-close', async (req, res) => {
+  if (!Anthropic) return res.status(503).json({ error: 'ANTHROPIC_API_KEY not set' });
+
+  const today = new Date().toISOString().split('T')[0];
+  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
+
+  const projects      = db.prepare(`SELECT * FROM projects ORDER BY CASE status WHEN 'critical' THEN 1 WHEN 'urgent' THEN 2 WHEN 'upcoming' THEN 3 ELSE 4 END`).all();
+  const weekUpdates   = db.prepare(`SELECT u.note, u.created_at, p.name as proj FROM updates u JOIN projects p ON u.project_id = p.id WHERE u.created_at >= ? AND u.source != 'email' ORDER BY u.created_at DESC`).all(weekAgo);
+  const doneActions   = db.prepare(`SELECT text, project_name, completed_at FROM action_items WHERE done = 1 AND completed_at >= ? ORDER BY completed_at DESC`).all(weekAgo);
+  const openActions   = db.prepare(`SELECT text, project_name, priority FROM action_items WHERE done = 0 ORDER BY priority = 'high' DESC LIMIT 10`).all();
+  const lastUpdates   = db.prepare(`SELECT project_id, MAX(created_at) as last FROM updates GROUP BY project_id`).all();
+  const lastMap       = {};
+  for (const u of lastUpdates) lastMap[u.project_id] = u.last;
+
+  const staleProjects = projects.filter(p => p.status !== 'done' && p.status !== 'completed' && (!lastMap[p.id] || Math.floor((new Date() - new Date(lastMap[p.id])) / 86400000) >= 5));
+
+  const prompt = `You are the chief of staff for Beast Broadheads / Bowmar Archery doing the weekly close for ${today}.
+
+ACTIVE PROJECTS:
+${projects.filter(p => p.status !== 'done').map(p => {
+  const days = lastMap[p.id] ? Math.floor((new Date() - new Date(lastMap[p.id])) / 86400000) : 999;
+  const goal = p.goal_date ? ` | goal:${Math.ceil((new Date(p.goal_date+'T00:00:00') - new Date())/86400000)}d` : '';
+  const pkg  = p.packaging_date ? ` | pkg:${Math.ceil((new Date(p.packaging_date+'T00:00:00') - new Date())/86400000)}d` : '';
+  return `- [${p.status}] ${p.name} | last-update:${days}d${goal}${pkg}`;
+}).join('\n')}
+
+THIS WEEK'S PROGRESS LOGGED (${weekUpdates.length} entries):
+${weekUpdates.map(u => `- ${u.proj}: "${u.note.slice(0,80)}"`).join('\n') || 'None'}
+
+COMPLETED ACTION ITEMS THIS WEEK (${doneActions.length}):
+${doneActions.map(a => `- ${a.text}${a.project_name ? ` (${a.project_name})` : ''}`).join('\n') || 'None'}
+
+STALE PROJECTS (no update 5+ days): ${staleProjects.map(p => p.name).join(', ') || 'None'}
+
+OPEN HEADING INTO NEXT WEEK:
+${openActions.map(a => `- [${a.priority}] ${a.text}${a.project_name ? ` (${a.project_name})` : ''}`).join('\n') || 'None'}
+
+Return ONLY valid JSON:
+{
+  "wins": ["<specific thing that moved or got done this week>"],
+  "stuck": ["<project or item that didn't move and needs attention>"],
+  "next_week": ["<#1 priority for next week — specific>", "<#2>", "<#3>"],
+  "honest_take": "<one direct sentence — what's the real state of the business this week, no spin>",
+  "action_to_close": "<one thing that MUST happen before EOD Friday to close the week right>"
+}
+
+Rules:
+- wins: what actually got done — specific, use real names. If nothing moved, say so honestly.
+- stuck: projects that should have moved but didn't. Be direct.
+- next_week: the 3 highest-leverage things, specific enough to act on Monday morning
+- honest_take: no corporate speak. One real sentence about where things stand.
+- action_to_close: one thing that wraps the week properly`;
+
+  try {
+    const msg = await Anthropic.messages.create({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 800,
+      messages: [{ role: 'user', content: prompt }],
+    });
+    const raw = msg.content[0].text.trim().replace(/^```json\n?/,'').replace(/\n?```$/,'').trim();
+    res.json(JSON.parse(raw));
+  } catch(e) {
+    console.error('Week close error:', e);
     res.status(500).json({ error: e.message });
   }
 });

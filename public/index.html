@@ -74,17 +74,10 @@
       <span>📝</span> Notes
     </div>
 
-    <!-- ── REPORTS ── -->
-    <div class="nav-section-label">Reports</div>
-    <div class="nav-item" data-view="dates" onclick="showView('dates',this)">
-      <span>📅</span> Date Review
-    </div>
-    <div class="nav-item" data-view="saved-reports" onclick="showView('saved-reports',this);loadSavedReports()">
-      <span>📁</span> Saved Reports
-      <span class="nav-badge" id="badge-saved-reports" style="display:none">0</span>
-    </div>
-    <div class="nav-item" data-view="report" onclick="showView('report',this);loadWeeklyReport()">
-      <span>📊</span> Weekly Report
+    <!-- ── REVIEW ── -->
+    <div class="nav-section-label">Review</div>
+    <div class="nav-item" data-view="week-close" onclick="showView('week-close',this);generateWeekClose()">
+      <span>🔒</span> Week Close
     </div>
 
     <!-- ── MORE (collapsed by default) ── -->
@@ -111,6 +104,16 @@
       <div class="nav-item nav-item-small" data-view="updates" onclick="showView('updates',this)">
         <span>📋</span> Progress Log
         <span class="nav-badge" id="badge-updates">0</span>
+      </div>
+      <div class="nav-item nav-item-small" data-view="dates" onclick="showView('dates',this)">
+        <span>📅</span> Date Review
+      </div>
+      <div class="nav-item nav-item-small" data-view="saved-reports" onclick="showView('saved-reports',this);loadSavedReports()">
+        <span>📁</span> Saved Reports
+        <span class="nav-badge" id="badge-saved-reports" style="display:none">0</span>
+      </div>
+      <div class="nav-item nav-item-small" data-view="report" onclick="showView('report',this);loadWeeklyReport()">
+        <span>📊</span> Weekly Report
       </div>
     </div>
 
@@ -323,6 +326,44 @@
       </table>
     </div>
 
+
+    <!-- ===== WEEK CLOSE ===== -->
+    <div id="view-week-close" class="view">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Week Close</div>
+          <div class="page-sub">Honest weekly review — what moved, what didn't, what's next</div>
+        </div>
+        <button class="btn-new-project" onclick="generateWeekClose(true)" id="week-close-refresh-btn">↻ Refresh</button>
+      </div>
+      <div id="week-close-loading" style="display:none" class="week-close-loading">
+        <div class="week-close-spinner"></div>
+        <div>Reviewing your week…</div>
+      </div>
+      <div id="week-close-content" style="display:none" class="week-close-grid">
+        <div class="week-close-card week-close-wins">
+          <div class="week-close-card-title">✅ Wins This Week</div>
+          <div id="wc-wins"></div>
+        </div>
+        <div class="week-close-card week-close-stuck">
+          <div class="week-close-card-title">⚠️ Stuck / Didn't Move</div>
+          <div id="wc-stuck"></div>
+        </div>
+        <div class="week-close-card week-close-honest">
+          <div class="week-close-card-title">📡 Honest Take</div>
+          <div id="wc-honest"></div>
+        </div>
+        <div class="week-close-card week-close-action">
+          <div class="week-close-card-title">🔒 Close The Week With This</div>
+          <div id="wc-action"></div>
+        </div>
+        <div class="week-close-card week-close-next" style="grid-column:1/-1">
+          <div class="week-close-card-title">🎯 Monday Priorities</div>
+          <div id="wc-next"></div>
+        </div>
+      </div>
+      <div id="week-close-empty" class="week-close-loading">Click Refresh to generate your week close.</div>
+    </div>
 
     <!-- ===== NOTES ===== -->
     <div id="view-notes" class="view">
@@ -658,6 +699,13 @@
 
       <!-- Tasks panel -->
       <div class="proj-tab-panel active" id="proj-panel-tasks">
+        <!-- Project action items surfaced here -->
+        <div id="modal-proj-actions" class="modal-proj-actions"></div>
+        <div class="modal-proj-actions-add">
+          <input type="text" class="form-input" id="modal-proj-action-input" placeholder="Quick action item for this project…" onkeydown="if(event.key==='Enter'){addModalProjAction();event.preventDefault()}" style="flex:1">
+          <button class="btn-secondary" onclick="addModalProjAction()">+ Action</button>
+        </div>
+        <div class="modal-tasks-divider">Tasks</div>
         <div id="modal-task-list"></div>
         <div class="modal-add-task" style="margin-top:14px">
           <input type="text" class="form-input" id="modal-new-task" placeholder="Add a task…"
