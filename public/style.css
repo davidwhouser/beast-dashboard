@@ -48,8 +48,8 @@
   --text: #D0E0C6;
   --text2: #8AAA7C;
   --text3: #506645;
-  --flo: #AAFF1F;
-  --flo-glow: rgba(170,255,31,0.14);
+  --flo: #94E830;
+  --flo-glow: rgba(148,232,48,0.14);
   --tan: #C8A96E;
   --tan2: #B8944E;
   background: #1A2016;
@@ -62,6 +62,7 @@ body {
   font-family: 'DM Sans', sans-serif;
   font-size: 15px;
   line-height: 1.6;
+  letter-spacing: 0.1px;
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -376,6 +377,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 18px 16px 14px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.9);
   position: relative;
   overflow: hidden;
   transition: all 0.2s;
@@ -1963,6 +1965,7 @@ body {
   border-radius: 4px;
   padding: 18px;
   border-top: 2px solid var(--tan-border);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.9);
   transition: border-color 0.2s;
 }
 .insight-card:hover { border-color: var(--border2); border-top-color: var(--tan); }
@@ -2471,9 +2474,9 @@ body {
   border-bottom: 1px solid transparent;
   color: var(--text1);
   font-family: 'Barlow Condensed', sans-serif;
-  font-size: 26px;
+  font-size: 32px;
   font-weight: 900;
-  letter-spacing: 1.5px;
+  letter-spacing: 2px;
   text-transform: uppercase;
   outline: none;
   padding: 2px 4px;
@@ -2712,7 +2715,7 @@ body {
   margin-bottom: 10px;
 }
 .modal-section-title {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 2px;
   text-transform: uppercase;
@@ -3199,6 +3202,7 @@ body {
   border-radius: 4px;
   margin-bottom: 10px;
   overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.9);
   transition: all 0.2s;
   cursor: default;
 }
@@ -3256,8 +3260,8 @@ body {
 }
 .mission-name {
   font-family: 'Bebas Neue', sans-serif;
-  font-size: 26px;
-  letter-spacing: 2px;
+  font-size: 30px;
+  letter-spacing: 2.5px;
   color: var(--text);
   cursor: pointer;
   transition: color 0.15s;
@@ -3573,7 +3577,7 @@ body {
 }
 .notes-popup-title {
   font-family: 'Bebas Neue', sans-serif;
-  font-size: 20px;
+  font-size: 26px;
   letter-spacing: 3px;
   color: var(--text);
   min-width: 0;
@@ -4525,6 +4529,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.9);
 }
 .week-close-card h3 {
   font-family: 'Bebas Neue', sans-serif;
