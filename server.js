@@ -640,7 +640,7 @@ app.post('/api/what-now', async (req, res) => {
     : '';
 
   const recentNotes = db.prepare(`SELECT u.note, p.name as proj FROM updates u JOIN projects p ON u.project_id = p.id WHERE u.source != 'email' ORDER BY u.created_at DESC LIMIT 8`).all();
-  const taskCounts = db.prepare(`SELECT project_id, COUNT(*) as c FROM tasks WHERE done = 0 GROUP BY project_id`).all();
+  const taskCounts = db.prepare(`SELECT project_id, COUNT(*) as c FROM project_tasks WHERE done = 0 GROUP BY project_id`).all();
   const taskMap = {};
   for (const t of taskCounts) taskMap[t.project_id] = t.c;
 
