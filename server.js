@@ -1249,6 +1249,28 @@ const ADVISOR_TOOLS = [
       required: ['text'],
     },
   },
+  {
+    name: 'add_to_checklist',
+    description: "Add one or more items to today's checklist. Use this when the user wants to add tasks, a brain dump, or a list of things to do today. Parse their input into clean, individual action items.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        items: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              text:         { type: 'string', description: 'The action item text — one clear task' },
+              project_name: { type: 'string', description: 'Project name if mentioned or inferable' },
+            },
+            required: ['text'],
+          },
+          description: 'List of items to add to today\'s checklist',
+        },
+      },
+      required: ['items'],
+    },
+  },
 ];
 
 function findProjectFuzzy(name) {
@@ -1287,6 +1309,23 @@ function executeAdvisorTool(toolName, input) {
       db.prepare(`INSERT INTO action_items (text, project_id, project_name, priority) VALUES (?, ?, ?, 'normal')`).run(input.text, pid, pname);
       return { success: true, message: `Action item added: "${input.text}"` };
     }
+    if (toolName === 'add_to_checklist') {
+      const date = new Date().toISOString().split('T')[0];
+      const insert = db.prepare(`INSERT INTO daily_checklist (date, text, source, project_id, project_name, sort_order) VALUES (?, ?, 'advisor', ?, ?, ?)`);
+      let maxOrder = (db.prepare(`SELECT MAX(sort_order) as m FROM daily_checklist WHERE date = ?`).get(date)?.m ?? -1);
+      const added = [];
+      for (const item of (input.items || [])) {
+        let pid = null, pname = null;
+        if (item.project_name) {
+          const p = findProjectFuzzy(item.project_name);
+          if (p) { pid = p.id; pname = p.name; }
+          else pname = item.project_name;
+        }
+        insert.run(date, item.text, pid, pname, ++maxOrder);
+        added.push(item.text);
+      }
+      return { success: true, message: `Added ${added.length} item${added.length !== 1 ? 's' : ''} to today's checklist: ${added.map(t => `"${t}"`).join(', ')}` };
+    }
     return { error: 'Unknown tool' };
   } catch(e) {
     return { error: e.message };
@@ -1298,8 +1337,9 @@ function buildAdvisorContext() {
   const projects = db.prepare(`SELECT * FROM projects WHERE status != 'completed' ORDER BY CASE status WHEN 'critical' THEN 1 WHEN 'urgent' THEN 2 WHEN 'upcoming' THEN 3 ELSE 4 END`).all();
   const completed= db.prepare(`SELECT * FROM projects WHERE status = 'completed' ORDER BY completed_date DESC LIMIT 5`).all();
   const updates  = db.prepare(`SELECT u.*, p.name as proj FROM updates u LEFT JOIN projects p ON u.project_id = p.id ORDER BY u.created_at DESC LIMIT 30`).all();
-  const actions  = db.prepare(`SELECT * FROM action_items WHERE done = 0 ORDER BY created_at DESC LIMIT 20`).all();
-  const focus    = db.prepare(`SELECT df.*, p.name, p.status FROM daily_focus df JOIN projects p ON df.project_id = p.id WHERE df.focus_date = date('now') AND df.completed = 0`).all();
+  const actions   = db.prepare(`SELECT * FROM action_items WHERE done = 0 ORDER BY created_at DESC LIMIT 20`).all();
+  const focus     = db.prepare(`SELECT df.*, p.name, p.status FROM daily_focus df JOIN projects p ON df.project_id = p.id WHERE df.focus_date = date('now') AND df.completed = 0`).all();
+  const checklist = db.prepare(`SELECT * FROM daily_checklist WHERE date = date('now') ORDER BY done ASC, sort_order ASC`).all();
 
   return `You are the Chief Operating Officer of Beast Broadheads, a division of Bowmar Archery. You have complete visibility into every active project, deadline, and progress update across the operation. You can also make changes when asked.
 
@@ -1308,7 +1348,8 @@ Your communication style is that of a seasoned executive:
 - You call problems what they are. Behind is behind. At risk is at risk.
 - You give concrete direction, not options menus.
 - You think in business outcomes: ship dates, market windows, revenue impact.
-- When asked to make a change (update a date, status, note, add action item), just do it — don't ask for confirmation unless something is ambiguous.
+- When asked to make a change (update a date, status, note, add action item, add to today's checklist), just do it — don't ask for confirmation unless something is ambiguous.
+- When the user does a brain dump, dictates a list, or says "add these to my day / checklist / today", parse it into individual tasks and call add_to_checklist.
 - After making changes, briefly confirm what you did.
 - Keep responses tight unless the question demands depth.
 
@@ -1325,6 +1366,9 @@ ${updates.map(u => `[${(u.created_at||'').split('T')[0]||''}] ${u.proj||u.projec
 
 OPEN ACTION ITEMS:
 ${actions.map(a => `• ${a.text}${a.project_name ? ` (${a.project_name})` : ''}`).join('\n') || 'None.'}
+
+TODAY'S CHECKLIST (${checklist.filter(i=>i.done).length}/${checklist.length} done):
+${checklist.length ? checklist.map(i => `${i.done ? '✓' : '○'} ${i.text}${i.project_name ? ` [${i.project_name}]` : ''}`).join('\n') : 'Empty — nothing added yet.'}
 
 RECENTLY COMPLETED:
 ${completed.map(p => `• ${p.name} (${p.completed_date || 'recently'})`).join('\n') || 'None.'}
