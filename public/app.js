@@ -38,6 +38,7 @@ async function init() {
   await loadDailyFocus();
   await loadActionItems();
   await loadScratchTasks();
+  await loadDailyChecklist();
   initMorningBrief();
   checkMondayKickoff();
   checkEodDebrief();
@@ -894,6 +895,129 @@ async function sendAdvisorMessage() {
     msgs.scrollTop = msgs.scrollHeight;
     input.focus();
   }
+}
+
+/* ─── DAILY CHECKLIST ───────────────────────────────────────────────────────── */
+let checklistMicRec = null;
+let checklistMicOn  = false;
+
+async function loadDailyChecklist() {
+  const list = document.getElementById('checklist-list');
+  if (!list) return;
+  const today = new Date().toISOString().split('T')[0];
+  const items = await fetch(`/api/daily-checklist?date=${today}`).then(r => r.json());
+  renderChecklist(items);
+}
+
+function renderChecklist(items) {
+  const list = document.getElementById('checklist-list');
+  const prog = document.getElementById('checklist-progress');
+  const fill = document.getElementById('checklist-progress-fill');
+  if (!list) return;
+
+  const done  = items.filter(i => i.done).length;
+  const total = items.length;
+
+  if (prog) prog.textContent = total ? `${done} / ${total} done` : '';
+  if (fill) fill.style.width = total ? `${Math.round((done / total) * 100)}%` : '0%';
+
+  if (!items.length) {
+    list.innerHTML = '<li class="checklist-empty">Add items above or pull from today\'s mission projects</li>';
+    return;
+  }
+
+  // Undone first, done at bottom
+  const sorted = [...items.filter(i => !i.done), ...items.filter(i => i.done)];
+
+  list.innerHTML = sorted.map(item => `
+    <li class="checklist-item${item.done ? ' checklist-done' : ''}${item.project_name ? ' has-project' : ''}" data-id="${item.id}">
+      <button class="checklist-check${item.done ? ' checked' : ''}" onclick="toggleChecklistItem(${item.id})" title="${item.done ? 'Uncheck' : 'Done'}">
+        ${item.done ? '✓' : ''}
+      </button>
+      <span class="checklist-item-body">
+        <span class="checklist-item-text">${esc(item.text)}</span>
+        ${item.project_name ? `<span class="checklist-item-project">${esc(item.project_name)}</span>` : ''}
+      </span>
+      <button class="checklist-delete" onclick="deleteChecklistItem(${item.id})" title="Remove">×</button>
+    </li>
+  `).join('');
+}
+
+async function addChecklistItem() {
+  const input = document.getElementById('checklist-input');
+  const text  = input?.value.trim();
+  if (!text) return;
+  input.value = '';
+  await fetch('/api/daily-checklist', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  loadDailyChecklist();
+}
+
+async function toggleChecklistItem(id) {
+  await fetch(`/api/daily-checklist/${id}/toggle`, { method: 'PATCH' });
+  loadDailyChecklist();
+}
+
+async function deleteChecklistItem(id) {
+  await fetch(`/api/daily-checklist/${id}`, { method: 'DELETE' });
+  loadDailyChecklist();
+}
+
+async function pullAllMissionItems() {
+  const today = new Date().toISOString().split('T')[0];
+  const missions = await fetch(`/api/daily-focus?date=${today}`).then(r => r.json()).catch(() => []);
+  if (!missions.length) { showToast('No mission projects set for today', true); return; }
+
+  let totalAdded = 0;
+  for (const m of missions) {
+    const res  = await fetch('/api/daily-checklist/pull', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project_id: m.project_id, project_name: m.name }),
+    });
+    const data = await res.json();
+    totalAdded += data.added || 0;
+  }
+  showToast(totalAdded ? `Pulled ${totalAdded} item${totalAdded !== 1 ? 's' : ''} onto today's list` : 'Nothing new to pull — all items already on list');
+  loadDailyChecklist();
+}
+
+async function toggleChecklistMic() {
+  const btn = document.getElementById('checklist-mic-btn');
+  if (checklistMicOn) {
+    checklistMicRec?.stop();
+    checklistMicOn = false;
+    if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    checklistMicRec = new MediaRecorder(stream);
+    const chunks = [];
+    checklistMicRec.ondataavailable = e => chunks.push(e.data);
+    checklistMicRec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(chunks, { type: checklistMicRec.mimeType });
+      const ext  = checklistMicRec.mimeType.includes('mp4') ? 'mp4' : 'webm';
+      const form = new FormData();
+      form.append('audio', blob, `checklist.${ext}`);
+      try {
+        const res  = await fetch('/api/transcribe', { method: 'POST', body: form });
+        const data = await res.json();
+        if (data.text) {
+          const input = document.getElementById('checklist-input');
+          if (input) { input.value = data.text.trim(); input.focus(); }
+        }
+      } catch(e) { showToast('Transcription failed', true); }
+      if (btn) { btn.classList.remove('mic-active'); btn.textContent = '🎤'; }
+    };
+    checklistMicRec.start();
+    checklistMicOn = true;
+    if (btn) { btn.classList.add('mic-active'); btn.textContent = '⏹'; }
+  } catch(e) { showToast('Mic access denied', true); }
 }
 
 /* ─── SCRATCH TASKS ─────────────────────────────────────────────────────────── */

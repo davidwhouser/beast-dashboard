@@ -233,6 +233,26 @@
         </div>
       </div>
 
+      <!-- Today's Checklist — daily execution layer -->
+      <div class="checklist-section">
+        <div class="checklist-header">
+          <div class="checklist-header-left">
+            <span class="checklist-title">Today's Checklist</span>
+            <span class="checklist-progress" id="checklist-progress"></span>
+          </div>
+          <div class="checklist-header-right">
+            <button class="checklist-pull-btn" onclick="pullAllMissionItems()" title="Pull open tasks from today's mission projects">↓ Pull from Missions</button>
+          </div>
+        </div>
+        <div class="checklist-progress-bar"><div class="checklist-progress-fill" id="checklist-progress-fill"></div></div>
+        <div class="checklist-add-bar">
+          <button class="checklist-mic-btn" id="checklist-mic-btn" onclick="toggleChecklistMic()" title="Voice dictate">🎤</button>
+          <input id="checklist-input" class="checklist-input" type="text" placeholder="Add to today's list… or hit mic" onkeydown="if(event.key==='Enter')addChecklistItem()">
+          <button class="checklist-add-btn" onclick="addChecklistItem()">+</button>
+        </div>
+        <ul id="checklist-list" class="checklist-list"></ul>
+      </div>
+
       <!-- Scratch tasks — digital post-it note -->
       <div class="scratch-section">
         <div class="scratch-header">

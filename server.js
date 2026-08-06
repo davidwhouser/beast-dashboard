@@ -696,6 +696,66 @@ Rules:
   }
 });
 
+// ─── DAILY CHECKLIST ─────────────────────────────────────────────────────────
+
+app.get('/api/daily-checklist', (req, res) => {
+  const date = req.query.date || new Date().toISOString().split('T')[0];
+  const items = db.prepare(`SELECT * FROM daily_checklist WHERE date = ? ORDER BY done ASC, sort_order ASC, created_at ASC`).all(date);
+  res.json(items);
+});
+
+app.post('/api/daily-checklist', (req, res) => {
+  const date = new Date().toISOString().split('T')[0];
+  const { text, source = 'manual', source_id, project_id, project_name } = req.body;
+  if (!text?.trim()) return res.status(400).json({ error: 'text required' });
+  const maxOrder = db.prepare(`SELECT MAX(sort_order) as m FROM daily_checklist WHERE date = ?`).get(date);
+  const sort_order = (maxOrder?.m ?? -1) + 1;
+  const result = db.prepare(`INSERT INTO daily_checklist (date,text,source,source_id,project_id,project_name,sort_order) VALUES (?,?,?,?,?,?,?)`)
+    .run(date, text.trim(), source, source_id || null, project_id || null, project_name || null, sort_order);
+  res.json({ id: result.lastInsertRowid });
+});
+
+app.patch('/api/daily-checklist/:id/toggle', (req, res) => {
+  const row = db.prepare(`SELECT done FROM daily_checklist WHERE id = ?`).get(req.params.id);
+  if (!row) return res.status(404).json({ error: 'not found' });
+  db.prepare(`UPDATE daily_checklist SET done = ? WHERE id = ?`).run(row.done ? 0 : 1, req.params.id);
+  res.json({ done: !row.done });
+});
+
+app.delete('/api/daily-checklist/:id', (req, res) => {
+  db.prepare(`DELETE FROM daily_checklist WHERE id = ?`).run(req.params.id);
+  res.json({ ok: true });
+});
+
+// Pull open action items + project tasks for a given project into today's checklist
+app.post('/api/daily-checklist/pull', (req, res) => {
+  const date = new Date().toISOString().split('T')[0];
+  const { project_id, project_name } = req.body;
+  const existing = db.prepare(`SELECT source, source_id FROM daily_checklist WHERE date = ? AND project_id = ?`).all(date, project_id);
+  const existingIds = new Set(existing.map(e => `${e.source}:${e.source_id}`));
+
+  const actions = db.prepare(`SELECT id, text FROM action_items WHERE project_id = ? AND done = 0`).all(project_id);
+  const tasks   = db.prepare(`SELECT id, title as text FROM project_tasks WHERE project_id = ? AND done = 0`).all(project_id);
+
+  let maxOrder = (db.prepare(`SELECT MAX(sort_order) as m FROM daily_checklist WHERE date = ?`).get(date)?.m ?? -1);
+  let added = 0;
+  const insert = db.prepare(`INSERT INTO daily_checklist (date,text,source,source_id,project_id,project_name,sort_order) VALUES (?,?,?,?,?,?,?)`);
+
+  for (const a of actions) {
+    if (!existingIds.has(`action_item:${a.id}`)) {
+      insert.run(date, a.text, 'action_item', a.id, project_id, project_name, ++maxOrder);
+      added++;
+    }
+  }
+  for (const t of tasks) {
+    if (!existingIds.has(`project_task:${t.id}`)) {
+      insert.run(date, t.text, 'project_task', t.id, project_id, project_name, ++maxOrder);
+      added++;
+    }
+  }
+  res.json({ added });
+});
+
 // ─── WEEK CLOSE ──────────────────────────────────────────────────────────────
 
 app.post('/api/week-close', async (req, res) => {

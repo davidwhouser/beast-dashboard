@@ -188,6 +188,22 @@ db.exec(`
   );
 `);
 
+// Daily Checklist — today's flat execution list, resets each day
+db.exec(`
+  CREATE TABLE IF NOT EXISTS daily_checklist (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    text TEXT NOT NULL,
+    done INTEGER DEFAULT 0,
+    source TEXT DEFAULT 'manual',
+    source_id INTEGER,
+    project_id INTEGER,
+    project_name TEXT,
+    sort_order INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
 // Documents uploaded to Executive Advisor
 db.exec(`
   CREATE TABLE IF NOT EXISTS advisor_documents (
