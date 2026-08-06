@@ -513,13 +513,16 @@ body {
 .project-table {
   width: 100%;
   border-collapse: separate;
-  border-spacing: 0 4px;
+  border-spacing: 0 5px;
   margin-bottom: 32px;
 }
 .project-table thead th {
   font-size: 9px;
   letter-spacing: 2.5px;
   text-transform: uppercase;
+  background: var(--surface2);
+  border-bottom: 2px solid var(--border2);
+  padding: 10px 14px;
   color: var(--tan2);
   padding: 0 14px 10px;
   text-align: left;
@@ -531,11 +534,11 @@ body {
   background: var(--surface);
   transition: all 0.15s;
   cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 .project-row:nth-child(even) { background: var(--surface2); }
-.project-row:hover { background: var(--surface3) !important; }
 .project-row td {
-  padding: 13px 14px;
+  padding: 15px 14px;
   font-size: 13px;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
@@ -544,14 +547,16 @@ body {
 .project-row td:first-child {
   border-left: 1px solid var(--border);
   border-radius: 4px 0 0 4px;
-  border-left-width: 3px;
+  border-left-width: 5px;
 }
 .project-row td:last-child {
   border-right: 1px solid var(--border);
   border-radius: 0 4px 4px 0;
 }
 .project-row.critical td:first-child { border-left-color: var(--red); }
+.project-row.critical { background: rgba(196,32,32,0.04) !important; }
 .project-row.urgent td:first-child   { border-left-color: var(--orange); }
+.project-row.urgent  { background: rgba(140,58,16,0.04) !important; }
 .project-row.upcoming td:first-child { border-left-color: var(--yellow); }
 .project-row.blocked td:first-child  { border-left-color: var(--purple); }
 .project-row.ready td:first-child    { border-left-color: var(--blue); }
@@ -559,8 +564,14 @@ body {
 .project-row.done { opacity: 0.55; }
 .project-row.on-deck td:first-child  { border-left-color: var(--tan2); }
 .project-row.on-deck { opacity: 0.65; }
+.project-row:hover { background: var(--surface3) !important; }
 
-.proj-name { font-weight: 600; color: var(--text); }
+.proj-name {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+  letter-spacing: 0.1px;
+}
 .proj-note { font-size: 13px; color: var(--text3); margin-top: 4px; line-height: 1.5; }
 .proj-log-snip {
   color: var(--text2);
