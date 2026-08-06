@@ -1,42 +1,42 @@
 :root {
-  /* ── Light neutral / field manual ── */
-  --bg: #F3F3F0;
-  --surface: #FAFAFA;
-  --surface2: #EDEDEA;
-  --surface3: #E5E5E2;
-  --border: #C8C8C2;
-  --border2: #B4B4AE;
+  /* ── Clean white — high contrast ── */
+  --bg: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface2: #F5F5F5;
+  --surface3: #EBEBEB;
+  --border: #E0E0E0;
+  --border2: #CCCCCC;
 
-  /* ── Text ── */
-  --text: #141410;
-  --text2: #363422;
-  --text3: #6A6650;
+  /* ── Text — near-black for max contrast ── */
+  --text: #111111;
+  --text2: #333333;
+  --text3: #888888;
 
   /* ── Primary brand: army / forest green ── */
-  --flo: #4A5E18;
-  --flo2: #5A7020;
-  --flo-glow: rgba(74,94,24,0.12);
+  --flo: #4E6A14;
+  --flo2: #5C7C18;
+  --flo-glow: rgba(78,106,20,0.10);
 
-  /* ── Secondary: gold / brass (unchanged) ── */
+  /* ── Secondary: gold / brass ── */
   --tan: #C4A05A;
   --tan2: #B48840;
   --tan-glow: rgba(196,160,90,0.15);
-  --tan-border: rgba(196,160,90,0.30);
+  --tan-border: rgba(196,160,90,0.40);
 
-  /* ── Semantic status colors (deepened for light bg) ── */
-  --orange: #8C3A10;
-  --orange2: #A04818;
-  --orange-glow: rgba(140,58,16,0.12);
-  --red: #C42020;
-  --red-glow: rgba(196,32,32,0.10);
-  --yellow: #A87800;
-  --yellow-glow: rgba(168,120,0,0.12);
-  --green: #1A8040;
-  --green-glow: rgba(26,128,64,0.12);
-  --blue: #1A60A0;
-  --blue-glow: rgba(26,96,160,0.12);
-  --purple: #6038B8;
-  --purple-glow: rgba(96,56,184,0.12);
+  /* ── Semantic status colors — full saturation on white ── */
+  --orange: #E07018;
+  --orange2: #CC5C0E;
+  --orange-glow: rgba(224,112,24,0.10);
+  --red: #E03030;
+  --red-glow: rgba(224,48,48,0.08);
+  --yellow: #C49000;
+  --yellow-glow: rgba(196,144,0,0.10);
+  --green: #1A9048;
+  --green-glow: rgba(26,144,72,0.10);
+  --blue: #1A72C0;
+  --blue-glow: rgba(26,114,192,0.10);
+  --purple: #7040D0;
+  --purple-glow: rgba(112,64,208,0.10);
 }
 
 /* ── Header: warm dark — anchors the top ── */
