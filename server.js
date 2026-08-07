@@ -700,6 +700,20 @@ Rules:
 
 app.get('/api/daily-checklist', (req, res) => {
   const date = req.query.date || new Date().toISOString().split('T')[0];
+
+  // Carry forward any unfinished items from previous days
+  const carryover = db.prepare(`SELECT * FROM daily_checklist WHERE date < ? AND done = 0`).all(date);
+  if (carryover.length) {
+    const maxOrder = db.prepare(`SELECT MAX(sort_order) as m FROM daily_checklist WHERE date = ?`).get(date);
+    let order = maxOrder?.m ?? -1;
+    const insert = db.prepare(`INSERT INTO daily_checklist (date,text,source,source_id,project_id,project_name,sort_order) VALUES (?,?,?,?,?,?,?)`);
+    const del    = db.prepare(`DELETE FROM daily_checklist WHERE id = ?`);
+    for (const item of carryover) {
+      insert.run(date, item.text, item.source, item.source_id, item.project_id, item.project_name, ++order);
+      del.run(item.id);
+    }
+  }
+
   const items = db.prepare(`SELECT * FROM daily_checklist WHERE date = ? ORDER BY done ASC, sort_order ASC, created_at ASC`).all(date);
   res.json(items);
 });
