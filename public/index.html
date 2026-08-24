@@ -68,10 +68,10 @@
       <span>🧠</span> Executive Advisor
     </div>
 
-    <!-- ── NOTES ── -->
-    <div class="nav-section-label">Notes</div>
-    <div class="nav-item" data-view="notes" onclick="showView('notes',this);loadNotes()">
-      <span>📝</span> Notes
+    <!-- ── CAPTURE ── -->
+    <div class="nav-section-label">Capture</div>
+    <div class="nav-item" data-view="voice-capture" onclick="showView('voice-capture',this);initVoiceCapture()">
+      <span>🎙</span> Voice Capture
     </div>
 
     <!-- ── REVIEW ── -->
@@ -209,6 +209,26 @@
         </div>
       </div>
 
+      <!-- Today's Checklist — daily execution layer -->
+      <div class="checklist-section">
+        <div class="checklist-header">
+          <div class="checklist-header-left">
+            <span class="checklist-title">Today's Checklist</span>
+            <span class="checklist-progress" id="checklist-progress"></span>
+          </div>
+          <div class="checklist-header-right">
+            <button class="checklist-pull-btn" onclick="pullAllMissionItems()" title="Pull open tasks from today's mission projects">↓ Pull from Missions</button>
+          </div>
+        </div>
+        <div class="checklist-progress-bar"><div class="checklist-progress-fill" id="checklist-progress-fill"></div></div>
+        <div class="checklist-add-bar">
+          <button class="checklist-mic-btn" id="checklist-mic-btn" onclick="toggleChecklistMic()" title="Voice dictate">🎤</button>
+          <input id="checklist-input" class="checklist-input" type="text" placeholder="Add to today's list… or hit mic" onkeydown="if(event.key==='Enter')addChecklistItem()">
+          <button class="checklist-add-btn" onclick="addChecklistItem()">+</button>
+        </div>
+        <ul id="checklist-list" class="checklist-list"></ul>
+      </div>
+
       <div class="mission-header">
         <div>
           <div class="page-title">Daily Mission</div>
@@ -232,27 +252,6 @@
           <button class="eod-dismiss-btn" onclick="dismissEodDebrief()" title="Dismiss for today">✕</button>
         </div>
       </div>
-
-      <!-- Today's Checklist — daily execution layer -->
-      <div class="checklist-section">
-        <div class="checklist-header">
-          <div class="checklist-header-left">
-            <span class="checklist-title">Today's Checklist</span>
-            <span class="checklist-progress" id="checklist-progress"></span>
-          </div>
-          <div class="checklist-header-right">
-            <button class="checklist-pull-btn" onclick="pullAllMissionItems()" title="Pull open tasks from today's mission projects">↓ Pull from Missions</button>
-          </div>
-        </div>
-        <div class="checklist-progress-bar"><div class="checklist-progress-fill" id="checklist-progress-fill"></div></div>
-        <div class="checklist-add-bar">
-          <button class="checklist-mic-btn" id="checklist-mic-btn" onclick="toggleChecklistMic()" title="Voice dictate">🎤</button>
-          <input id="checklist-input" class="checklist-input" type="text" placeholder="Add to today's list… or hit mic" onkeydown="if(event.key==='Enter')addChecklistItem()">
-          <button class="checklist-add-btn" onclick="addChecklistItem()">+</button>
-        </div>
-        <ul id="checklist-list" class="checklist-list"></ul>
-      </div>
-
 
       <div class="mission-picker-section" id="mission-picker-section"></div>
 
@@ -374,50 +373,34 @@
       <div id="week-close-empty" class="week-close-loading">Click Refresh to generate your week close.</div>
     </div>
 
-    <!-- ===== NOTES ===== -->
-    <div id="view-notes" class="view">
-      <div class="page-header">
-        <div>
-          <div class="page-title">Notes</div>
-          <div class="page-sub">Anything that isn't a task, log, or brainstorm</div>
-        </div>
-        <button class="btn-new-project" onclick="newNote()">+ New Note</button>
+    <!-- ===== VOICE CAPTURE ===== -->
+    <div id="view-voice-capture" class="view">
+      <div class="page-title">Voice Capture</div>
+      <div class="page-sub">Speak freely — Claude routes it to the right place</div>
+
+      <div class="vc-capture-zone">
+        <button class="vc-mic-btn" id="vc-mic-btn" onclick="toggleVoiceCapture()">🎙</button>
+        <div class="vc-status" id="vc-status">Tap to record</div>
       </div>
 
-      <div class="notes-layout">
-        <!-- Left: list -->
-        <div class="notes-list-panel">
-          <div class="notes-filter-bar">
-            <button class="notes-filter-btn active" data-filter="all" onclick="filterNotes('all',this)">All</button>
-            <button class="notes-filter-btn" data-filter="general" onclick="filterNotes('general',this)">General</button>
-            <button class="notes-filter-btn" data-filter="project" onclick="filterNotes('project',this)">By Project</button>
-          </div>
-          <div id="notes-list"></div>
+      <div class="vc-transcript-section" id="vc-transcript-section" style="display:none">
+        <div class="vc-section-label">What I heard — edit if needed:</div>
+        <textarea class="vc-transcript-text" id="vc-transcript-text" rows="5" placeholder="Transcription will appear here…"></textarea>
+        <div class="vc-route-actions">
+          <button class="vc-send-btn" id="vc-send-btn" onclick="processVoiceCapture()">Route with Claude →</button>
+          <button class="btn-secondary" onclick="clearVoiceCapture()">Clear</button>
         </div>
+      </div>
 
-        <!-- Right: editor -->
-        <div class="notes-editor-panel" id="notes-editor-panel">
-          <div class="notes-editor-empty" id="notes-editor-empty">
-            <div class="notes-editor-empty-title">Select a note</div>
-            <div class="notes-editor-empty-sub">or create a new one</div>
-          </div>
-          <div id="notes-editor-active" style="display:none">
-            <div class="notes-editor-top">
-              <div class="notes-editor-meta">
-                <select id="note-project-select" class="note-project-select" onchange="noteChanged()">
-                  <option value="">— General (no project) —</option>
-                </select>
-                <button class="note-delete-btn" onclick="deleteCurrentNote()">Delete</button>
-              </div>
-            </div>
-            <textarea id="note-body-input" class="note-body-input" placeholder="Write anything here…" oninput="noteChanged()"></textarea>
-            <div class="note-save-row">
-              <span class="note-save-status" id="note-save-status"></span>
-              <button class="note-mic-btn" id="note-mic-btn" onclick="toggleNoteMic()" title="Voice dictate">🎤</button>
-              <button class="note-save-btn" onclick="saveCurrentNote()" id="note-save-btn">Save</button>
-            </div>
-          </div>
-        </div>
+      <div class="vc-result-section" id="vc-result-section" style="display:none">
+        <div class="vc-section-label">Claude filed it:</div>
+        <div class="vc-result-body" id="vc-result-body"></div>
+        <button class="vc-another-btn" onclick="clearVoiceCapture()">+ Capture Another</button>
+      </div>
+
+      <div class="vc-history-section">
+        <div class="vc-history-label">Recent Captures</div>
+        <div id="vc-history-list"><div class="vc-history-empty">No captures yet today</div></div>
       </div>
     </div>
 
@@ -703,7 +686,6 @@
         <button class="proj-tab active" data-tab="tasks" onclick="switchProjTab('tasks',this)">✅ Tasks</button>
         <button class="proj-tab" data-tab="log"   onclick="switchProjTab('log',this)">📋 Progress Log</button>
         <button class="proj-tab" data-tab="notes-tab" onclick="switchProjTab('notes-tab',this);loadModalProjectNotes()">📝 Notes</button>
-        <button class="proj-tab" data-tab="ideas" onclick="switchProjTab('ideas',this)">💡 Ideas / Brainstorm</button>
       </div>
 
       <!-- Tasks panel -->
@@ -762,43 +744,6 @@
             <button class="note-save-btn" onclick="saveModalNote()" id="modal-note-save-btn">Save</button>
           </div>
         </div>
-      </div>
-
-      <!-- Brainstorm panel -->
-      <div class="proj-tab-panel" id="proj-panel-ideas">
-        <div style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border1)">Wild ideas · Directions · What-ifs — no filter, no commitment</div>
-
-        <!-- Quick single idea -->
-        <div class="modal-quick-note-row" style="margin-bottom:12px">
-          <input type="text" class="form-input" id="modal-idea-input"
-                 placeholder="Quick idea…"
-                 onkeydown="if(event.key==='Enter'){addModalIdea();event.preventDefault()}"
-                 style="flex:1">
-          <button class="btn-idea" onclick="addModalIdea()">+ Idea</button>
-        </div>
-
-        <!-- AI voice brainstorm -->
-        <div class="brainstorm-ai-section" id="brainstorm-ai-section">
-          <div class="brainstorm-ai-label">🧠 Brain Dump — talk it out, Claude organizes it</div>
-          <textarea class="brainstorm-ai-textarea" id="brainstorm-ai-text"
-                    placeholder="Just talk — ramble through everything on your mind about this project. Claude will sort it into clean ideas…"></textarea>
-          <div class="brainstorm-ai-actions">
-            <button class="action-mic-btn" id="brainstorm-mic-btn" onclick="toggleBrainstormMic()" title="Voice dictation">🎤</button>
-            <button class="btn-idea brainstorm-parse-btn" id="brainstorm-parse-btn" onclick="parseBrainstorm()">Parse with Claude →</button>
-          </div>
-        </div>
-
-        <!-- AI preview -->
-        <div id="brainstorm-preview" style="display:none">
-          <div class="brainstorm-preview-header">
-            <div style="font-size:11px;color:var(--text3);font-style:italic">Review ideas Claude found — remove any you don't want</div>
-            <button class="btn-secondary" style="font-size:10px;padding:4px 10px" onclick="closeBrainstormPreview()">← Edit</button>
-          </div>
-          <div id="brainstorm-preview-list"></div>
-          <button class="btn-idea" style="margin-top:12px;width:100%;justify-content:center" onclick="logAllBrainstormIdeas()">Log All Ideas →</button>
-        </div>
-
-        <div id="modal-ideas-list" style="margin-top:16px"></div>
       </div>
 
       <!-- Danger zone — bottom of modal, far from the X -->

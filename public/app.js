@@ -403,6 +403,120 @@ function resetWhatNow() {
 
 /* ─── NOTES ─────────────────────────────────────────────────────────────────── */
 
+// ── VOICE CAPTURE ──────────────────────────────────────────────────────────
+let vcRec = null;
+let vcActive = false;
+let vcHistory = [];
+
+function initVoiceCapture() {
+  renderVcHistory();
+}
+
+async function toggleVoiceCapture() {
+  const btn    = document.getElementById('vc-mic-btn');
+  const status = document.getElementById('vc-status');
+
+  if (vcActive) {
+    vcRec?.stop();
+    return;
+  }
+
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch(e) { status.textContent = 'Mic access denied'; return; }
+
+  vcRec = new MediaRecorder(stream);
+  const chunks = [];
+  vcActive = true;
+  btn.classList.add('vc-recording');
+  status.textContent = 'Recording… tap to stop';
+
+  vcRec.ondataavailable = e => chunks.push(e.data);
+  vcRec.onstop = async () => {
+    vcActive = false;
+    stream.getTracks().forEach(t => t.stop());
+    btn.classList.remove('vc-recording');
+    status.textContent = 'Transcribing…';
+
+    const blob = new Blob(chunks, { type: vcRec.mimeType });
+    const ext  = vcRec.mimeType.includes('mp4') ? 'mp4' : 'webm';
+    const form = new FormData();
+    form.append('audio', blob, `capture.${ext}`);
+    try {
+      const res  = await fetch('/api/transcribe', { method: 'POST', body: form });
+      const data = await res.json();
+      if (data.text) {
+        document.getElementById('vc-transcript-text').value = data.text;
+        document.getElementById('vc-transcript-section').style.display = '';
+        status.textContent = 'Tap to record';
+      } else {
+        status.textContent = 'Could not transcribe — try again';
+      }
+    } catch(e) {
+      status.textContent = 'Transcription failed';
+    }
+  };
+  vcRec.start();
+}
+
+async function processVoiceCapture() {
+  const text = document.getElementById('vc-transcript-text').value.trim();
+  if (!text) return;
+  const btn = document.getElementById('vc-send-btn');
+  btn.textContent = 'Routing…';
+  btn.disabled = true;
+
+  try {
+    const res  = await fetch('/api/advisor', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: `Voice capture — route this for me: ${text}` })
+    });
+    const data = await res.json();
+    const reply = data.reply || data.message || 'Filed.';
+
+    document.getElementById('vc-transcript-section').style.display = 'none';
+    document.getElementById('vc-result-body').innerHTML = `<div class="vc-result-text">${esc(reply)}</div>`;
+    document.getElementById('vc-result-section').style.display = '';
+
+    vcHistory.unshift({ text, reply, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+    renderVcHistory();
+
+    // Refresh checklist in case advisor added items
+    loadDailyChecklist();
+  } catch(e) {
+    btn.textContent = 'Route with Claude →';
+    btn.disabled = false;
+    showToast('Routing failed — try again');
+  }
+}
+
+function clearVoiceCapture() {
+  document.getElementById('vc-transcript-text').value = '';
+  document.getElementById('vc-transcript-section').style.display = 'none';
+  document.getElementById('vc-result-section').style.display = 'none';
+  document.getElementById('vc-send-btn').textContent = 'Route with Claude →';
+  document.getElementById('vc-send-btn').disabled = false;
+  document.getElementById('vc-status').textContent = 'Tap to record';
+}
+
+function renderVcHistory() {
+  const el = document.getElementById('vc-history-list');
+  if (!el) return;
+  if (!vcHistory.length) {
+    el.innerHTML = '<div class="vc-history-empty">No captures yet this session</div>';
+    return;
+  }
+  el.innerHTML = vcHistory.slice(0, 5).map(h => `
+    <div class="vc-history-item">
+      <div class="vc-history-time">${h.time}</div>
+      <div class="vc-history-text">${esc(h.text.slice(0, 120))}${h.text.length > 120 ? '…' : ''}</div>
+      <div class="vc-history-result">${esc(h.reply.slice(0, 100))}${h.reply.length > 100 ? '…' : ''}</div>
+    </div>
+  `).join('');
+}
+
+// ── NOTES (legacy — kept for API compatibility) ─────────────────────────────
 let allNotes = [];
 let activeNoteId = null;
 let notesFilter = 'all';
