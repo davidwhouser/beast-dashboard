@@ -3829,6 +3829,71 @@ body {
 }
 .eod-dismiss-btn:hover { color: var(--text); }
 
+/* ─── BIG 3 ─────────────────────────────────────────────────────────────────── */
+.big3-section {
+  background: var(--surface);
+  border: 2px solid var(--border2);
+  border-radius: 12px;
+  padding: 20px 22px 18px;
+  margin-bottom: 24px;
+  position: relative;
+}
+.big3-header {
+  display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px;
+}
+.big3-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 700; letter-spacing: 2px;
+  color: var(--text); text-transform: uppercase;
+}
+.big3-sub {
+  font-size: 11px; color: var(--text3); flex: 1;
+}
+.big3-suggest-btn {
+  background: none; border: 1px solid var(--border2); border-radius: 5px;
+  padding: 4px 10px; font-size: 11px; cursor: pointer; color: var(--text2);
+  white-space: nowrap;
+}
+.big3-suggest-btn:hover { background: var(--surface2); }
+.big3-suggest-btn:disabled { opacity: 0.5; cursor: default; }
+.big3-list { display: flex; flex-direction: column; gap: 8px; }
+.big3-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 8px;
+  background: var(--surface2); border: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.big3-item.big3-done { opacity: 0.5; }
+.big3-item.big3-done .big3-input { text-decoration: line-through; color: var(--text3); }
+.big3-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 18px; font-weight: 800; color: var(--flo);
+  min-width: 20px; text-align: center; line-height: 1;
+}
+.big3-item.big3-done .big3-num { color: var(--green); }
+.big3-input {
+  flex: 1; border: none; background: transparent;
+  font-size: 14px; font-weight: 600; color: var(--text);
+  outline: none; font-family: inherit;
+}
+.big3-input::placeholder { font-weight: 400; color: var(--text3); }
+.big3-check {
+  background: none; border: 1.5px solid var(--border2); border-radius: 50%;
+  width: 26px; height: 26px; cursor: pointer; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text3); flex-shrink: 0; transition: all 0.15s;
+}
+.big3-check:hover { border-color: var(--green); color: var(--green); }
+.big3-item.big3-done .big3-check {
+  background: var(--green); border-color: var(--green); color: #fff;
+}
+.big3-won {
+  margin-top: 14px; text-align: center;
+  font-size: 13px; font-weight: 700; color: var(--green);
+  letter-spacing: 0.5px; padding: 8px;
+  background: rgba(26,144,72,0.08); border-radius: 6px;
+}
+
 /* ─── DAILY CHECKLIST ───────────────────────────────────────────────────────── */
 .checklist-section {
   margin-top: 0;

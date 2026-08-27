@@ -770,6 +770,74 @@ app.post('/api/daily-checklist/pull', (req, res) => {
   res.json({ added });
 });
 
+// ─── BIG 3 ───────────────────────────────────────────────────────────────────
+
+app.get('/api/daily-top3', (req, res) => {
+  const date = new Date().toISOString().split('T')[0];
+  const rows = db.prepare(`SELECT * FROM daily_top3 WHERE date = ? ORDER BY slot ASC`).all(date);
+  // Always return 3 slots
+  const slots = [1, 2, 3].map(s => rows.find(r => r.slot === s) || { slot: s, text: '', done: 0, date });
+  res.json(slots);
+});
+
+app.patch('/api/daily-top3/:slot', (req, res) => {
+  const date = new Date().toISOString().split('T')[0];
+  const slot = parseInt(req.params.slot);
+  const { text, done } = req.body;
+  const existing = db.prepare(`SELECT * FROM daily_top3 WHERE date = ? AND slot = ?`).get(date, slot);
+  if (existing) {
+    const updates = [];
+    const vals = [];
+    if (text !== undefined) { updates.push('text = ?'); vals.push(text); }
+    if (done !== undefined) { updates.push('done = ?'); vals.push(done ? 1 : 0); }
+    if (updates.length) {
+      vals.push(date, slot);
+      db.prepare(`UPDATE daily_top3 SET ${updates.join(', ')} WHERE date = ? AND slot = ?`).run(...vals);
+    }
+  } else {
+    db.prepare(`INSERT INTO daily_top3 (date, slot, text, done) VALUES (?, ?, ?, ?)`)
+      .run(date, slot, text || '', done ? 1 : 0);
+  }
+  res.json({ ok: true });
+});
+
+app.post('/api/daily-top3/suggest', async (req, res) => {
+  if (!Anthropic) return res.status(503).json({ error: 'ANTHROPIC_API_KEY not set' });
+  const date = new Date().toISOString().split('T')[0];
+
+  const actions = db.prepare(`SELECT text, priority FROM action_items WHERE done = 0 ORDER BY CASE priority WHEN 'high' THEN 0 ELSE 1 END LIMIT 20`).all();
+  const focus   = db.prepare(`SELECT p.name, df.today_goal FROM daily_focus df JOIN projects p ON p.id = df.project_id WHERE df.focus_date = ?`).all(date);
+  const critical = db.prepare(`SELECT name FROM projects WHERE status IN ('critical','urgent') ORDER BY status ASC LIMIT 10`).all();
+
+  const prompt = `You are a ruthless prioritization advisor. Given this person's action items, today's mission projects, and critical projects, choose exactly 3 must-do items for today. These are non-negotiables — if only 3 things happen today, these are them. Be specific and concrete. No vague items.
+
+TODAY'S MISSION PROJECTS:
+${focus.map(f => `- ${f.name}${f.today_goal ? ': ' + f.today_goal : ''}`).join('\n') || 'None set'}
+
+CRITICAL/URGENT PROJECTS:
+${critical.map(p => `- ${p.name}`).join('\n') || 'None'}
+
+OPEN ACTION ITEMS (high priority first):
+${actions.map(a => `- [${a.priority}] ${a.text}`).join('\n') || 'None'}
+
+Reply with ONLY a JSON array of exactly 3 strings. Each string is one specific must-do item. No explanations, no markdown, just the array.`;
+
+  try {
+    const client = new Anthropic();
+    const msg = await client.messages.create({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 256,
+      messages: [{ role: 'user', content: prompt }]
+    });
+    let text = msg.content[0].text.trim();
+    if (text.startsWith('```')) text = text.replace(/```json?\n?/g, '').replace(/```/g, '').trim();
+    const items = JSON.parse(text);
+    res.json({ items: items.slice(0, 3) });
+  } catch(e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ─── WEEK CLOSE ──────────────────────────────────────────────────────────────
 
 app.post('/api/week-close', async (req, res) => {
@@ -1380,6 +1448,9 @@ ${updates.map(u => `[${(u.created_at||'').split('T')[0]||''}] ${u.proj||u.projec
 
 OPEN ACTION ITEMS:
 ${actions.map(a => `• ${a.text}${a.project_name ? ` (${a.project_name})` : ''}`).join('\n') || 'None.'}
+
+BIG 3 — TODAY'S NON-NEGOTIABLES:
+${(() => { const top3 = db.prepare(`SELECT * FROM daily_top3 WHERE date = date('now') AND text != '' ORDER BY slot`).all(); return top3.length ? top3.map(i => `${i.done ? '✓' : '○'} ${i.slot}. ${i.text}`).join('\n') : 'Not set yet.'; })()}
 
 TODAY'S CHECKLIST (${checklist.filter(i=>i.done).length}/${checklist.length} done):
 ${checklist.length ? checklist.map(i => `${i.done ? '✓' : '○'} ${i.text}${i.project_name ? ` [${i.project_name}]` : ''}`).join('\n') : 'Empty — nothing added yet.'}

@@ -188,25 +188,31 @@
       </div>
       <button class="btn-morning-brief" id="btn-morning-brief" onclick="generateMorningBrief(false)" style="display:none">☀️ Generate Morning Brief</button>
 
-      <!-- What Do I Do Right Now -->
-      <div id="what-now-section">
-        <button class="what-now-trigger" id="what-now-trigger" onclick="getWhatNow()">
-          <span class="what-now-bolt">⚡</span>
-          What do I do right now?
-        </button>
-        <div class="what-now-card" id="what-now-card" style="display:none">
-          <div class="what-now-card-header">
-            <div class="what-now-label">DO THIS NOW</div>
-            <div class="what-now-urgency" id="what-now-urgency"></div>
+      <!-- Big 3 — daily non-negotiables -->
+      <div class="big3-section" id="big3-section">
+        <div class="big3-header">
+          <div class="big3-title">TODAY'S BIG 3</div>
+          <div class="big3-sub">If only 3 things happen today, these are them</div>
+          <button class="big3-suggest-btn" id="big3-suggest-btn" onclick="suggestBig3()">⚡ Ask Claude</button>
+        </div>
+        <div class="big3-list" id="big3-list">
+          <div class="big3-item" data-slot="1">
+            <span class="big3-num">1</span>
+            <input class="big3-input" type="text" placeholder="Most important thing today…" onchange="saveBig3(1,this.value)" onblur="saveBig3(1,this.value)">
+            <button class="big3-check" onclick="toggleBig3(1)" title="Mark done">○</button>
           </div>
-          <div class="what-now-action" id="what-now-action"></div>
-          <div class="what-now-why" id="what-now-why"></div>
-          <div class="what-now-project" id="what-now-project"></div>
-          <div class="what-now-btns">
-            <button class="what-now-done" onclick="whatNowDone()">✓ Done — what's next?</button>
-            <button class="what-now-skip" onclick="whatNowSkip()">Skip →</button>
+          <div class="big3-item" data-slot="2">
+            <span class="big3-num">2</span>
+            <input class="big3-input" type="text" placeholder="Second priority…" onchange="saveBig3(2,this.value)" onblur="saveBig3(2,this.value)">
+            <button class="big3-check" onclick="toggleBig3(2)" title="Mark done">○</button>
+          </div>
+          <div class="big3-item" data-slot="3">
+            <span class="big3-num">3</span>
+            <input class="big3-input" type="text" placeholder="Third priority…" onchange="saveBig3(3,this.value)" onblur="saveBig3(3,this.value)">
+            <button class="big3-check" onclick="toggleBig3(3)" title="Mark done">○</button>
           </div>
         </div>
+        <div class="big3-won" id="big3-won" style="display:none">🏆 Day Won — all 3 done</div>
       </div>
 
       <!-- Today's Checklist — daily execution layer -->
@@ -254,6 +260,27 @@
       </div>
 
       <div class="mission-picker-section" id="mission-picker-section"></div>
+
+      <!-- What Do I Do Right Now — fallback micro-decision tool -->
+      <div id="what-now-section" style="margin-top:24px">
+        <button class="what-now-trigger" id="what-now-trigger" onclick="getWhatNow()">
+          <span class="what-now-bolt">⚡</span>
+          What do I do right now?
+        </button>
+        <div class="what-now-card" id="what-now-card" style="display:none">
+          <div class="what-now-card-header">
+            <div class="what-now-label">DO THIS NOW</div>
+            <div class="what-now-urgency" id="what-now-urgency"></div>
+          </div>
+          <div class="what-now-action" id="what-now-action"></div>
+          <div class="what-now-why" id="what-now-why"></div>
+          <div class="what-now-project" id="what-now-project"></div>
+          <div class="what-now-btns">
+            <button class="what-now-done" onclick="whatNowDone()">✓ Done — what's next?</button>
+            <button class="what-now-skip" onclick="whatNowSkip()">Skip →</button>
+          </div>
+        </div>
+      </div>
 
       <!-- Unfinished steps at the bottom — reference, not the focus -->
       <div id="mission-unfinished-section" style="margin-top:32px"></div>

@@ -204,6 +204,19 @@ db.exec(`
   );
 `);
 
+// Big 3 — daily non-negotiables, one row per slot per day
+db.exec(`
+  CREATE TABLE IF NOT EXISTS daily_top3 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    slot INTEGER NOT NULL,
+    text TEXT NOT NULL DEFAULT '',
+    done INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now')),
+    UNIQUE(date, slot)
+  );
+`);
+
 // Documents uploaded to Executive Advisor
 db.exec(`
   CREATE TABLE IF NOT EXISTS advisor_documents (

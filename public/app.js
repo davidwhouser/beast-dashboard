@@ -36,6 +36,7 @@ async function init() {
   setInterval(updateDateDisplay, 60000);
   await loadAll();
   await loadDailyFocus();
+  await loadBig3();
   await loadActionItems();
   await loadScratchTasks();
   await loadDailyChecklist();
@@ -402,6 +403,87 @@ function resetWhatNow() {
 }
 
 /* ─── NOTES ─────────────────────────────────────────────────────────────────── */
+
+// ── BIG 3 ────────────────────────────────────────────────────────────────────
+let big3State = [
+  { slot: 1, text: '', done: false },
+  { slot: 2, text: '', done: false },
+  { slot: 3, text: '', done: false }
+];
+
+async function loadBig3() {
+  try {
+    const res  = await fetch('/api/daily-top3');
+    const data = await res.json();
+    big3State = data;
+    renderBig3();
+  } catch(e) {}
+}
+
+function renderBig3() {
+  big3State.forEach(item => {
+    const row   = document.querySelector(`.big3-item[data-slot="${item.slot}"]`);
+    if (!row) return;
+    const input = row.querySelector('.big3-input');
+    const btn   = row.querySelector('.big3-check');
+    input.value = item.text || '';
+    row.classList.toggle('big3-done', !!item.done);
+    btn.textContent = item.done ? '✓' : '○';
+  });
+  const allDone = big3State.every(i => i.text && i.done);
+  const won = document.getElementById('big3-won');
+  if (won) won.style.display = allDone ? '' : 'none';
+}
+
+async function saveBig3(slot, text) {
+  const item = big3State.find(i => i.slot === slot);
+  if (item) item.text = text;
+  await fetch(`/api/daily-top3/${slot}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text })
+  });
+  renderBig3();
+}
+
+async function toggleBig3(slot) {
+  const item = big3State.find(i => i.slot === slot);
+  if (!item || !item.text) return;
+  item.done = !item.done;
+  await fetch(`/api/daily-top3/${slot}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ done: item.done })
+  });
+  renderBig3();
+}
+
+async function suggestBig3() {
+  const btn = document.getElementById('big3-suggest-btn');
+  btn.textContent = '⏳ Thinking…';
+  btn.disabled = true;
+  try {
+    const res  = await fetch('/api/daily-top3/suggest', { method: 'POST' });
+    const data = await res.json();
+    if (data.items) {
+      for (let i = 0; i < 3; i++) {
+        const text = data.items[i] || '';
+        const item = big3State.find(s => s.slot === i + 1);
+        if (item) item.text = text;
+        await fetch(`/api/daily-top3/${i + 1}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, done: false })
+        });
+      }
+      renderBig3();
+    }
+  } catch(e) {
+    showToast('Could not suggest — try again');
+  }
+  btn.textContent = '⚡ Ask Claude';
+  btn.disabled = false;
+}
 
 // ── VOICE CAPTURE ──────────────────────────────────────────────────────────
 let vcRec = null;
