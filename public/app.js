@@ -43,7 +43,9 @@ async function init() {
   initMorningBrief();
   checkMondayKickoff();
   checkEodDebrief();
-  setInterval(checkEodDebrief, 300000); // recheck every 5 min
+  checkFridayReview();
+  setInterval(checkEodDebrief, 300000);
+  setInterval(checkFridayReview, 300000);
   setInterval(loadAll, 60000);
 }
 
@@ -127,10 +129,11 @@ function renderActionItems() {
   const renderItem = item => {
     const ago = daysAgo(item.created_at);
     const agoStr = ago === 0 ? 'today' : `${ago}d ago`;
+    const isRotting = !item.done && ago >= 30;
     const assignOpts = `<option value="">Unassigned</option>` +
       TEAM.map(n => `<option value="${esc(n)}" ${item.assigned_to === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
     return `
-    <div class="action-item-row ${item.done ? 'action-item-done' : ''} ${item.priority === 'high' ? 'action-item-high' : ''}">
+    <div class="action-item-row ${item.done ? 'action-item-done' : ''} ${item.priority === 'high' ? 'action-item-high' : ''} ${isRotting ? 'action-item-rotting' : ''}">
       <button class="action-check ${item.done ? 'checked' : ''}" onclick="toggleActionItem(${item.id}, ${!item.done})">
         ${item.done ? '✓' : '○'}
       </button>
@@ -138,6 +141,7 @@ function renderActionItems() {
         <div class="action-item-text">${esc(item.text)}</div>
         <div class="action-item-meta">
           ${item.priority === 'high' ? `<span style="color:var(--red);font-weight:700;font-size:9px;letter-spacing:1px">🔴 HIGH</span>` : ''}
+          ${isRotting ? `<span class="action-age-badge">⏳ ${ago}d — decide</span>` : ''}
           <select class="action-row-assign" onchange="assignActionItem(${item.id}, this.value)">
             ${assignOpts}
           </select>
@@ -2458,6 +2462,33 @@ function dismissEodDebrief() {
   if (banner) banner.style.display = 'none';
 }
 
+/* ─── FRIDAY REVIEW ──────────────────────────────────────────────────────────── */
+function checkFridayReview() {
+  const banner = document.getElementById('friday-review-banner');
+  if (!banner) return;
+  const now  = new Date();
+  const day  = now.getDay(); // 5 = Friday
+  const hour = now.getHours();
+  if (day !== 5 || hour < 16 || hour >= 21) { banner.style.display = 'none'; return; }
+  const key = `friday-review-${now.toISOString().split('T')[0]}`;
+  if (localStorage.getItem(key)) { banner.style.display = 'none'; return; }
+  // Populate counts
+  const onDeckZero = state.projects.filter(p => p.status === 'on-deck').length;
+  const staleActions = state.actionItems.filter(a => !a.done && daysAgo(a.created_at) >= 30).length;
+  const critical = state.projects.filter(p => p.status === 'critical').length;
+  document.getElementById('fr-ondeck-count').textContent = onDeckZero;
+  document.getElementById('fr-stale-count').textContent = staleActions;
+  document.getElementById('fr-critical-count').textContent = critical;
+  banner.style.display = '';
+}
+
+function dismissFridayReview() {
+  const key = `friday-review-${new Date().toISOString().split('T')[0]}`;
+  localStorage.setItem(key, '1');
+  const banner = document.getElementById('friday-review-banner');
+  if (banner) banner.style.display = 'none';
+}
+
 /* ─── FEATURE 4: MONDAY KICKOFF ─────────────────────────────────────────────── */
 function checkMondayKickoff() {
   const el = document.getElementById('monday-kickoff');
@@ -4252,11 +4283,21 @@ function renderDateReview() {
 }
 
 /* ─── INLINE STATUS CHANGE (Feature 1) ──────────────────────────────────────── */
+const CRITICAL_CAP = 5;
+
 async function changeProjectStatus(id, newStatus, selectEl) {
-  // Update the select's class immediately for visual feedback
-  if (selectEl) {
-    selectEl.className = `inline-status-select ${newStatus}`;
+  // Hard cap: no more than CRITICAL_CAP projects can be "critical" at once
+  if (newStatus === 'critical') {
+    const currentCritical = state.projects.filter(p => p.status === 'critical' && p.id !== id);
+    if (currentCritical.length >= CRITICAL_CAP) {
+      const names = currentCritical.slice(0, CRITICAL_CAP).map(p => `• ${p.name}`).join('\n');
+      alert(`Critical is capped at ${CRITICAL_CAP} projects.\n\nCurrently critical:\n${names}\n\nDemote one first — if everything is critical, nothing is.`);
+      if (selectEl) selectEl.value = state.projects.find(p => p.id === id)?.status || 'upcoming';
+      return;
+    }
   }
+
+  if (selectEl) selectEl.className = `inline-status-select ${newStatus}`;
   try {
     await fetch(`/api/projects/${id}`, {
       method: 'PUT',

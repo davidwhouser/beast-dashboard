@@ -497,14 +497,17 @@ app.post('/api/morning-brief', async (req, res) => {
   }).join('\n');
 
   const actionItems = db.prepare(`SELECT text, project_name, priority FROM action_items WHERE done = 0 ORDER BY priority = 'high' DESC, created_at ASC LIMIT 10`).all();
+  const staleActions = db.prepare(`SELECT text FROM action_items WHERE done = 0 AND created_at < datetime('now', '-30 days') ORDER BY created_at ASC LIMIT 5`).all();
   const recentUpdates = db.prepare(`SELECT u.note, p.name as proj FROM updates u JOIN projects p ON u.project_id = p.id WHERE u.source != 'email' ORDER BY u.created_at DESC LIMIT 5`).all();
+  const criticalCount = db.prepare(`SELECT COUNT(*) as c FROM projects WHERE status = 'critical'`).get().c;
 
   const actionLines = actionItems.map(a => `- [${a.priority === 'high' ? 'HIGH' : 'normal'}] ${a.text}${a.project_name ? ` (${a.project_name})` : ''}`).join('\n') || 'None';
   const updateLines = recentUpdates.map(u => `- ${u.proj}: "${u.note.slice(0, 80)}"`).join('\n') || 'None';
+  const staleLines  = staleActions.map(a => `- "${a.text}"`).join('\n') || 'None';
 
   const prompt = `You are the chief of staff for Beast Broadheads / Bowmar Archery. Today is ${today}.
 
-Active projects:
+Active projects (${criticalCount} marked critical — flag if this seems inflated):
 ${projectLines}
 
 Recent progress logged:
@@ -513,16 +516,20 @@ ${updateLines}
 Open action items (${actions.c} total, ${highActions.c} high priority):
 ${actionLines}
 
+ACTION ITEMS ROTTING 30+ DAYS (need a decision — do, delegate, or delete):
+${staleLines}
+
 Write a punchy morning brief. Return ONLY valid JSON:
 {
-  "alerts": ["<specific urgent thing — packaging deadline, overdue goal, stale project>"],
+  "alerts": ["<specific urgent thing — packaging deadline, overdue goal, stale project, or rotting action items>"],
   "one_thing": "<THE single most important thing to accomplish today — be specific, name the project and exact action>",
   "priorities": ["<#1 specific action>", "<#2>", "<#3>"],
   "stat": "<one punchy line e.g. '9 active · 2 packaging this week · 4 high-priority items'>"
 }
 
 Rules:
-- Max 3 alerts. Only real urgency: packaging < 7 days, goal overdue, stale > 10 days with a deadline
+- Max 3 alerts. Real urgency only: packaging < 7 days, goal overdue, stale > 10 days with deadline, or 3+ action items rotting 30+ days
+- If stale actions exist, call out the specific item names — don't be vague
 - one_thing is THE most important — specific, not vague. Name the project, name the exact next step.
 - Exactly 3 priorities — pull from action items and project context, use real names
 - If nothing urgent, alerts = []
