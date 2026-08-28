@@ -166,17 +166,17 @@
         <div class="big3-list" id="big3-list">
           <div class="big3-item" data-slot="1">
             <span class="big3-num">1</span>
-            <input class="big3-input" type="text" placeholder="Most important thing today…" onchange="saveBig3(1,this.value)" onblur="saveBig3(1,this.value)">
+            <input class="big3-input" type="text" placeholder="Most important thing today…" oninput="debounceBig3(1,this.value)" onkeydown="if(event.key==='Enter')saveBig3(1,this.value)">
             <button class="big3-check" onclick="toggleBig3(1)" title="Mark done">○</button>
           </div>
           <div class="big3-item" data-slot="2">
             <span class="big3-num">2</span>
-            <input class="big3-input" type="text" placeholder="Second priority…" onchange="saveBig3(2,this.value)" onblur="saveBig3(2,this.value)">
+            <input class="big3-input" type="text" placeholder="Second priority…" oninput="debounceBig3(2,this.value)" onkeydown="if(event.key==='Enter')saveBig3(2,this.value)">
             <button class="big3-check" onclick="toggleBig3(2)" title="Mark done">○</button>
           </div>
           <div class="big3-item" data-slot="3">
             <span class="big3-num">3</span>
-            <input class="big3-input" type="text" placeholder="Third priority…" onchange="saveBig3(3,this.value)" onblur="saveBig3(3,this.value)">
+            <input class="big3-input" type="text" placeholder="Third priority…" oninput="debounceBig3(3,this.value)" onkeydown="if(event.key==='Enter')saveBig3(3,this.value)">
             <button class="big3-check" onclick="toggleBig3(3)" title="Mark done">○</button>
           </div>
         </div>

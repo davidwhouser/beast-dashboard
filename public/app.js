@@ -439,15 +439,25 @@ function renderBig3() {
   if (won) won.style.display = allDone ? '' : 'none';
 }
 
+const big3Timers = {};
+
+function debounceBig3(slot, text) {
+  clearTimeout(big3Timers[slot]);
+  big3Timers[slot] = setTimeout(() => saveBig3(slot, text), 600);
+}
+
 async function saveBig3(slot, text) {
+  clearTimeout(big3Timers[slot]);
   const item = big3State.find(i => i.slot === slot);
   if (item) item.text = text;
-  await fetch(`/api/daily-top3/${slot}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text })
-  });
-  renderBig3();
+  try {
+    await fetch(`/api/daily-top3/${slot}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+  } catch(e) {}
+  // Don't call renderBig3 here — would overwrite the input the user is typing in
 }
 
 async function toggleBig3(slot) {
