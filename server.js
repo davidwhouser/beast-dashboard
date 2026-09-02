@@ -807,6 +807,12 @@ app.patch('/api/daily-top3/:slot', (req, res) => {
   res.json({ ok: true });
 });
 
+app.delete('/api/daily-top3', (req, res) => {
+  const date = req.query.date || new Date().toISOString().split('T')[0];
+  db.prepare(`DELETE FROM daily_top3 WHERE date = ?`).run(date);
+  res.json({ ok: true });
+});
+
 app.post('/api/daily-top3/suggest', async (req, res) => {
   if (!Anthropic) return res.status(503).json({ error: 'ANTHROPIC_API_KEY not set' });
   const date = new Date().toISOString().split('T')[0];

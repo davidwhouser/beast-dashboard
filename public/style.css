@@ -3891,6 +3891,11 @@ body {
 .big3-sub {
   font-size: 11px; color: var(--text3); flex: 1;
 }
+.big3-reset-btn {
+  background: none; border: 1px solid var(--border2); border-radius: 5px;
+  padding: 4px 8px; font-size: 13px; cursor: pointer; color: var(--text3);
+}
+.big3-reset-btn:hover { background: var(--surface2); color: var(--red); }
 .big3-suggest-btn {
   background: none; border: 1px solid var(--border2); border-radius: 5px;
   padding: 4px 10px; font-size: 11px; cursor: pointer; color: var(--text2);

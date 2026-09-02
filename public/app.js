@@ -476,6 +476,28 @@ async function toggleBig3(slot) {
   renderBig3();
 }
 
+async function resetBig3() {
+  await fetch(`/api/daily-top3?date=${localDate()}`, { method: 'DELETE' });
+  big3State = [
+    { slot: 1, text: '', done: false },
+    { slot: 2, text: '', done: false },
+    { slot: 3, text: '', done: false }
+  ];
+  renderBig3();
+}
+
+async function undoneOnFocus(slot) {
+  const item = big3State.find(i => i.slot === slot);
+  if (!item || !item.done) return;
+  item.done = false;
+  await fetch(`/api/daily-top3/${slot}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ done: false, date: localDate() })
+  });
+  renderBig3();
+}
+
 async function suggestBig3() {
   const btn = document.getElementById('big3-suggest-btn');
   btn.textContent = '⏳ Thinking…';
