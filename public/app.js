@@ -415,9 +415,14 @@ let big3State = [
   { slot: 3, text: '', done: false }
 ];
 
+function localDate() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
 async function loadBig3() {
   try {
-    const res  = await fetch('/api/daily-top3');
+    const res  = await fetch(`/api/daily-top3?date=${localDate()}`);
     const data = await res.json();
     big3State = data;
     renderBig3();
@@ -454,10 +459,9 @@ async function saveBig3(slot, text) {
     await fetch(`/api/daily-top3/${slot}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text })
+      body: JSON.stringify({ text, date: localDate() })
     });
   } catch(e) {}
-  // Don't call renderBig3 here — would overwrite the input the user is typing in
 }
 
 async function toggleBig3(slot) {
@@ -467,7 +471,7 @@ async function toggleBig3(slot) {
   await fetch(`/api/daily-top3/${slot}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ done: item.done })
+    body: JSON.stringify({ done: item.done, date: localDate() })
   });
   renderBig3();
 }
@@ -487,7 +491,7 @@ async function suggestBig3() {
         await fetch(`/api/daily-top3/${i + 1}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, done: false })
+          body: JSON.stringify({ text, done: false, date: localDate() })
         });
       }
       renderBig3();

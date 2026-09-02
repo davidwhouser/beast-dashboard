@@ -780,17 +780,16 @@ app.post('/api/daily-checklist/pull', (req, res) => {
 // ─── BIG 3 ───────────────────────────────────────────────────────────────────
 
 app.get('/api/daily-top3', (req, res) => {
-  const date = new Date().toISOString().split('T')[0];
+  const date = req.query.date || new Date().toISOString().split('T')[0];
   const rows = db.prepare(`SELECT * FROM daily_top3 WHERE date = ? ORDER BY slot ASC`).all(date);
-  // Always return 3 slots
   const slots = [1, 2, 3].map(s => rows.find(r => r.slot === s) || { slot: s, text: '', done: 0, date });
   res.json(slots);
 });
 
 app.patch('/api/daily-top3/:slot', (req, res) => {
-  const date = new Date().toISOString().split('T')[0];
   const slot = parseInt(req.params.slot);
-  const { text, done } = req.body;
+  const { text, done, date: clientDate } = req.body;
+  const date = clientDate || new Date().toISOString().split('T')[0];
   const existing = db.prepare(`SELECT * FROM daily_top3 WHERE date = ? AND slot = ?`).get(date, slot);
   if (existing) {
     const updates = [];
