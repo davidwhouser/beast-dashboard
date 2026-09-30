@@ -2623,7 +2623,7 @@ function renderMorningBrief(data) {
   bodyEl.innerHTML = `
     ${data.alerts?.length ? `
     <div class="brief-alerts">
-      ${data.alerts.map(a => `<div class="brief-alert">⚡ ${esc(a)}</div>`).join('')}
+      ${data.alerts.map(a => `<div class="brief-alert">▸ ${esc(a)}</div>`).join('')}
     </div>` : ''}
     ${data.one_thing ? `
     <div class="brief-one-thing">
