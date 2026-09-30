@@ -1861,7 +1861,7 @@ body {
 .brief-alerts { margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; }
 .brief-alert {
   font-size: 13px;
-  color: var(--orange);
+  color: var(--text2);
   font-weight: 600;
   letter-spacing: 0.2px;
 }
@@ -4782,21 +4782,22 @@ body {
 
 /* ─── MORNING BRIEF — DO THIS FIRST ─────────────────────────────────────────── */
 .brief-one-thing {
-  background: linear-gradient(135deg, #1a2200 0%, #1c1a00 100%);
-  border: 1px solid var(--flo);
-  border-left: 4px solid var(--flo);
-  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid #94E830;
+  border-radius: 8px;
   padding: 14px 16px;
   margin-bottom: 14px;
-  box-shadow: 0 0 16px rgba(170,255,31,0.05);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
 }
 .brief-one-thing-label {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
   letter-spacing: 3px;
-  color: var(--flo);
+  text-transform: uppercase;
+  color: #94E830;
   margin-bottom: 6px;
-  opacity: 0.8;
+  font-weight: 700;
 }
 .brief-one-thing-text {
   font-size: 15px;
