@@ -3525,7 +3525,7 @@ body {
   border: 1px solid var(--tan-border);
 }
 .inline-status-select:hover { filter: brightness(1.2); }
-.inline-status-select option { background: #1F271F; color: var(--text); }
+.inline-status-select option { background: #FFFFFF; color: #111111; }
 
 /* ─── FEATURE 2: LAST UPDATED INDICATOR + PROGRESS LOG BUTTON ───────────────── */
 .last-updated-row {
