@@ -1,0 +1,54 @@
+{
+  "_meta": {
+    "exported_at": "2026-11-29T00:00:00.000Z",
+    "tag": "v1-pre-supabase",
+    "export_method": "schema_snapshot",
+    "note": "Supabase project was paused at export time (net::ERR_NAME_NOT_RESOLVED). Live row counts could not be fetched. This file documents the schema + 53 seed posts as defined in supabase/schema.sql. Any posts/ideas/tasks created since the seed are stored only in the live Supabase database. Restore the Supabase project at supabase.com and re-run this export to capture live rows.",
+    "supabase_url": "https://sgvuexpzgfuefwygyggl.supabase.co"
+  },
+  "tables": {
+    "posts": {
+      "columns": ["id","title","platform","type","month","status","pillar","effort","platforms","hook","what","caption_starter","viral_note","platform_note","beast","bowmar","notes","due_date","position","script","scripts","stats","posted_at","post_url","created_at","updated_at"],
+      "seed_count": 53,
+      "live_count": "unavailable — Supabase paused",
+      "seed_summary": {
+        "month_1": 27,
+        "month_2": 26,
+        "platforms": {"instagram": 15, "tiktok": 14, "youtube": 9, "facebook": 8, "multi": 7},
+        "statuses": {"posted": 11, "editing": 10, "ready": 15, "filming": 17}
+      }
+    },
+    "growth_goals": {
+      "columns": ["id","platform","start_count","goal_count","start_date","end_date","created_at","updated_at"],
+      "seed_count": 4,
+      "live_count": "unavailable — Supabase paused",
+      "seed_data": [
+        {"platform": "instagram", "start_count": 2400, "goal_count": 10000},
+        {"platform": "tiktok",    "start_count": 1800, "goal_count": 8000},
+        {"platform": "youtube",   "start_count": 620,  "goal_count": 5000},
+        {"platform": "facebook",  "start_count": 980,  "goal_count": 4000}
+      ]
+    },
+    "growth_metrics": {
+      "columns": ["id","platform","follower_count","recorded_date","created_at"],
+      "seed_count": 4,
+      "live_count": "unavailable — Supabase paused",
+      "note": "Daily snapshots. Seed planted one row per platform at current_date."
+    },
+    "ideas": {
+      "columns": ["id","title","content","audio_url","tags","platform","status","created_at","updated_at"],
+      "seed_count": 0,
+      "live_count": "unavailable — Supabase paused",
+      "note": "All user-created. If Supabase is paused, ideas may be in localStorage key 'idea_log' in the browser that last wrote them."
+    },
+    "roadmap_tasks": {
+      "columns": ["id","title","description","assignee","status","priority","week","due_date","created_at","updated_at"],
+      "seed_count": 15,
+      "live_count": "unavailable — Supabase paused",
+      "seed_summary": {
+        "assignees": {"me": 5, "editor": 5, "va": 5},
+        "statuses": {"done": 4, "in-progress": 3, "todo": 8}
+      }
+    }
+  }
+}
