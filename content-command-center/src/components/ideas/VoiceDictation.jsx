@@ -1,58 +1,67 @@
-import { useState, useRef, useEffect } from 'react'
-import { Mic, MicOff, Square } from 'lucide-react'
+import { useState, useRef } from 'react'
+import { Mic, Square, Loader2 } from 'lucide-react'
+
+async function transcribeAudio(blob, mimeType) {
+  const form = new FormData()
+  const ext  = mimeType.includes('mp4') ? 'mp4' : 'webm'
+  form.append('file', blob, `recording.${ext}`)
+  form.append('model', 'whisper-large-v3-turbo')
+  form.append('language', 'en')
+
+  const res = await fetch('/api/transcribe', { method: 'POST', body: form })
+  if (!res.ok) throw new Error(`Transcription error ${res.status}`)
+  const data = await res.json()
+  return data.text?.trim() ?? ''
+}
 
 export default function VoiceDictation({ onTranscript }) {
-  const [listening,  setListening]  = useState(false)
-  const [supported,  setSupported]  = useState(false)
-  const [interim,    setInterim]    = useState('')
-  const recRef = useRef(null)
+  const [recording,     setRecording]     = useState(false)
+  const [transcribing,  setTranscribing]  = useState(false)
+  const [error,         setError]         = useState(null)
+  const mediaRef   = useRef(null)
+  const chunksRef  = useRef([])
 
-  useEffect(() => {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (SR) {
-      setSupported(true)
-      const rec = new SR()
-      rec.continuous      = true
-      rec.interimResults  = true
-      rec.lang            = 'en-US'
-
-      rec.onresult = (e) => {
-        let final = ''
-        let inter = ''
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          const t = e.results[i][0].transcript
-          if (e.results[i].isFinal) final += t
-          else inter += t
+  async function start() {
+    setError(null)
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : 'audio/mp4'
+      const rec = new MediaRecorder(stream, { mimeType })
+      chunksRef.current = []
+      rec.ondataavailable = e => { if (e.data.size > 0) chunksRef.current.push(e.data) }
+      rec.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop())
+        const blob = new Blob(chunksRef.current, { type: mimeType })
+        setTranscribing(true)
+        try {
+          const text = await transcribeAudio(blob, mimeType)
+          if (text) onTranscript(text)
+        } catch (e) {
+          setError('Transcription failed')
+        } finally {
+          setTranscribing(false)
         }
-        if (final) onTranscript(final)
-        setInterim(inter)
       }
-
-      rec.onend = () => {
-        setListening(false)
-        setInterim('')
-      }
-
-      recRef.current = rec
-    }
-  }, [onTranscript])
-
-  function toggle() {
-    if (!recRef.current) return
-    if (listening) {
-      recRef.current.stop()
-      setListening(false)
-    } else {
-      recRef.current.start()
-      setListening(true)
+      rec.start()
+      mediaRef.current = rec
+      setRecording(true)
+    } catch {
+      setError('Mic access denied')
     }
   }
 
-  if (!supported) {
+  function stop() {
+    mediaRef.current?.stop()
+    setRecording(false)
+  }
+
+  if (transcribing) {
     return (
-      <div className="flex items-center gap-2 text-xs text-gray-400 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2">
-        <MicOff size={13} />
-        Voice dictation requires Chrome or Edge
+      <div className="flex items-center gap-2 text-xs text-tac-300 px-3 py-2">
+        <Loader2 size={13} className="animate-spin text-flo" />
+        Transcribing…
       </div>
     )
   }
@@ -60,27 +69,27 @@ export default function VoiceDictation({ onTranscript }) {
   return (
     <div className="flex items-center gap-3">
       <button
-        onClick={toggle}
+        onClick={recording ? stop : start}
         className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-          listening
-            ? 'bg-red-500 text-white animate-pulse shadow-lg shadow-red-200'
-            : 'bg-violet-100 text-violet-700 hover:bg-violet-200'
+          recording
+            ? 'bg-red-500 text-white shadow-lg shadow-red-900/40'
+            : 'bg-flo/10 border border-flo/25 text-flo hover:bg-flo/20'
         }`}
       >
-        {listening ? <Square size={14} /> : <Mic size={14} />}
-        {listening ? 'Stop' : 'Dictate'}
+        {recording ? <Square size={14} /> : <Mic size={14} />}
+        {recording ? 'Stop' : 'Dictate'}
       </button>
 
-      {listening && interim && (
-        <p className="text-sm text-gray-400 italic truncate max-w-xs">"{interim}"</p>
-      )}
-      {listening && !interim && (
+      {recording && (
         <span className="flex gap-1">
-          {[0,1,2].map(i => (
-            <span key={i} className="w-1.5 h-1.5 rounded-full bg-red-400 animate-bounce" style={{ animationDelay: `${i*0.15}s` }} />
+          {[0, 1, 2].map(i => (
+            <span key={i} className="w-1.5 h-1.5 rounded-full bg-red-400 animate-bounce"
+              style={{ animationDelay: `${i * 0.15}s` }} />
           ))}
         </span>
       )}
+
+      {error && <p className="text-xs text-red-400">{error}</p>}
     </div>
   )
 }
