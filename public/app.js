@@ -1164,8 +1164,12 @@ function renderChecklist(items) {
 
   // Undone first, done at bottom
   const sorted = [...items.filter(i => !i.done), ...items.filter(i => i.done)];
+  const COLLAPSE_AT = 3;
+  const expanded = list.dataset.expanded === 'true';
+  const visible  = (expanded || sorted.length <= COLLAPSE_AT) ? sorted : sorted.slice(0, COLLAPSE_AT);
+  const hidden   = sorted.length - COLLAPSE_AT;
 
-  list.innerHTML = sorted.map(item => `
+  list.innerHTML = visible.map(item => `
     <li class="checklist-item${item.done ? ' checklist-done' : ''}${item.project_name ? ' has-project' : ''}" data-id="${item.id}">
       <button class="checklist-check${item.done ? ' checked' : ''}" onclick="toggleChecklistItem(${item.id})" title="${item.done ? 'Uncheck' : 'Done'}">
         ${item.done ? '✓' : ''}
@@ -1177,6 +1181,22 @@ function renderChecklist(items) {
       <button class="checklist-delete" onclick="deleteChecklistItem(${item.id})" title="Remove">×</button>
     </li>
   `).join('');
+
+  if (sorted.length > COLLAPSE_AT) {
+    const toggleLi = document.createElement('li');
+    toggleLi.className = 'checklist-toggle';
+    toggleLi.innerHTML = expanded
+      ? `<button class="checklist-toggle-btn" onclick="toggleChecklistExpand()">show less ▲</button>`
+      : `<button class="checklist-toggle-btn" onclick="toggleChecklistExpand()">show all ${sorted.length} ▼</button>`;
+    list.appendChild(toggleLi);
+  }
+}
+
+function toggleChecklistExpand() {
+  const list = document.getElementById('checklist-list');
+  if (!list) return;
+  list.dataset.expanded = list.dataset.expanded === 'true' ? 'false' : 'true';
+  loadDailyChecklist();
 }
 
 async function addChecklistItem() {
@@ -2181,6 +2201,13 @@ function renderDailyFocus() {
 
   if (activeMissions.length >= 5) {
     picker.innerHTML = `<div class="mission-picker-full">🎯 Mission board is full — handle your 5 and come back.</div>`;
+    picker.style.display = '';
+    return;
+  }
+
+  // Hidden by default — user opens it with the add button
+  if (!picker.dataset.open) {
+    picker.style.display = 'none';
     return;
   }
 
@@ -2192,10 +2219,14 @@ function renderDailyFocus() {
   const previewBtn = document.getElementById('mission-unfinished-preview-btn');
   if (previewBtn) previewBtn.style.display = state.unfinished.length === 0 ? '' : 'none';
 
+  picker.style.display = '';
   picker.innerHTML = `
     <div class="mission-picker-header" id="mission-picker-header">
       <div class="section-title">Add to Today's Mission</div>
-      <div class="section-count">${available.length} available — sorted by priority</div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="section-count">${available.length} available — sorted by priority</div>
+        <button onclick="closeMissionPicker()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;line-height:1;padding:0 2px" title="Close">×</button>
+      </div>
     </div>
     <div class="mission-picker-list" id="mission-picker-list">
       ${available.length === 0
@@ -2328,7 +2359,20 @@ function resetCarryForwardPreview() {
 }
 
 function focusMissionPicker() {
-  document.getElementById('mission-picker-header')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const picker = document.getElementById('mission-picker-section');
+  if (picker) {
+    picker.dataset.open = 'true';
+    renderDailyFocus();
+    picker.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function closeMissionPicker() {
+  const picker = document.getElementById('mission-picker-section');
+  if (picker) {
+    delete picker.dataset.open;
+    picker.style.display = 'none';
+  }
 }
 
 async function addMission(projectId) {
@@ -2620,7 +2664,7 @@ function renderMorningBrief(data) {
   briefEl.style.display = '';
   if (btnEl) btnEl.style.display = 'none';
 
-  bodyEl.innerHTML = `
+  const fullHtml = `
     ${data.alerts?.length ? `
     <div class="brief-alerts">
       ${data.alerts.map(a => `<div class="brief-alert">▸ ${esc(a)}</div>`).join('')}
@@ -2640,6 +2684,32 @@ function renderMorningBrief(data) {
     </div>
     ${data.stat ? `<div class="brief-stat">${esc(data.stat)}</div>` : ''}
   `;
+
+  const summaryLine = data.one_thing || (data.priorities && data.priorities[0]) || 'View brief';
+  const isExpanded  = bodyEl.dataset.expanded === 'true';
+
+  if (isExpanded) {
+    bodyEl.innerHTML = `
+      <div class="brief-collapse-toggle" onclick="toggleMorningBrief()" title="Collapse">
+        <span class="brief-collapse-label">▾ Brief</span>
+      </div>
+      ${fullHtml}`;
+  } else {
+    bodyEl.innerHTML = `
+      <div class="brief-collapse-toggle" onclick="toggleMorningBrief()" title="Expand brief">
+        <span class="brief-collapse-label">▸ Brief</span>
+        <span class="brief-collapse-preview">${esc(summaryLine)}</span>
+      </div>`;
+  }
+}
+
+function toggleMorningBrief() {
+  const bodyEl = document.getElementById('morning-brief-body');
+  if (!bodyEl) return;
+  bodyEl.dataset.expanded = bodyEl.dataset.expanded === 'true' ? 'false' : 'true';
+  const todayKey = `morning-brief-${new Date().toISOString().split('T')[0]}`;
+  const cached   = localStorage.getItem(todayKey);
+  if (cached) renderMorningBrief(JSON.parse(cached));
 }
 
 function initMorningBrief() {

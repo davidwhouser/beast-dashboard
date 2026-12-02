@@ -1901,6 +1901,22 @@ body {
   margin-top: 6px;
 }
 .brief-loading { color: var(--text3); font-size: 13px; font-style: italic; }
+.brief-collapse-toggle {
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer; padding: 6px 0;
+  user-select: none;
+}
+.brief-collapse-toggle:hover .brief-collapse-label { color: var(--text); }
+.brief-collapse-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--text3); font-weight: 700; flex-shrink: 0;
+  transition: color 0.1s;
+}
+.brief-collapse-preview {
+  font-size: 13px; color: var(--text2); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
 .brief-dots { animation: blink 1.2s infinite; }
 @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
 .btn-morning-brief {
@@ -4117,6 +4133,13 @@ body {
   font-size: 12px; color: var(--text3);
   padding: 10px 2px; font-style: italic;
 }
+.checklist-toggle { list-style: none; padding: 4px 0 2px; }
+.checklist-toggle-btn {
+  background: none; border: none; cursor: pointer;
+  font-size: 11px; color: var(--text3); padding: 0;
+  font-family: 'JetBrains Mono', monospace; letter-spacing: 0.5px;
+}
+.checklist-toggle-btn:hover { color: var(--accent); }
 
 /* ─── VOICE CAPTURE ─────────────────────────────────────────────────────────── */
 .vc-capture-zone {
